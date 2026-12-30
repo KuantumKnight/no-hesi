@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import { CROSSINGS, LENGTH, TUNNEL } from './road.ts'
-import { lampInstalled, missingOutdoorPoolIntervals, forEachLocalLamp, outdoorLampStations, OUTDOOR_LAMPS, tunnelLampStations, TUNNEL_LAMPS } from './roadLights.ts'
+import { lampInstalled, missingOutdoorPoolIntervals, forEachLocalLamp, forEachLocalPointLamp, outdoorLampStations, OUTDOOR_LAMPS, tunnelLampStations, TUNNEL_LAMPS } from './roadLights.ts'
 
 function localLamps(s:number) {
   const result=new Map<number,{inside:boolean,gain:number}>()
@@ -98,5 +98,46 @@ test('main branch crossing lamps survive the shared fixture row without restorin
       for(const station of new Set([...a.keys(),...b.keys()]))
         assert.ok(Math.abs((a.get(station)?.gain??0)-(b.get(station)?.gain??0))<.00005)
     }
+  }
+})
+
+test('dynamic lamp slots suppress only tunnel spill across the entire lap',()=>{
+  const slots=(s:number,visit:typeof forEachLocalLamp)=>{
+    const row:{slot:number,station:number,inside:boolean,gain:number,bridge:boolean}[]=[]
+    visit(s,(slot,station,inside,gain,bridge)=>row.push({slot,station,inside,gain,bridge}))
+    return row
+  }
+  // A quarter-metre sweep covers every fixture, crossing, omitted mast and
+  // both portals; keep the same slot and station even when its gain is zero.
+  for(let s=0;s<LENGTH;s+=.25){
+    const expected=slots(s,forEachLocalLamp)
+      .map(lamp=>({...lamp,gain:lamp.inside?0:lamp.gain}))
+    assert.deepEqual(slots(s,forEachLocalPointLamp),expected,'Incorrect dynamic row at station '+s)
+  }
+  for(const s of [0,LENGTH,-.01,1,...TUNNEL.flatMap(edge=>[edge-.001,edge,edge+.001])])
+    assert.deepEqual(slots(s,forEachLocalPointLamp),slots(s+LENGTH,forEachLocalPointLamp))
+})
+
+test('all reused slots are explicitly cleared inside the tunnel and restored outside',()=>{
+  const intensity=[0,0,0]
+  const update=(s:number)=>{
+    const visited:number[]=[]
+    forEachLocalPointLamp(s,(slot,_station,_inside,gain)=>{
+      visited.push(slot)
+      intensity[slot]=gain
+    })
+    assert.deepEqual(visited,[0,1,2])
+    return [...intensity]
+  }
+  const mid=(TUNNEL[0]+TUNNEL[1])/2
+  const outside=[TUNNEL[0]-150,TUNNEL[1]+150]
+  for(const from of outside){
+    const to=outside.find(s=>s!==from)!
+    const previous=update(from)
+    assert.ok(previous.every(gain=>gain>0))
+    assert.deepEqual(update(mid),[0,0,0])
+    assert.ok(update(to).every(gain=>gain>0))
+    assert.deepEqual(update(mid),[0,0,0])
+    assert.deepEqual(update(from),previous)
   }
 })

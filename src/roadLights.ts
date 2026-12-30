@@ -65,3 +65,11 @@ export function forEachLocalLamp(s:number,visit:(slot:number,station:number,insi
     visit(slot,lamp.s,lamp.inside,fade*fade*(3-2*fade),lamp.bridge)
   }
 }
+
+// Tunnel fixtures and pavement pools are already stationary. Keep their rows
+// in the shared handoff, but clear their dynamic point-light slots on every
+// update so amber spill cannot follow the player through the tunnel.
+export function forEachLocalPointLamp(s:number,visit:Parameters<typeof forEachLocalLamp>[1]){
+  forEachLocalLamp(s,(slot,station,inside,gain,bridge)=>
+    visit(slot,station,inside,inside?0:gain,bridge))
+}
