@@ -1,44 +1,72 @@
 [
   {
-    "model": "Strata",
+    "model": "BMW M4 Winged",
     "wet": 0,
-    "zeroTo100s": 3.775,
-    "stopSeconds": 2.716666666666667,
-    "stopMetres": 37.69329614811522
+    "zeroTo100s": 3.033333333333333,
+    "stopSeconds": 2.591666666666667,
+    "stopMetres": 36.26790053441793
   },
   {
-    "model": "Strata",
+    "model": "BMW M4 Winged",
     "wet": 0.8,
-    "zeroTo100s": 4.183333333333334,
-    "stopSeconds": 3.4499999999999997,
-    "stopMetres": 47.645081619536725
-  },
-  {
-    "model": "Vela R",
-    "wet": 0,
-    "zeroTo100s": 4.058333333333334,
-    "stopSeconds": 2.558333333333333,
-    "stopMetres": 35.69228184489214
-  },
-  {
-    "model": "Vela R",
-    "wet": 0.8,
-    "zeroTo100s": 5.258333333333333,
+    "zeroTo100s": 3.591666666666667,
     "stopSeconds": 3.1916666666666664,
-    "stopMetres": 44.03991550671191
+    "stopMetres": 44.113568346548256
   },
   {
-    "model": "911",
+    "model": "2021 BMW M4 Competition",
     "wet": 0,
-    "zeroTo100s": 3.2666666666666666,
-    "stopSeconds": 2.6,
-    "stopMetres": 36.284764638556666
+    "zeroTo100s": 5.075,
+    "stopSeconds": 2.716666666666667,
+    "stopMetres": 38.05586702039757
   },
   {
-    "model": "911",
+    "model": "2021 BMW M4 Competition",
     "wet": 0.8,
-    "zeroTo100s": 3.7416666666666667,
-    "stopSeconds": 3.2083333333333335,
-    "stopMetres": 44.48762348947319
+    "zeroTo100s": 6.758333333333333,
+    "stopSeconds": 3.433333333333333,
+    "stopMetres": 47.50866199901108
+  },
+  {
+    "model": "Pandem Mazda RX-8",
+    "wet": 0,
+    "zeroTo100s": 5.116666666666666,
+    "stopSeconds": 2.591666666666667,
+    "stopMetres": 36.22940442027587
+  },
+  {
+    "model": "Pandem Mazda RX-8",
+    "wet": 0.8,
+    "zeroTo100s": 6.5,
+    "stopSeconds": 3.216666666666667,
+    "stopMetres": 44.09770351336513
+  },
+  {
+    "model": "VeilSide GR Supra",
+    "wet": 0,
+    "zeroTo100s": 4.583333333333333,
+    "stopSeconds": 2.558333333333333,
+    "stopMetres": 35.58718160893306
+  },
+  {
+    "model": "VeilSide GR Supra",
+    "wet": 0.8,
+    "zeroTo100s": 6.041666666666667,
+    "stopSeconds": 3.216666666666667,
+    "stopMetres": 44.679914199386886
+  },
+  {
+    "model": "Porsche 911",
+    "wet": 0,
+    "zeroTo100s": 3.125,
+    "stopSeconds": 2.6,
+    "stopMetres": 36.28393252471252
+  },
+  {
+    "model": "Porsche 911",
+    "wet": 0.8,
+    "zeroTo100s": 3.6916666666666664,
+    "stopSeconds": 3.2333333333333334,
+    "stopMetres": 44.616116688835625
   }
 ]

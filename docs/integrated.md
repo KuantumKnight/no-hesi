@@ -2,6 +2,8 @@
 
 Choose **Play No Hesi - Integrated.cmd** to start an isolated Chrome window on the test laptop. The launcher leaves the OS graphics settings alone. Performance starts automatically and Native is available under Driving settings. The graphics line shows the renderer, adapter and actual canvas dimensions. Browser GPU preferences are hints. Verify the adapter there.
 
+The measurements below are from the previous vehicle lineup. See the [current garage tests](measurement.md) for the five-car build.
+
 ## How these results were measured
 
 The machine has Intel Graphics Xe-LPG (0x7D67, driver 32.0.101.8991) and an RTX 5070 Laptop GPU. These runs used Intel WebGPU in headless Chrome 159.0.8154.113, a local production build, a 1920 × 1200 viewport, sunset, the 911 cockpit and working audio. The browser selected the Intel adapter without the discrete GPU launch switch. Each test waited for audio and another 3.2 seconds before collecting animation frame intervals. The driver script presses throttle and steering keys. Ticks are fixed at 120 Hz and the test takes input decisions on browser frames. Different browser schedules can produce different contacts. [The original route trace](intel/intel-before.csv) and [the optimized trace](intel/intel-sky.csv) show the actual inputs' effects.

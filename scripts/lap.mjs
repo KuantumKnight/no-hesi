@@ -35,10 +35,11 @@ while(metres<LENGTH+25 && sim.tick<120*480) {
 }
 const {cars}=sim.snapshot()
 const uniqueIDs=new Set(cars.map(a=>a.id)).size
-const report={model,ticks:sim.tick,seconds:sim.tick*DT,metres,peakKmh:peakSpeed*3.6,minGap,maxOffset,impact,tunnel,uniqueIDs}
+const fastDrivers=cars.filter(a=>a.highSpeed).length
+const report={model,ticks:sim.tick,seconds:sim.tick*DT,metres,peakKmh:peakSpeed*3.6,minGap,maxOffset,impact,tunnel,uniqueIDs,fastDrivers}
 console.log(report)
 await mkdir('artifacts',{recursive:true})
 await writeFile(file+'.json',JSON.stringify(report,null,2)+'\n')
 await writeFile(file+'.csv',log.join('\n')+'\n')
 assert(metres>LENGTH && tunnel && maxOffset<1 && impact===0)
-assert(cars.length===484 && uniqueIDs===cars.length && cars.every(a=>Number.isFinite(a.s+a.d+a.speed)))
+assert(cars.length===480 && fastDrivers===48 && uniqueIDs===cars.length && cars.every(a=>Number.isFinite(a.s+a.d+a.speed)))

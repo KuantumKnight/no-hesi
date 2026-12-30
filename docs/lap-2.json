@@ -1,12 +1,13 @@
 {
   "model": 2,
-  "ticks": 33120,
-  "seconds": 276,
-  "metres": 7025.69869646091,
-  "peakKmh": 110.61486932204421,
-  "minGap": 17.140964032235843,
-  "maxOffset": 0.27901227472442525,
+  "ticks": 31848,
+  "seconds": 265.4,
+  "metres": 7025.896702632679,
+  "peakKmh": 109.03666684106548,
+  "minGap": 23.23853005519686,
+  "maxOffset": 0.12531046547672542,
   "impact": 0,
   "tunnel": true,
-  "uniqueIDs": 484
+  "uniqueIDs": 480,
+  "fastDrivers": 48
 }

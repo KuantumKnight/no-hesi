@@ -5,7 +5,7 @@ import {road} from './road.ts'
 import type {Frame} from './types.ts'
 
 // Tread half widths at the contact patches, front and rear, in model order.
-const widths=[[.132,.132],[.125,.17],[.124,.16]]
+const widths=[[.155,.165],[.135,.145],[.12,.148],[.145,.167],[.124,.16]]
 const capacity=2048, lifetime=32
 type Wheel={position:{x:number,z:number}}
 

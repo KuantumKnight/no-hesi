@@ -130,6 +130,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       car.mirror.needsUpdate=true
     }
     lastMode=-1
+    lastMirror=-1000
   }
   const lights=[-1,0,1].map(()=>{
     const light=new T.PointLight(0xffc182,460,34,2)
@@ -209,7 +210,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       const refresh=compact?60:32
       if(elapsed>refresh || elapsed<0 || (compact && !instruments && elapsed>=53)) {
         lastMirror=now
-        local(rear.position,0,p.model?1.01:1.31,-1.95)
+        local(rear.position,0,eye.y,-1.95)
         rear.quaternion.copy(player.quaternion)
         player.visible=false
         vehicles.prepare(frame,rear,mode,t,mirror.height,true)
@@ -226,7 +227,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
         local(camera.position,0,2.65,-7.2)
         local(direction,0,1.25,5)
       } else {
-        local(camera.position,.26,p.model===1?.973:1.18,p.model?1.1:.86)
+        local(camera.position,eye.x*.66,eye.y+.018,1.08)
         local(direction,0,.63,12)
       }
       camera.up.set(0,1,0).applyQuaternion(player.quaternion)
@@ -242,5 +243,5 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     timer?.end().then(r=>{if(r)gpu.push(r.delta)})
     return (now===lastMirror?1:0) | (instruments?2:0)
   }
-  return {render,resize,changeSky,loadDriver,gpu,backend,renderer,adapter,economy}
+  return {render,resize,changeSky,loadDriver,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

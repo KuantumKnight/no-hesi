@@ -2,7 +2,38 @@
 
 Captured 2026-12-30 on the project laptop. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
 
-## Brake lights and skid marks
+## Five-car garage and 11 traffic models
+
+The [measurement data](fleet-performance.json) covers the local production build in headless Chrome 159.0.8154.113. The timed runs used the cockpit, sunset, live audio and a 1920 × 1200 viewport. Performance rendered at 1280 × 800 on Intel Xe-LPG. High rendered at 1920 × 1200 on the RTX 5070 Laptop GPU. The following 20-second tests omit GPU timestamps. Frame intervals are in ms. Scripted steering and throttle produced three to four contacts per run.
+
+| Car | Preset | Frames | Avg FPS | p50 | p95 | p99 | Max | Frames over 16.7 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Porsche 911 | Intel Performance | 1751 | 87.5 | 12.4 | 20.9 | 25.0 | 37.5 | 316 |
+| M4 Winged | Intel Performance | 1938 | 96.9 | 8.4 | 20.8 | 25.0 | 41.6 | 269 |
+| Porsche 911 | RTX High | 2155 | 107.7 | 8.4 | 12.5 | 12.6 | 50.0 | 8 |
+| M4 Winged | RTX High | 2429 | 121.4 | 8.3 | 12.5 | 12.6 | 41.7 | 3 |
+| 911 with cargo markings | Intel Performance | 1844 | 92.1 | 8.4 | 20.8 | 25.0 | 37.5 | 304 |
+| 911 with cargo markings | RTX High | 2183 | 109.1 | 8.4 | 12.5 | 12.6 | 41.6 | 9 |
+
+The final two rows repeated the 911 test after adding markings to commercial traffic. Both runs included four contacts. The garage test separately checked paint choices, changes of car, throttle, reset, three views and resume on all five cars on Intel. Brake checks passed on all 16 cars at North Quay on Intel Performance and again at 2,290 m on NVIDIA High. On Intel, applying the brakes left the forward views of all 11 NPC models unchanged.
+
+A separate 17-second Intel 911 run with WebGPU timestamps measured 9.6 ms median GPU time and 13.9 ms at p95. Browser intervals also include scheduling and CPU work. The 911's two Intel runs before sharing transforms averaged 39.2 and 46.0 FPS. A further run with shared transforms averaged 69.4 FPS. After skipping redundant paint and light uploads, the first run without timestamp queries averaged 87.5 FPS. These runs are sensitive to load, scheduling and the resulting driving path. They do not establish a causal FPS gain or a sustained 60 FPS floor.
+
+The repeatable comparison is in GPU queue traffic. At 0, 555 and 2,360 m, the same paused chase poses ran for 12 frames each after warmup. Across 36 frames, vertex buffer writes fell from 3,516 to 2,292 when matrices were shared, then to 1,068 when repeated colors and saturated lamp states were skipped. Bytes written fell from 814,848 to 612,384. Repeating with the cargo markings used 629,664 bytes with the same 1,068 writes. This measures the whole scene with stationary cars. Moving cars change their light and color data more frequently. A separate camera check matched the reviewed opening, rail bridge and tunnel images at SSIM 1.0 after both optimizations.
+
+The Intel allocation test switched through all five cars. The 911 returned to 273.38 MiB of requested GPU resource payload at Performance after both visits to Balanced. The corresponding Balanced figure was 599.01 MiB. The figures exclude driver overhead and decoded data in JavaScript memory.
+
+### Reproduce the garage checks
+
+Start the production preview on port 4173. Set `CAR` to `911` or `wing`, `SECONDS=20` and `TIMESTAMPS=0`. Use `DEFAULT_GPU=1` and `QUALITY=low` on Intel, or `DEFAULT_GPU=0` and `QUALITY=high` for NVIDIA. Run `node scripts/bench.mjs`. For buffer counters set `UPLOADS=1` and `SWAPS=1` and run `node scripts/memory.mjs fleet-final` separately. For [simulation results](#simulation), run `node scripts/telemetry.mjs` and `node scripts/lap.mjs`.
+
+With `CAR=911` and `DEFAULT_GPU=0`, `npm run record` captured a [12.1 s drive](../artifacts/No-Hesi-911.mp4) on the development laptop. The worker played tick-indexed steering and throttle from tick 600. The pass peaked at 176.94 km/h with zero impact. Chrome delivered 547 video frames after warmup with a maximum gap of 75 ms. FFmpeg exported 726 frames at 60 fps, including repeats, at 1440 × 900. AAC audio measured −18.4 dB mean and −4.0 dB peak. The video shows cockpit, chase and hood views.
+
+## Archive of previous vehicle builds
+
+The browser measurements in this archive predate the five-car garage. Current simulation results follow the archive.
+
+### Brake lights and skid marks
 
 `node scripts/lights.mjs` compared the left, center and right stop lamps on all three playable cars and seven traffic models. All ten passed at North Quay on Intel Performance and in Breakwater Tunnel on NVIDIA High (`HIGH=1`, `STATION=2290`). The Intel pass also compared each oncoming traffic car with brakes on and off. The front images were identical after blocking stray emission through gaps in the simplified bodies. High uses temporal jitter, so it skips the exact front image comparison.
 
@@ -12,11 +43,11 @@ After the front lighting fix, a [23-second GPU profile](intel/lamps-gpu.json) av
 
 To check the variability, [four back-to-back chase runs](intel/lamps-chase.json) used the same 911 input tape, 1280 × 800 Intel Performance, a three-second warm-up and 12 seconds of timed driving. Starting with zero-based input 0, throttle was held through 704, the brake from 705 to 752, the handbrake from 975 to 1045 and left steering from 1001 to 1044. Throttle resumed at 1281. The prior build averaged 111.4 and 59.9 FPS on the first and fourth passes. The two intervening runs on this build averaged 100.5 and 77.2 FPS. This spread prevents attributing a precise performance cost to the effects.
 
-## Integrated graphics
+### Integrated graphics
 
 See [the Intel optimization report](integrated.md) for the current Performance build, including matched 911 runs, GPU allocation estimates, image comparisons and the sustained drive. For the Intel recording set `$env:DEFAULT_GPU='1'` and `$env:CAR='911'` before `npm run record`. The 19-second warm-up includes a paused encoder test followed by five seconds of real-time driving. The following entries describe earlier revisions.
 
-## Imported 911 and expanded traffic
+### Imported 911 and expanded traffic
 
 The [90-second 911 test](911-benchmark.json) used the player cockpit, seven traffic models, sunset and High in headless Chrome 159.0.8154.113 with NVIDIA WebGPU on the RTX 5070 Laptop GPU. The render target and viewport were both 1920 × 1200. The full [input run trace](911-benchmark.csv) includes three traffic contacts. This run preceded the cosmetic rear plate change.
 
@@ -35,7 +66,7 @@ npm run bench
 
 A separate [30-second run with GPU timestamp queries](911-gpu.json) on the build with the rear plate averaged 105.1 FPS. Frame p95 was 12.6 ms and p99 was 16.6 ms. The longest interval was 20.9 ms. Seventeen of 3,153 frames exceeded 16.7 ms. GPU p50, p95 and p99 measured 3.47, 11.08 and 13.96 ms over 3,152 samples. The [route](911-gpu.csv) included one contact. Startup took 13.92 s. The different route duration and machine state preclude attributing the FPS difference to profiling alone. Reproduce with `$env:SECONDS='30'` and `$env:TIMESTAMPS='1'` before `npm run bench`.
 
-## Earlier browser measurements
+### Earlier browser measurements
 
 The timed runs below used the production build served on loopback in installed Chrome 159.0.8154.113, headless, via Playwright. The test requests an NVIDIA GPU via a separate process, checks the adapter, starts from the menu and waits for audio plus 3.2 seconds of warm-up. The input script accelerates and changes lane during the timed interval. It can make contact with traffic. The 90-second runs pass the tunnel exit. They cover roughly 2.8 km. The elapsed simulation time and input arrival vary slightly with frame scheduling.
 
@@ -54,13 +85,13 @@ All frame times are milliseconds. Mean FPS is 1,000 divided by mean requestAnima
 
 The High canvas measured 1920×1200. The Performance canvas measured 1280×800. The RTX 5070 Laptop GPU reports Blackwell. Chrome selected Intel Xe-LPG by default on this hybrid system. The Windows launcher requests the discrete GPU in its own process. The renderer uses the initialized device to choose an initial preset, using the backend fields in [Three.js r188 WebGPUBackend.js, lines 90 and 294](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgpu/WebGPUBackend.js#L90-L294).
 
-## Interpretation
+### Interpretation
 
 The first run with the new rail truss showed a 212.4 ms hitch at 2,096 m. Warming the tunnel and rear-camera materials did not establish a consistent 60 FPS floor. In the instrumented repeat, stalls longer than 33.34 ms occurred between 2.41 and 55.83 seconds, away from the tunnel. The GPU time p95 was 9.11 ms, p99 was 43.25 ms, and CPU submission p99 was 12.5 ms. [NVIDIA system samples](power.csv) show changing core frequency and utilization across that period. Samples are one second apart, in local time UTC+05:30, and span startup and most of the run. They cannot assign a cause to individual frames. The displayed values are for the entire GPU. The [route trace](benchmark.csv) records simulation distance, lateral offset, km/h and gear.
 
 With GPU timestamps off the [same scripted route](frames.csv) completed 10,801 simulation ticks with one detected contact and zero intervals longer than 33.34 ms. A single comparison does not isolate query overhead from other system activity. Repeat this configuration over a full lap, both in the foreground and after the machine has been under sustained load, before making a performance guarantee.
 
-## Reproduction
+### Reproduction
 
 Start the production preview, then in another terminal run the following. Omit the timestamp override to profile the GPU. The browser scripts accept `ORIGIN`. The benchmark also accepts `HEADED=1`, `DEFAULT_GPU=1`, and `QUALITY` set to `high`, `medium` or `low`.
 
@@ -79,16 +110,20 @@ The [level test](dynamics.json) uses a fresh car on zero slope and curvature. A 
 
 | Car | Surface wetness | 0 to 100 km/h | 100 km/h to rest | Stopping distance |
 | --- | ---: | ---: | ---: | ---: |
-| Strata | 0 | 3.775 s | 2.717 s | 37.69 m |
-| Strata | 0.8 | 4.183 s | 3.450 s | 47.65 m |
-| Vela R | 0 | 4.058 s | 2.558 s | 35.69 m |
-| Vela R | 0.8 | 5.258 s | 3.192 s | 44.04 m |
-| 911 | 0 | 3.267 s | 2.600 s | 36.28 m |
-| 911 | 0.8 | 3.742 s | 3.208 s | 44.49 m |
+| BMW M4 Winged | 0 | 3.033 s | 2.592 s | 36.27 m |
+| BMW M4 Winged | 0.8 | 3.592 s | 3.192 s | 44.11 m |
+| 2021 BMW M4 Competition | 0 | 5.075 s | 2.717 s | 38.06 m |
+| 2021 BMW M4 Competition | 0.8 | 6.758 s | 3.433 s | 47.51 m |
+| Pandem Mazda RX-8 | 0 | 5.117 s | 2.592 s | 36.23 m |
+| Pandem Mazda RX-8 | 0.8 | 6.500 s | 3.217 s | 44.10 m |
+| VeilSide GR Supra | 0 | 4.583 s | 2.558 s | 35.59 m |
+| VeilSide GR Supra | 0.8 | 6.042 s | 3.217 s | 44.68 m |
+| Porsche 911 | 0 | 3.125 s | 2.600 s | 36.28 m |
+| Porsche 911 | 0.8 | 3.692 s | 3.233 s | 44.62 m |
 
-The [headless lap](lap.json) ran for 33,132 ticks or 276.10 simulated seconds with 484 unique traffic IDs. The test controller maintained a center-lane following gap. It crossed the seam after passing through the tunnel, logged 7,025.46 m, reached 109.67 km/h and registered no impact. Run `node scripts/lap.mjs` for the CSV and JSON report. This controller is used only for the test. Repeat with the environment variable `MODEL` set to 1 or 2. Both [Vela R](lap-1.json) and [911](lap-2.json) ran for 33,120 ticks and completed the 7 km circuit including the tunnel with no contact. The headless controller holds a following gap. The browser benchmark uses a separate timed keyboard script.
+A headless controller held a center-lane following gap for a full loop in the [winged M4](lap.json), [M4 Competition](lap-1.json), [RX-8](lap-2.json), [Supra](lap-3.json) and [911](lap-4.json). All five passed through the tunnel and completed 7,025 m with zero player impact. Each run included 480 unique traffic IDs and 48 fast drivers. Repeat with `MODEL` set to 0 through 4 in the same order. The timed browser benchmark uses different steering and throttle inputs.
 
-## Capture and regression checks
+## Archived capture and regression checks
 
 `npm run record` uses Chrome MediaRecorder and the final Web Audio mix. Install FFmpeg and ffprobe for recording and image comparison. The standard recorder discards four seconds of encoder lead-in and exports `artifacts/No-Hesi.mp4` with a constant 60 fps timeline. Source frame cadence varies. An earlier 1440×900 Strata run used live controls, peaked at 154.9 km/h and registered zero impact. There were 696 source frames after lead-in, with a longest source gap of 139 ms. The MP4 has 727 video frames, 12.12 s of video and 12.23 s of audio. FFmpeg volume detection reported −19.4 dB mean and −4.4 dB peak. Audio level is a signal check only.
 

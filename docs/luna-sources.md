@@ -1,6 +1,6 @@
 # Luna asset sources
 
-This audit covers the links and Luna's downloads. The project owner subsequently supplied ten Sketchfab files. See [the completed inspection](inspection.md) for files selected for the build.
+This audit covers the links and Luna's downloads. The project owner subsequently supplied 16 Sketchfab models. See [the vehicle audit](inspection.md) for the current inventory and files selected for the build.
 
 Checked 2026-12-30. Sketchfab creator, license, and download-enabled metadata were read from the public model pages and Data API. “Download enabled” is not the same as a no-signup download: Sketchfab’s [official Download API guide](https://sketchfab.com/developers/download-api/downloading-models) requires an authenticated Sketchfab account. No account was created or used, and no Sketchfab model bytes or preview data were extracted.
 

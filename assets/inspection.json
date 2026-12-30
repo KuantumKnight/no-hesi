@@ -23,6 +23,75 @@
     "sha256": "27a95a23abd35b9d726aacdd9b27dac167c0f230d56121f74a2247ff856132b9"
   },
   {
+    "file": "2003_chevrolet_express_gmc_savana_2500_cargo_van.glb",
+    "triangles": 31240,
+    "materials": 15,
+    "meshes": 32,
+    "min": [
+      -0.01206779929843993,
+      -0.004229289794803637,
+      -0.02680006920993172
+    ],
+    "max": [
+      0.01206779929843993,
+      0.01585196936461397,
+      0.029981400296507754
+    ],
+    "credit": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2003-chevrolet-express-gmc-savana-2500-cargo-van-ed2a0b37a01e4e51ba5b82c35d4a9dae",
+      "title": "2003 Chevrolet Express GMC Savana 2500 Cargo Van"
+    },
+    "sha256": "25fb62d2d0c5f0d870aaefdd16bac67d476a677e1dfdef213fac3fbadf4590e2"
+  },
+  {
+    "file": "2005_bmw_m3_e46_gtr_-_nfs_most_wanted.glb",
+    "triangles": 83736,
+    "materials": 14,
+    "meshes": 45,
+    "min": [
+      -0.009652275298512099,
+      -0.0011739030217997048,
+      -0.022682327070258003
+    ],
+    "max": [
+      0.009652295718816095,
+      0.012307252026453823,
+      0.024036604972132645
+    ],
+    "credit": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63",
+      "title": "2005 BMW M3 E46 GTR - NFS Most Wanted"
+    },
+    "sha256": "badfd97dfcdcc313ddee0a302602166e6b32afbee7ca1eb7dfedda98ffb69faf"
+  },
+  {
+    "file": "2013_ford_focus_st.glb",
+    "triangles": 64682,
+    "materials": 36,
+    "meshes": 188,
+    "min": [
+      -0.009728379628172966,
+      -0.00006708403004913672,
+      -0.021875149714757125
+    ],
+    "max": [
+      0.010190779935029594,
+      0.01663153998464507,
+      0.021978759274361437
+    ],
+    "credit": {
+      "author": "007 (https://sketchfab.com/tangwang920)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2013-ford-focus-st-3895f5de52254c73b34ffe295990ec54",
+      "title": "2013 Ford Focus ST"
+    },
+    "sha256": "5880c63b41763de38d45a0d867fa9b93a76cf4a2dab1aaa3a1162693f231cf6e"
+  },
+  {
     "file": "2014_toyota_corolla_e180_eu_with_interior.glb",
     "triangles": 84398,
     "materials": 33,
@@ -44,6 +113,29 @@
       "title": "2014 Toyota Corolla E180 EU (with interior)"
     },
     "sha256": "a589c3210f64b8ee9805e6657bfff7199272544dd5d4cbf54dbdfc95d5d138ac"
+  },
+  {
+    "file": "2017_isuzu_npr.glb",
+    "triangles": 24121,
+    "materials": 18,
+    "meshes": 27,
+    "min": [
+      -1.455571142087031,
+      0.001206628357512618,
+      -3.813060660113395
+    ],
+    "max": [
+      1.4469456349250898,
+      3.2618008776167717,
+      2.822546941656496
+    ],
+    "credit": {
+      "author": "danyildizhs (https://sketchfab.com/danyildizhs)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2017-isuzu-npr-47c66a3c8b424a699db3fa072567d269",
+      "title": "2017 Isuzu NPR"
+    },
+    "sha256": "4b2dc0a7f0992ce86503a3d15de0790e06300254edc16181d48daebf91c210c3"
   },
   {
     "file": "2017_pandem_mazda_rx-8_v1_aero_kit.glb",
@@ -161,6 +253,29 @@
     "sha256": "60f0912819aa8b087619696fefe77317621c9e67c65c05fbc88bf277feccdff7"
   },
   {
+    "file": "free_bmw_m3_e30.glb",
+    "triangles": 117261,
+    "materials": 15,
+    "meshes": 30,
+    "min": [
+      -0.9347680113341896,
+      -0.0009134411811828613,
+      -2.2399065494537354
+    ],
+    "max": [
+      0.9347680113341896,
+      1.3506593704223633,
+      2.1221396923065186
+    ],
+    "credit": {
+      "author": "Martin Trafas (https://sketchfab.com/Bexxie)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+      "title": "[FREE] BMW M3 E30"
+    },
+    "sha256": "4af350460ea34b7901c8512adafd2c04faa632629ab6b2bcbbbb48694f902738"
+  },
+  {
     "file": "lamborghini_aventador.glb",
     "triangles": 211767,
     "materials": 19,
@@ -205,6 +320,29 @@
       "title": "Porsche 911 with interior"
     },
     "sha256": "aef53d169d8778124bafea96b0385f2228493664cc1f231f9847cb35806c989f"
+  },
+  {
+    "file": "toyota_prius_2012.glb",
+    "triangles": 19068,
+    "materials": 23,
+    "meshes": 25,
+    "min": [
+      -4.004354000091553,
+      1.0139620304107682,
+      -11.021668434143066
+    ],
+    "max": [
+      4.533306121826172,
+      7.938721179962157,
+      8.008877754211426
+    ],
+    "credit": {
+      "author": "Doz3 (https://sketchfab.com/Doz3)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/toyota-prius-2012-04eaf6b288cc466785365b7d985e3b29",
+      "title": "Toyota Prius 2012"
+    },
+    "sha256": "81aa100289ceb37d2d2c940f375c5e47a59f944723adb35f5d5098a791be3c85"
   },
   {
     "file": "volkswagen_passat_b8.glb",

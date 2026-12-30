@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { Document, NodeIO } from '@gltf-transform/core'
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { MeshoptSimplifier } from 'meshoptimizer'
+import { ALL_EXTENSIONS, KHRMeshQuantization } from '@gltf-transform/extensions'
+import { reorder, weld } from '@gltf-transform/functions'
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 
 // Keep the fleet order and the metre-scale, +Z-facing frames of far_*.
-const models = ['executive-sedan', 'hot-hatchback', 'luxury-suv', 'electric-fastback', 'e180', 'passat', 'm4']
+const originals = JSON.parse(await readFile('assets/commuters.json','utf8'))
+const models = originals.map(({file}) => file.slice(5,-4))
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 const output = new Document()
 const scene = output.createScene()
@@ -40,12 +42,12 @@ function wheels({ positions, normals, colors, indices }, hubs, wheel) {
         const angle = i * 2 * Math.PI / sides
         const y = Math.cos(angle), dz = Math.sin(angle)
         positions.push(ax, radius * (1 + y), z + radius * dz)
-        normals.push(side * .6, y * .8, dz * .8)
+        normals.push(side * .8, y * .6, dz * .6)
         colors.push(3, 3, 4)
       }
       positions.push(ax, radius, z)
       normals.push(side, 0, 0)
-      colors.push(72, 77, 82)
+      colors.push(50, 54, 58)
     }
     const right = first + sides + 1
     for (let i = 0; i < sides; i++) {
@@ -65,7 +67,7 @@ function trim(indices, positions, normals, colors, hubs) {
     if (hubs.some(([cx, r, cz]) => Math.abs(x - cx) < .25 && Math.hypot(y - r, z - cz) < r + .015)) continue
     // Preserve the window boundaries independently of the grille and chrome.
     const blue = colors[3*a+2]
-    const window = (blue === 3 && colors[3*a] === 1) || blue === 7
+    const window = blue === 7
     if (window) glass.push(a, b, c)
     else details.push(a, b, c)
   }
@@ -80,7 +82,7 @@ function addMesh(name, data) {
   const part = output.createPrimitive()
     .setIndices(accessor('SCALAR', new Uint16Array(indices)))
     .setAttribute('POSITION', accessor('VEC3', new Float32Array(positions)))
-    .setAttribute('NORMAL', accessor('VEC3', new Float32Array(normals)))
+    .setAttribute('NORMAL', accessor('VEC3', Int8Array.from(normals,v=>Math.round(v*127))).setNormalized(true))
   if (colors.length) {
     assert.equal(colors.length, positions.length)
     part.setAttribute('COLOR_0', accessor('VEC3', new Uint8Array(colors)).setNormalized(true))
@@ -100,7 +102,9 @@ for (const [id, model] of models.entries()) {
     const src = node('far_' + key).getMesh().listPrimitives()[0]
     const indices = src.getIndices().getArray()
     const positions = src.getAttribute('POSITION').getArray()
-    const normals = src.getAttribute('NORMAL').getArray()
+    const normal = src.getAttribute('NORMAL')
+    assert(normal.getNormalized() && normal.getArray() instanceof Int8Array)
+    const normals = Float32Array.from(normal.getArray(), v=>v/127)
     const colors = src.getAttribute('COLOR_0')?.getArray()
     const keep = key === 'trim' ? trim(indices, positions, normals, colors, hubs)
       : reduce(indices, positions, normals, key === 'lights' ? 250 : 900)
@@ -121,26 +125,22 @@ for (const [id, model] of models.entries()) {
     before += indices.length / 3
     after += data.indices.length / 3
   }
+  assert(after < before && after < 2150,model+' horizon budget')
   console.log(model, before, '->', after, 'triangles')
 }
 
-const load = async name => JSON.parse(await readFile('assets/' + name + '.json', 'utf8'))
-const originals = [...await load('cars'), ...await load('commuters')]
-const sources = models.map(model => {
-  const { title, author, source, license } = originals.find(c => (c.file || c.url).endsWith('/' + model + '.glb'))
-  assert.equal(license, 'CC BY 4.0')
-  return { title, author, source }
-})
+const sources = originals.map(({title,author,source,license,licenseUrl})=>({title,author,source,license,licenseUrl}))
 const asset = {
   file: 'cars/horizon.glb',
   title: 'Distant traffic',
   author: [...new Set(sources.map(s => s.author))].join(', '),
   source: 'assets/horizon.json',
-  license: 'CC BY 4.0',
-  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-  modifications: 'Simplified the seven traffic exteriors and replaced detailed wheels with capped tyres. See the individual vehicle credits for the original sources.',
+  license: 'Per model · CC BY, BY-NC or BY-NC-SA 4.0',
+  modifications: 'Simplified the eleven traffic exteriors and replaced detailed wheels with capped tyres. Each vehicle retains the terms in its individual credit.',
   sources
 }
 output.getRoot().getAsset().extras = asset
+await output.transform(weld(), reorder({encoder:MeshoptEncoder,target:'performance'}))
+output.createExtension(KHRMeshQuantization).setRequired(true)
 await writeFile('public/' + asset.file, await io.writeBinary(output))
 await writeFile('assets/horizon.json', JSON.stringify(asset, null, 2) + '\n')

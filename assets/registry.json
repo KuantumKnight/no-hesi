@@ -152,6 +152,58 @@
     "sourceSha256": "74bd74e02c00565c84d89f6a73fe672ba4fe254c5b43d83eaca0eb7be5159265"
   },
   {
+    "file": "cars/wing-bc.glb",
+    "title": "BMW M4 · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "url": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "f22f98906df7e4bbee5b81e5e481cfb0517ee29b7807c27b16a9531dead83c91",
+    "triangles": 198955,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "7fbbfa7156fb61fe8b56f03a44eabf9d8cce44072cb6ff930ec801d8285785ec"
+  },
+  {
+    "file": "cars/competition-bc.glb",
+    "title": "2021 BMW M4 Competition · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "url": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "author": "Ricy (https://sketchfab.com/ngon_3d)",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "sourceSha256": "3ed9adf763bbdf7326aa8bfdb81daae232742daf615a7b9473e10d847a19ef8c",
+    "triangles": 77854,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "c3648a7bb86a993a7c90232252fa63a3bd395efdf5beb1fb220a13f4d8a63fe5"
+  },
+  {
+    "file": "cars/rx8-bc.glb",
+    "title": "2017 Pandem Mazda RX-8 V1 Aero Kit · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "url": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "0dc7dd7db0427ad536aaf1d9eac3ed910911a7e9c55cd9bb66f3bcd3ce8e4e46",
+    "triangles": 90245,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "79fbe400a84cc995076a678aa60397f706d0c4c5c78788121dbc8e7493884f4d"
+  },
+  {
+    "file": "cars/supra-bc.glb",
+    "title": "2025 VeilSide Tomo's Toyota GR Supra VFS90R · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "url": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "1a9b8b0aa6f13520651b3bf6111ac87e0bf0e538b58227f582962486fe5f715c",
+    "triangles": 154528,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "27fb20c2c2267c1e23a87b90b1a2024bb66538a61eb2cccb15ec0894ae5853b5"
+  },
+  {
     "file": "cars/flat-six-bc.glb",
     "title": "Porsche 911 with interior · GPU blocks",
     "author": "n.brizitskaya (https://sketchfab.com/n.brizitskaya)",
@@ -166,157 +218,274 @@
   {
     "file": "cars/horizon.glb",
     "title": "Distant traffic",
-    "author": "vinish.dev, Armored Wave (https://sketchfab.com/armoredwave), 🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069), Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+    "author": "Armored Wave (https://sketchfab.com/armoredwave), 🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069), Doz3 (https://sketchfab.com/Doz3), Ddiaz Design (https://sketchfab.com/ddiaz-design), danyildizhs (https://sketchfab.com/danyildizhs), Martin Trafas (https://sketchfab.com/Bexxie), 007 (https://sketchfab.com/tangwang920), Outlaw Games™ (https://sketchfab.com/Outlaw_Games), OUTPISTON (https://sketchfab.com/outpiston)",
     "source": "assets/horizon.json",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Simplified the seven traffic exteriors and replaced detailed wheels with capped tyres. See the individual vehicle credits for the original sources.",
+    "license": "Per model · CC BY, BY-NC or BY-NC-SA 4.0",
+    "modifications": "Simplified the eleven traffic exteriors and replaced detailed wheels with capped tyres. Each vehicle retains the terms in its individual credit.",
     "sources": [
-      {
-        "title": "Executive Sedan",
-        "author": "vinish.dev",
-        "source": "https://vinish.dev/free-3d-models/"
-      },
-      {
-        "title": "Hot Hatchback",
-        "author": "vinish.dev",
-        "source": "https://vinish.dev/free-3d-models/"
-      },
-      {
-        "title": "Luxury SUV",
-        "author": "vinish.dev",
-        "source": "https://vinish.dev/free-3d-models/"
-      },
-      {
-        "title": "Electric Fastback",
-        "author": "vinish.dev",
-        "source": "https://vinish.dev/free-3d-models/"
-      },
       {
         "title": "2014 Toyota Corolla E180 EU (with interior)",
         "author": "Armored Wave (https://sketchfab.com/armoredwave)",
-        "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8"
+        "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
       },
       {
         "title": "Volkswagen Passat B8",
         "author": "🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)",
-        "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4"
+        "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
       },
       {
-        "title": "BMW M4",
-        "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
-        "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a"
+        "title": "Toyota Prius 2012",
+        "author": "Doz3 (https://sketchfab.com/Doz3)",
+        "source": "https://sketchfab.com/3d-models/toyota-prius-2012-04eaf6b288cc466785365b7d985e3b29",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "title": "2003 Chevrolet Express GMC Savana 2500 Cargo Van",
+        "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+        "source": "https://sketchfab.com/3d-models/2003-chevrolet-express-gmc-savana-2500-cargo-van-ed2a0b37a01e4e51ba5b82c35d4a9dae",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "title": "2017 Isuzu NPR",
+        "author": "danyildizhs (https://sketchfab.com/danyildizhs)",
+        "source": "https://sketchfab.com/3d-models/2017-isuzu-npr-47c66a3c8b424a699db3fa072567d269",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "title": "[FREE] BMW M3 E30",
+        "author": "Martin Trafas (https://sketchfab.com/Bexxie)",
+        "source": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "title": "2013 Ford Focus ST",
+        "author": "007 (https://sketchfab.com/tangwang920)",
+        "source": "https://sketchfab.com/3d-models/2013-ford-focus-st-3895f5de52254c73b34ffe295990ec54",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "title": "2020 Mercedes-Benz G-Class AMG G63",
+        "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+        "source": "https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g63-52296f1a65d54a85a2ed7cb67604e554",
+        "license": "CC BY-NC 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/"
+      },
+      {
+        "title": "1990 Mercedes-Benz 190E 2.5-16 Evolution II",
+        "author": "OUTPISTON (https://sketchfab.com/outpiston)",
+        "source": "https://sketchfab.com/3d-models/1990-mercedes-benz-190e-25-16-evolution-ii-2cb59dfa2f104d1385b184916a93ad6c",
+        "license": "CC BY-NC-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      },
+      {
+        "title": "Lamborghini Aventador",
+        "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+        "source": "https://sketchfab.com/3d-models/lamborghini-aventador-e328d9f5dcfd48bdbe8c73324b52ece3",
+        "license": "CC BY-NC 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/"
+      },
+      {
+        "title": "2005 BMW M3 E46 GTR - NFS Most Wanted",
+        "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+        "source": "https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63",
+        "license": "CC BY-NC-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
       }
     ],
-    "sha256": "d5ca1cd2b15a34e2863cb76e5592ead058551b63b8d6056902f066e25cd07534"
+    "sha256": "59f962b4cc05978c88b4800517263c44712b4881d7ba6a9169aa160b6c8ac991"
   },
   {
     "file": "cars/e180.glb",
     "title": "2014 Toyota Corolla E180 EU (with interior)",
-    "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
     "author": "Armored Wave (https://sketchfab.com/armoredwave)",
+    "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
     "url": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
     "sourceSha256": "a589c3210f64b8ee9805e6657bfff7199272544dd5d4cbf54dbdfc95d5d138ac",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets.",
-    "sha256": "5ec8b76554c9d802cab2cb0a8a7bf87b08ad5aa3c3d1826e115a638aacdaa619"
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "5ec058865b7f23b05ea2753f761569a944c09a649ef8859518ae2c68b0278276"
   },
   {
     "file": "cars/passat.glb",
     "title": "Volkswagen Passat B8",
-    "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
     "author": "🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)",
+    "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
     "url": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
     "sourceSha256": "4ff726d90ca7f2ab90dccc09e1de4087adde4c830d8ccf0e58dec0d49c75adc3",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets.",
-    "sha256": "cb197dfc3603290d9d49df9ac19c509c961bcad4e23a125fd8cdfa6bc365e98b"
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "57cf9b9b40b5f509145bfd3bb9bba645e06e40010c4e4f1c9dd78cb18dd2f30a"
   },
   {
-    "file": "cars/m4.glb",
+    "file": "cars/prius.glb",
+    "title": "Toyota Prius 2012",
+    "author": "Doz3 (https://sketchfab.com/Doz3)",
+    "source": "https://sketchfab.com/3d-models/toyota-prius-2012-04eaf6b288cc466785365b7d985e3b29",
+    "url": "https://sketchfab.com/3d-models/toyota-prius-2012-04eaf6b288cc466785365b7d985e3b29",
+    "sourceSha256": "81aa100289ceb37d2d2c940f375c5e47a59f944723adb35f5d5098a791be3c85",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "5800becff72f327edf0072b0a9494404763a38c50d7ae69e0284ca364c803263"
+  },
+  {
+    "file": "cars/express.glb",
+    "title": "2003 Chevrolet Express GMC Savana 2500 Cargo Van",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "source": "https://sketchfab.com/3d-models/2003-chevrolet-express-gmc-savana-2500-cargo-van-ed2a0b37a01e4e51ba5b82c35d4a9dae",
+    "url": "https://sketchfab.com/3d-models/2003-chevrolet-express-gmc-savana-2500-cargo-van-ed2a0b37a01e4e51ba5b82c35d4a9dae",
+    "sourceSha256": "25fb62d2d0c5f0d870aaefdd16bac67d476a677e1dfdef213fac3fbadf4590e2",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "425ced405d1e61b54cfeecbf8f1749a63e5ed09dbfa286d36636a1d8c28aa229"
+  },
+  {
+    "file": "cars/npr.glb",
+    "title": "2017 Isuzu NPR",
+    "author": "danyildizhs (https://sketchfab.com/danyildizhs)",
+    "source": "https://sketchfab.com/3d-models/2017-isuzu-npr-47c66a3c8b424a699db3fa072567d269",
+    "url": "https://sketchfab.com/3d-models/2017-isuzu-npr-47c66a3c8b424a699db3fa072567d269",
+    "sourceSha256": "4b2dc0a7f0992ce86503a3d15de0790e06300254edc16181d48daebf91c210c3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "52aa7a78c34ef0a5986fdbbeede6582bf384e774bf0a3d41a1d57662ed43c563"
+  },
+  {
+    "file": "cars/e30.glb",
+    "title": "[FREE] BMW M3 E30",
+    "author": "Martin Trafas (https://sketchfab.com/Bexxie)",
+    "source": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+    "url": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+    "sourceSha256": "4af350460ea34b7901c8512adafd2c04faa632629ab6b2bcbbbb48694f902738",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "40a78f3c1968a6b8e40fb776a5c52d76eaa6a159bc5b6ba1f43420570ddedfab"
+  },
+  {
+    "file": "cars/focus.glb",
+    "title": "2013 Ford Focus ST",
+    "author": "007 (https://sketchfab.com/tangwang920)",
+    "source": "https://sketchfab.com/3d-models/2013-ford-focus-st-3895f5de52254c73b34ffe295990ec54",
+    "url": "https://sketchfab.com/3d-models/2013-ford-focus-st-3895f5de52254c73b34ffe295990ec54",
+    "sourceSha256": "5880c63b41763de38d45a0d867fa9b93a76cf4a2dab1aaa3a1162693f231cf6e",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "c26d40739157270a024e3842ef7b5805e2865d490d108d411c2136a934ae453a"
+  },
+  {
+    "file": "cars/g63.glb",
+    "title": "2020 Mercedes-Benz G-Class AMG G63",
+    "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+    "source": "https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g63-52296f1a65d54a85a2ed7cb67604e554",
+    "url": "https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g63-52296f1a65d54a85a2ed7cb67604e554",
+    "sourceSha256": "8b53404fb9ddd0ae918c26056a9adecb4cd13dbb528219c0319f092e3dd226f4",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "8f5da72e0e79e343d6ac19edc1a7b2f6fa7b0791c7ff4e07f822539bee4be798"
+  },
+  {
+    "file": "cars/190e.glb",
+    "title": "1990 Mercedes-Benz 190E 2.5-16 Evolution II",
+    "author": "OUTPISTON (https://sketchfab.com/outpiston)",
+    "source": "https://sketchfab.com/3d-models/1990-mercedes-benz-190e-25-16-evolution-ii-2cb59dfa2f104d1385b184916a93ad6c",
+    "url": "https://sketchfab.com/3d-models/1990-mercedes-benz-190e-25-16-evolution-ii-2cb59dfa2f104d1385b184916a93ad6c",
+    "sourceSha256": "27a95a23abd35b9d726aacdd9b27dac167c0f230d56121f74a2247ff856132b9",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "2fbddf801888cfcf2c2feacbf1d7527728638ea589c1b48fc07bc5e57a9afbcd"
+  },
+  {
+    "file": "cars/aventador.glb",
+    "title": "Lamborghini Aventador",
+    "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+    "source": "https://sketchfab.com/3d-models/lamborghini-aventador-e328d9f5dcfd48bdbe8c73324b52ece3",
+    "url": "https://sketchfab.com/3d-models/lamborghini-aventador-e328d9f5dcfd48bdbe8c73324b52ece3",
+    "sourceSha256": "34f24728ca58a0a7d99af4d71343226edd12e3a6fc3a3f6e53d393b679e7077c",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "afd6a6ddfbd0dee0effeaaf7d0c07713f3859cb70a9ca63ca5696b8c6dd4e22c"
+  },
+  {
+    "file": "cars/e46.glb",
+    "title": "2005 BMW M3 E46 GTR - NFS Most Wanted",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "source": "https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63",
+    "url": "https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63",
+    "sourceSha256": "badfd97dfcdcc313ddee0a302602166e6b32afbee7ca1eb7dfedda98ffb69faf",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
+    "sha256": "8eb39d4aa10f2236cae25bbf4c56b7f4213f57c75178ae31bb5dba767fc3a9af"
+  },
+  {
+    "file": "cars/wing.glb",
     "title": "BMW M4",
     "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
-    "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
     "url": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "sourceSha256": "60f0912819aa8b087619696fefe77317621c9e67c65c05fbc88bf277feccdff7",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets.",
-    "sha256": "e15f2b825dc29c02bec93516285787640bf5010ceaa8ea20c2f230feb4c261fa"
+    "triangles": 198955,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments.",
+    "sha256": "f22f98906df7e4bbee5b81e5e481cfb0517ee29b7807c27b16a9531dead83c91"
   },
   {
-    "file": "cars/mid-engine-supercar.glb",
-    "title": "Mid-Engine Supercar",
-    "author": "vinish.dev",
-    "source": "https://vinish.dev/free-3d-models/",
-    "url": "https://models.vinish.dev/realistic-cars/mid-engine-supercar.glb",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Live instruments and mirrors, material adjustments and wheel animation in game.",
-    "sourceSha256": "153bb0ff391dbcd816acb2f22cec30e212f65fffd6477ed903a20783cfbc2e3a",
-    "sha256": "153bb0ff391dbcd816acb2f22cec30e212f65fffd6477ed903a20783cfbc2e3a"
+    "file": "cars/competition.glb",
+    "title": "2021 BMW M4 Competition",
+    "source": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "url": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "author": "Ricy (https://sketchfab.com/ngon_3d)",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "sourceSha256": "50802a06ee35743464938df632cd453dce9f30b79366ad86826deaa49acf53c2",
+    "triangles": 77854,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments.",
+    "sha256": "3ed9adf763bbdf7326aa8bfdb81daae232742daf615a7b9473e10d847a19ef8c"
   },
   {
-    "file": "cars/sport-sedan.glb",
-    "title": "Sport Sedan",
-    "author": "vinish.dev",
-    "source": "https://vinish.dev/free-3d-models/",
-    "url": "https://models.vinish.dev/realistic-cars/sport-sedan.glb",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Live instruments and mirrors, material adjustments and wheel animation in game.",
-    "sourceSha256": "f17f4ab1b646743e5593266262b447744ea82aaf096d8a24863b1010bab6d7bf",
-    "sha256": "f17f4ab1b646743e5593266262b447744ea82aaf096d8a24863b1010bab6d7bf"
+    "file": "cars/rx8.glb",
+    "title": "2017 Pandem Mazda RX-8 V1 Aero Kit",
+    "source": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "url": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "1ffbd36376682316a64b506873cb42da76507e8e3ef13a190f800608000b5f8d",
+    "triangles": 90245,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments.",
+    "sha256": "0dc7dd7db0427ad536aaf1d9eac3ed910911a7e9c55cd9bb66f3bcd3ce8e4e46"
   },
   {
-    "file": "cars/executive-sedan.glb",
-    "title": "Executive Sedan",
-    "author": "vinish.dev",
-    "source": "https://vinish.dev/free-3d-models/",
-    "url": "https://models.vinish.dev/realistic-cars/executive-sedan.glb",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Two exterior detail levels, instanced rotating wheels, omitted interiors, registration plates and runtime lighting.",
-    "sourceSha256": "ebee0b15f33ea53442b8f0b803cceacba636f935bdc89b78220f4d18671b408c",
-    "sha256": "33a681ab631e42d4c17d4234eabad0687a3f8989949cf1cc50f03b279d85a7c9"
-  },
-  {
-    "file": "cars/hot-hatchback.glb",
-    "title": "Hot Hatchback",
-    "author": "vinish.dev",
-    "source": "https://vinish.dev/free-3d-models/",
-    "url": "https://models.vinish.dev/realistic-cars/hot-hatchback.glb",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Two exterior detail levels, instanced rotating wheels, omitted interiors, registration plates and runtime lighting.",
-    "sourceSha256": "fab901c9018e8c95d7157cb88427a458e865028d5547f00065310147cc5366ab",
-    "sha256": "01632bed74eb277fb08c49f9e6a807120c5cc531768f6770de138b4308b667af"
-  },
-  {
-    "file": "cars/luxury-suv.glb",
-    "title": "Luxury SUV",
-    "author": "vinish.dev",
-    "source": "https://vinish.dev/free-3d-models/",
-    "url": "https://models.vinish.dev/realistic-cars/luxury-suv.glb",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Two exterior detail levels, instanced rotating wheels, omitted interiors, registration plates and runtime lighting.",
-    "sourceSha256": "40990c9f7c06e5407d8f52186ec2a393322e339acfaf88cd8a50e382daa5f8b8",
-    "sha256": "594aa7a690e1a116e559df7e86d38f6196b3ac480e5bdaf9934493975584def9"
-  },
-  {
-    "file": "cars/electric-fastback.glb",
-    "title": "Electric Fastback",
-    "author": "vinish.dev",
-    "source": "https://vinish.dev/free-3d-models/",
-    "url": "https://models.vinish.dev/realistic-cars/electric-fastback.glb",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Two exterior detail levels, instanced rotating wheels, omitted interiors, registration plates and runtime lighting.",
-    "sourceSha256": "d7dae8863d0b6fc4fd42a6201b19f86cb67f3e3497fbe385d602396941939929",
-    "sha256": "007dfd84dc3e4573287bf03c8cedc5c74b0f7db4a4697977a18a0ee25865eb54"
+    "file": "cars/supra.glb",
+    "title": "2025 VeilSide Tomo's Toyota GR Supra VFS90R",
+    "source": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "url": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "6d4694317b9ecb6655553f8845d74777e24b7909ce4bf9493358fcf049d0245f",
+    "triangles": 154528,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments.",
+    "sha256": "1a9b8b0aa6f13520651b3bf6111ac87e0bf0e538b58227f582962486fe5f715c"
   },
   {
     "file": "port/container_side_diff_1k.jpg",
@@ -640,12 +809,11 @@
   {
     "file": "north-quay.jpg",
     "title": "North Quay opening frame",
-    "author": "Sarvesh M with vehicle models by vinish.dev",
-    "source": "https://vinish.dev/free-3d-models/",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "author": "Sarvesh M with vehicle models credited above",
+    "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "license": "See individual model credits",
     "modifications": "In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.",
-    "sha256": "7a9f1b69931e86376fe46b96dd019d4216309f8ebbfc0e60fad2bac0fcec53a6"
+    "sha256": "5e9c862f1f8d066754021455aecf5f48403d1586043ff78237afdcf63d91afea"
   },
   {
     "file": "rail-bridge.glb",

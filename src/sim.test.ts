@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createSim } from './sim.ts'
-import { advance, newCar } from './dynamics.ts'
+import { createSim, trafficModels } from './sim.ts'
+import { advance, newCar, specs } from './dynamics.ts'
 import { distance, LANES, LENGTH, road } from './road.ts'
 import type { DriverInput } from './types.ts'
 
@@ -20,7 +20,7 @@ test('car changes are tick-indexed, replayable and retained across roadside rese
     sim.step({...gas,tick:81,model:1})
     const p=drive(sim, 120, gas)
     assert.equal(p.model,1)
-    assert.ok(p.gear<=7 && p.speed>26)
+    assert.ok(p.gear<specs[p.model].GEARS.length && p.speed>26)
     sim.step({...coast,tick:202,reset:true})
     assert.equal(sim.read().player.model,1)
     return sim.snapshot()
@@ -32,9 +32,21 @@ test('car changes are tick-indexed, replayable and retained across roadside rese
   assert.equal(sim.read().player.model,0)
 })
 
-test('rear-drive coupe has distinct wheel slip, powertrain and braking',()=>{
+test('swapping out of the rotary near redline keeps the new engine in its torque map',()=>{
+  const sim=createSim()
+  const rotary=newCar(0,LANES[1],30,2)
+  rotary.pose.rpm=specs[2].limit
+  for(const model of [0,1,3,4]){
+    sim.restore({tick:0,car:rotary,cars:[]})
+    sim.step({...gas,tick:1,model})
+    const p=sim.read().player
+    assert.ok(p.rpm<=specs[model].limit+100 && Math.abs(p.speed-30)<.1)
+  }
+})
+
+test('wheel slip follows the driven axles and the rotary reaches its own redline',()=>{
   const flat={...road(0),curvature:0,grade:0,bank:0,wet:0}
-  const runs=[0,1].map(model=>{
+  const runs=specs.map((spec,model)=>{
     const car=newCar(0,7.3,0,model)
     let maxRev=0, frontSlip=0, rearSlip=0
     for(let tick=0;tick<1000;tick++){
@@ -47,38 +59,89 @@ test('rear-drive coupe has distinct wheel slip, powertrain and braking',()=>{
     const stop=newCar(0,7.3,100/3.6,model)
     for(let tick=0;tick<600 && stop.pose.speed>0;tick++)advance(stop,brake,flat)
     assert.equal(stop.pose.speed,0)
-    return {maxRev,frontSlip,rearSlip,metres:stop.pose.s}
+    assert.ok(stop.pose.s>30 && stop.pose.s<42)
+    assert.ok(rearSlip>1)
+    assert.ok(spec.frontDrive ? frontSlip>1 : frontSlip<.1)
+    assert.ok(maxRev>spec.limit-450 && maxRev<=spec.limit+100)
+    return maxRev
   })
-  const [sedan,coupe]=runs
-  assert.ok(coupe.maxRev>sedan.maxRev+400)
-  assert.ok(coupe.frontSlip<.1 && coupe.rearSlip>1 && sedan.frontSlip>1)
-  assert.ok(coupe.metres>30 && coupe.metres<sedan.metres)
+  assert.ok(runs[2]>8500 && runs[2]===Math.max(...runs))
 })
 
-test('all three drivetrains can reach highway speed and the imported traffic has stable IDs',()=>{
+test('all five drivetrains reach highway speed and the imported traffic has stable IDs',()=>{
   const flat={...road(0),curvature:0,grade:0,bank:0,wet:0}
-  const times=[0,1,2].map(model=>{
+  assert.equal(specs.length,5)
+  const times=specs.map((_,model)=>{
     const car=newCar(0,7.3,0,model)
     let ticks=0
     while(car.pose.speed<100/3.6 && ticks<720){
       advance(car,gas,flat)
       ticks++
     }
-    assert.ok(ticks>300 && ticks<600)
+    assert.ok(ticks>300 && ticks<720)
     return ticks
   })
-  assert.ok(times[2]<times[0] && times[0]<times[1])
+  assert.ok(Math.max(times[0],times[4])<times[3] && times[3]<Math.min(times[1],times[2]))
   const sim=createSim(43)
   const initial=sim.snapshot()
-  assert.equal(new Set(initial.cars.map(a=>a.model)).size,7)
+  assert.equal(new Set(initial.cars.map(a=>a.model)).size,11)
   sim.step({...coast,tick:1,model:2})
   const checkpoint=sim.snapshot()
   drive(sim,200,gas)
   const result=sim.snapshot()
-  assert.deepEqual(result.cars.map(a=>[a.id,a.model]),initial.cars.map(a=>[a.id,a.model]))
+  assert.deepEqual(result.cars.map(a=>[a.id,a.model,a.highSpeed]),initial.cars.map(a=>[a.id,a.model,a.highSpeed]))
   sim.restore(JSON.parse(JSON.stringify(checkpoint)))
   drive(sim,200,gas)
   assert.deepEqual(sim.snapshot(),result)
+})
+
+test('one driver per ten is a high-speed car in each direction for every seed',()=>{
+  for(const seed of [1,19,43,112]){
+    const sim=createSim(seed)
+    const {cars}=sim.snapshot()
+    for(const dir of [1,-1]){
+      const flow=cars.filter(a=>a.dir===dir)
+      assert.equal(flow.filter(a=>a.highSpeed).length*10,flow.length)
+      for(const a of flow){
+        assert.equal(a.highSpeed,a.cruise>40)
+        assert.equal(a.highSpeed,['aventador','e46'].includes(trafficModels[a.model].id))
+      }
+    }
+    for(const a of sim.read().traffic)assert.equal(a.highSpeed,cars[a.id-1].highSpeed)
+  }
+})
+
+test('high-speed traffic anticipates a pass, checks the adjacent lane and returns when clear',()=>{
+  const sim=createSim(43)
+  const scene=sim.snapshot()
+  const lane={dir:1,d:LANES[1],lane:1,yaw:0,wait:0}
+  const fast={...scene.cars[0],...lane,highSpeed:true,model:9,s:1000,speed:36,cruise:50}
+  const slow={...scene.cars[1],...lane,highSpeed:false,model:0,s:1100,speed:25,cruise:25,wait:60}
+  scene.cars=[fast,slow]
+  sim.restore(scene)
+  drive(sim,360)
+  const passing=sim.snapshot().cars[0]
+  assert.ok(Math.abs(passing.d-LANES[0])<.2 && passing.speed>40)
+  drive(sim,960)
+  const [ahead,behind]=sim.snapshot().cars
+  assert.ok(ahead.s>behind.s+20 && Math.abs(ahead.d-LANES[1])<.2)
+
+  // A car in the blind spot rules out a left pass, and another blocks the right.
+  scene.cars.push({...slow,id:3,s:998,lane:0,d:LANES[0]}, {...slow,id:4,s:1004,lane:2,d:LANES[2]})
+  sim.restore(scene)
+  drive(sim,12)
+  assert.equal(sim.snapshot().cars[0].signal,0)
+
+  scene.cars=[{...fast,highSpeed:false,model:6,cruise:36},slow]
+  sim.restore(scene)
+  drive(sim,12)
+  assert.equal(sim.snapshot().cars[0].signal,0)
+
+  // A normal driver on the inside can yield to the faster car behind.
+  scene.cars=[{...fast,wait:6},{...slow,s:1050,wait:0}]
+  sim.restore(scene)
+  drive(sim,12)
+  assert.equal(sim.snapshot().cars[1].signal,1)
 })
 
 function drive(sim: Sim, ticks: number, input = coast) {
@@ -117,7 +180,7 @@ test('turbo launch, automatic upshift, ABS stop, held brake to reverse, forward 
   assert.ok(sim.snapshot().car.wheels.every(w => w.speed > 10))
   const stopped = drive(sim, 360, brake)
   assert.equal(stopped.speed, 0)
-  assert.ok(stopped.s - fast.s < 63)
+  assert.ok(stopped.s - fast.s < fast.speed**2/(2*8)) // average wet deceleration above 8 m/s²
   const reversing = drive(sim, 150, brake)
   assert.ok(reversing.speed < -2 && reversing.gear === -1)
   assert.ok(drive(sim, 360, gas).speed > 0)
@@ -126,9 +189,12 @@ test('turbo launch, automatic upshift, ABS stop, held brake to reverse, forward 
 test('speed-sensitive steering changes lanes and releases smoothly, handbrake breaks rear grip', () => {
   const sim = createSim()
   const initial = sim.snapshot()
-  drive(sim, 80, { ...gas, steer: 1 })
-  const right = drive(sim, 280, gas)
-  assert.ok(Math.abs(right.d - LANES[2]) < 1 && Math.abs(right.yaw) < .06)
+  for(const model of specs.keys()){
+    sim.restore({tick:0,car:newCar(0,LANES[1],85/3.6,model),cars:[]})
+    drive(sim, 80, { ...gas, steer: 1 })
+    const right = drive(sim, 280, gas)
+    assert.ok(Math.abs(right.d - LANES[2]) < 1 && Math.abs(right.yaw) < .06 && !right.impact)
+  }
   sim.restore(initial)
   const left = drive(sim, 80, { ...gas, steer: -.5, analog: true })
   assert.ok(left.d < LANES[1] && left.steer > 0 && left.roll > 0)
@@ -145,7 +211,8 @@ test('high-speed impacts keep the whole chassis inside both barriers', () => {
     let impact = false
     for (let i = 0; i < 480; i++) {
       const p = drive(sim, 1, { ...coast, steer })
-      const extent = 2.405 * Math.abs(Math.sin(p.yaw)) + .96 * Math.abs(Math.cos(p.yaw))
+      const {halfLength,halfWidth}=specs[p.model]
+      const extent = halfLength * Math.abs(Math.sin(p.yaw)) + halfWidth * Math.abs(Math.cos(p.yaw))
       assert.ok(p.d - extent >= 1 && p.d + extent <= 15.4)
       assert.ok(p.s >= 0 && p.s < LENGTH)
       impact ||= p.impact > .1
@@ -156,7 +223,9 @@ test('high-speed impacts keep the whole chassis inside both barriers', () => {
 
 test('JSON snapshot replays a rear impact exactly and reset finds a clear lane', () => {
   const sim = createSim()
-  const before = drive(sim, 600, gas)
+  const van={...sim.snapshot().cars[0],model:3,highSpeed:false,s:25,lane:1,d:LANES[1],speed:16,cruise:16}
+  sim.restore({tick:0,car:newCar(0,LANES[1],42),cars:[van]})
+  const before = sim.read().player
   assert.ok(before.speed > 40 && before.impact === 0)
   const checkpoint = JSON.stringify(sim.snapshot())
   const after = drive(sim, 120, gas)

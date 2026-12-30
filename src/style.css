@@ -34,6 +34,18 @@ h1{font:clamp(87px,min(11.75vw,23vh),236px)/.96 Title,Impact,sans-serif;letter-s
 #drive:disabled svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #status{position:absolute;max-width:60vw;font-size:14px;color:#ffc6ad}
+#garage{display:flex;align-items:center;justify-content:center;position:absolute;left:68%;top:87%;transform:translate(-50%,-50%);text-align:center;gap:11px;text-shadow:0 1px 5px #000}
+#vehicle{font-size:18px;line-height:24px;white-space:nowrap;min-width:210px}
+#garage>button{display:flex;align-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff54;background:#0d10193b}
+#garage>button:hover{background:#ffffff30}
+#garage svg{width:18px}
+#paints{display:flex;justify-content:center;gap:4px;margin-top:3px}
+#paints button{display:grid;place-items:center;width:24px;height:22px}
+#paints button::before{content:'';width:14px;height:14px;border-radius:50%;background:linear-gradient(#ffffff44,#ffffff08 46%,#0002 54%,#0005),var(--finish);box-shadow:0 0 0 1px #ffffff55}
+#paints button[aria-pressed=true]::before{outline:2px solid white;outline-offset:2px}
+#paints button:hover::before{box-shadow:0 0 0 1px white}
+main:has(#drive:disabled) #garage{pointer-events:none;opacity:.55}
+.loading #garage,main:has(#settings:not([hidden])) #garage{display:none}
 aside{position:absolute;max-height:74vh;overflow:auto;bottom:17%;left:min(46vw,750px);background:#09121cea;backdrop-filter:blur(24px);border:1px solid #fff3;min-width:300px;padding:25px 26px;border-radius:9px}
 h2{font-size:22px;margin:0 0 20px;font-weight:400}
 label{gap:32px;margin-top:18px}
@@ -44,5 +56,20 @@ input{accent-color:#ff6835;width:130px}
 footer{flex-wrap:wrap;gap:16px 30px;color:#cdd4d8;font-size:14px}
 kbd{padding:4px 6px;min-width:24px;text-align:center;margin-right:4px;background:#ffffff0f;border:1px solid #ffffff45;border-radius:4px;color:#fff;font:13px Barlow,sans-serif;text-transform:uppercase}
 kbd:last-child{margin-right:9px}
+@media(max-height:800px){
+  main{padding-bottom:4.5vh}
+}
+@media(max-width:1000px),(max-height:670px){
+  #garage{left:auto;right:var(--inset);top:14vh;transform:none}
+  #vehicle{font-size:16px;min-width:188px}
+}
+@media(max-width:650px){
+  #garage{top:14vh;left:50%;right:auto;transform:translateX(-50%);gap:6px}
+  section{padding-top:7vh}
+  aside{max-width:92vw;min-width:0;padding:20px}
+  label{gap:12px}
+  select{max-width:60vw}
+}
+@media(max-height:470px) and (max-width:650px){#garage{top:auto;bottom:3vh}}
 @media(max-width:800px){footer{gap:10px}aside{left:auto;right:4vw;bottom:12vh}#config{z-index:1}section{margin:0}h1{font-size:min(20vw,22vh)}main{padding:4vh 5vw}footer{font-size:12px}}
 @media(max-height:520px){footer{display:none}main{justify-content:flex-start}section{margin-top:9vh}aside{bottom:4vh}.actions{margin-top:4vh}}

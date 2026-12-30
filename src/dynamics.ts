@@ -4,28 +4,56 @@ import type { road } from './road.ts'
 export const DT = 1 / 120
 const G = 9.81
 
-// Fictional calibrations. Geometry follows the hubs of the source meshes.
-// FRONT is the distance from the centre of mass to the front axle.
+// Simulation tunes using measured mesh hubs. FRONT is the distance from the
+// centre of mass to the front axle. Torque samples are full-load Nm every 1000 rpm.
+const m4Gears=[-3.478,5,3.2,2.143,1.72,1.313,1,.823,.64]
 export const specs = [
   {
-    MASS:1680, INERTIA:2800, CG:.51, TRACK:1.6, FRONT:1.32, WHEELBASE:2.86,
-    halfLength:2.405, halfWidth:.96, frontRadius:.345, RADIUS:.345,
-    GEARS:[-3.48,4.95,3.18,2.2,1.72,1.32,1,.82,.65], FINAL:3.32,
-    frontDrive:.44, shiftTime:.19, limit:7250, aero:.11, drag:.405, grip:1.115,
-    brakeFront:8050, brakeRear:4350, pitchGain:.005, rollGain:.008
+    id:'wing', name:'BMW M4 Winged', steeringRatio:13.1,
+    MASS:1740, INERTIA:2820, CG:.47, TRACK:1.76, FRONT:1.38, WHEELBASE:2.88,
+    halfLength:2.475, halfWidth:1.025, frontRadius:.343, RADIUS:.343,
+    GEARS:m4Gears, FINAL:3.154, torque:[180,300,545,740,785,785,746,675,570],
+    turbo:.55, spool:3.9, frontDrive:.34, shiftTime:.105, limit:7600,
+    aero:.52, drag:.475, grip:1.19,
+    brakeFront:8900, brakeRear:5850, pitchGain:.0039, rollGain:.0056
   },
   {
-    MASS:1430, INERTIA:2100, CG:.43, TRACK:1.655, FRONT:1.49, WHEELBASE:2.64,
-    halfLength:2.225, halfWidth:.995, frontRadius:.33, RADIUS:.355,
-    GEARS:[-3.14,3.71,2.42,1.78,1.38,1.10,.88,.71], FINAL:3.84,
-    frontDrive:0, shiftTime:.115, limit:8000, aero:.43, drag:.383, grip:1.16,
-    brakeFront:7350, brakeRear:5250, pitchGain:.0035, rollGain:.0058
+    id:'competition', name:'2021 BMW M4 Competition', steeringRatio:14.6,
+    MASS:1725, INERTIA:2780, CG:.50, TRACK:1.62, FRONT:1.37, WHEELBASE:2.845,
+    halfLength:2.395, halfWidth:.97, frontRadius:.344, RADIUS:.344,
+    GEARS:m4Gears, FINAL:3.154, torque:[160,290,510,650,650,650,595,495,410],
+    turbo:.49, spool:5.8, frontDrive:0, shiftTime:.155, limit:7200,
+    aero:.13, drag:.423, grip:1.125,
+    brakeFront:8600, brakeRear:4920, pitchGain:.0048, rollGain:.0073
   },
   {
+    id:'rx8', name:'Pandem Mazda RX-8', steeringRatio:13.8,
+    MASS:1375, INERTIA:1850, CG:.44, TRACK:1.668, FRONT:1.35, WHEELBASE:2.698,
+    halfLength:2.32, halfWidth:.99, frontRadius:.319, RADIUS:.332,
+    GEARS:[-3.603,3.815,2.26,1.536,1.177,1,.787], FINAL:4.777,
+    torque:[95,132,169,215,254,291,312,305,285,250,195],
+    turbo:0, spool:0, frontDrive:0, shiftTime:.19, limit:9000,
+    aero:.34, drag:.437, grip:1.145,
+    brakeFront:6800, brakeRear:4300, pitchGain:.0038, rollGain:.0062
+  },
+  {
+    id:'supra', name:'VeilSide GR Supra', steeringRatio:13.4,
+    MASS:1535, INERTIA:2040, CG:.435, TRACK:1.76, FRONT:1.23, WHEELBASE:2.458,
+    halfLength:2.255, halfWidth:1.06, frontRadius:.338, RADIUS:.345,
+    GEARS:[-3.712,5.25,3.36,2.172,1.72,1.316,1,.822,.64], FINAL:3.154,
+    torque:[175,310,510,695,710,710,668,583,480],
+    turbo:.58, spool:3.1, frontDrive:0, shiftTime:.12, limit:7400,
+    aero:.38, drag:.46, grip:1.175,
+    brakeFront:7650, brakeRear:4880, pitchGain:.0043, rollGain:.0059
+  },
+  {
+    id:'911', name:'Porsche 911', steeringRatio:12.5,
     MASS:1640, INERTIA:2460, CG:.455, TRACK:1.565, FRONT:1.49, WHEELBASE:2.452,
     halfLength:2.268, halfWidth:.953, frontRadius:.336, RADIUS:.354,
     GEARS:[-3.55,4.89,3.17,2.15,1.65,1.33,1.08,.87,.70], FINAL:3.02,
-    frontDrive:.31, shiftTime:.108, limit:7350, aero:.36, drag:.391, grip:1.165,
+    torque:[786,786,786,786,786,786,675,553,463],
+    turbo:414/786, spool:4, frontDrive:.31, shiftTime:.108, limit:7350,
+    aero:.36, drag:.391, grip:1.165,
     brakeFront:8270, brakeRear:5990, pitchGain:.0041, rollGain:.0061
   }
 ].map(spec=>({...spec,
@@ -43,10 +71,12 @@ export const tireScreech = (speed:number, slip:number) => slip * Math.min(1, Mat
 
 export function newCar(s: number, d: number, speed = 85 / 3.6, model = 0) {
   const { GEARS, RPM } = specs[model]
+  let gear=1
+  while(gear<GEARS.length-1 && speed*GEARS[gear]*RPM>2650)gear++
   const pose: Player = {
     id: 0, model, s, d, speed, yaw: 0, steer: 0, throttle: 0, brake: 0,
     tread: [speed,speed,speed,speed], wheelSlip: [0,0,0,0],
-    gear: 5, rpm: speed * GEARS[5] * RPM, roll: 0, pitch: 0, slip: 0, impact: 0
+    gear, rpm: Math.max(850,speed * GEARS[gear] * RPM), roll: 0, pitch: 0, slip: 0, impact: 0
   }
   return {
     pose, lateral: 0, spin: 0, boost: 0, shift: 0, reverseTime: 0, pitchRate: 0, rollRate: 0,
@@ -59,7 +89,7 @@ export type Car = ReturnType<typeof newCar>
 function drivetrain(car: Car, input: DriverInput) {
   const p = car.pose
   const speed = Math.abs(p.speed)
-  const {GEARS, RPM, RADIUS, FINAL, frontDrive, shiftTime, limit} = specs[p.model]
+  const {GEARS, RPM, RADIUS, FINAL, frontDrive, shiftTime, limit, torque, turbo, spool} = specs[p.model]
   car.reverseTime = input.brake > .25 && speed < .45 && !input.throttle && !input.handbrake
     ? car.reverseTime + DT : 0
   if (car.reverseTime > .5) p.gear = -1
@@ -72,7 +102,8 @@ function drivetrain(car: Car, input: DriverInput) {
   if (!reverse && (car.shift <= 0 || speed < 3)) {
     const target = 2650 + p.throttle * (limit - 2950)
     let gear = p.gear
-    if (gear < GEARS.length - 1 && GEARS[gear] * speed * RPM > target) gear++
+    // Upshift on engine speed even with tread slip, but never on a stationary rev.
+    if (gear < GEARS.length - 1 && p.rpm >= target && GEARS[gear]*speed*RPM > target*.86) gear++
     while (gear > 1 && speed * GEARS[gear - 1] * RPM < target * .82) gear--
     if (gear !== p.gear) {
       car.shift = shiftTime
@@ -81,17 +112,17 @@ function drivetrain(car: Car, input: DriverInput) {
   }
   car.shift = Math.max(0, car.shift - DT)
   const ratio = GEARS[Math.max(0, p.gear)]
-  const wheelSpeed = frontDrive ? car.wheels.reduce((total, w) => total + w.speed, 0) * .25
-    : (car.wheels[2].speed + car.wheels[3].speed) * .5
+  const [fl,fr,rl,rr]=car.wheels
+  const wheelSpeed = ((fl.speed+fr.speed)*frontDrive+(rl.speed+rr.speed)*(1-frontDrive))*.5
   const rpm = Math.max(850 + 1650 * p.throttle, wheelSpeed * ratio * RPM)
-  p.rpm = approach(p.rpm, Math.min(limit + 100, rpm), p.model ? 26000 : 17500)
-  const spool = p.model===1 ? 0 : p.throttle * clamp((p.rpm - 1100) / 1300, 0, 1)
-  car.boost += (spool - car.boost) * (spool > car.boost ? 4 : 9) * DT
-  const torque = p.model===2 ? (372+414*car.boost) * clamp(1-(p.rpm-5100)/6400,.59,1)
-    : p.model===1 ? 552 - 205 * ((p.rpm - 6050) / 5200) ** 2
-    : (290 + 252 * car.boost) * clamp(1 - (p.rpm - 5200) / 8900, .65, 1)
+  p.rpm = approach(p.rpm, Math.min(limit + 100, rpm), limit * 3.2)
+  const targetBoost = p.throttle * clamp((p.rpm - 1100) / 1300, 0, 1)
+  car.boost += (targetBoost - car.boost) * (targetBoost > car.boost ? spool : 9) * DT
+  const k = Math.floor(p.rpm / 1000)
+  const full = torque[k] + (torque[k+1]-torque[k]) * (p.rpm/1000 - k)
+  const output = full * (1 - turbo * (1 - car.boost))
   const cutoff = reverse ? clamp((14 - speed) / 2, 0, 1) : clamp((limit - rpm) / 250, 0, 1)
-  const drive = torque * p.throttle * ratio * FINAL * .92 / RADIUS * cutoff * clamp(1 - car.shift * (p.model ? 8 : 6), .18, 1)
+  const drive = output * p.throttle * ratio * FINAL * .92 / RADIUS * cutoff * clamp(1 - car.shift / shiftTime, .18, 1)
   const coast = -Math.tanh(p.speed / 3) * (1 - p.throttle) * (150 + Math.abs(ratio) * 135)
   return { pull: drive + coast, brake }
 }
@@ -106,7 +137,7 @@ function steering(car: Car, input: DriverInput, curvature: number) {
   const assist = clamp((p.speed - 6) / 7, 0, 1) * (input.handbrake ? 0 : 1)
   const bend = curvature * speed ** 2 / (1 + p.d * curvature)
   const heading = clamp(((p.yaw + .36 * (car.spin - curvature * speed)) * speed + car.lateral) * 2.7, -9, 9)
-  const turn = -steer * 9.5 + assist * (bend - heading * (1 - .64 * Math.abs(steer)))
+  const turn = -steer * 8.6 + assist * (bend - heading * (1 - .64 * Math.abs(steer)))
   const angle = clamp(gain * clamp(turn, -11, 11), -.54, .54)
   const rate = input.analog ? 19 : Math.abs(angle) > Math.abs(p.steer) ? 8 : 14
   p.steer = approach(p.steer, p.steer + (angle - p.steer) * rate * DT, 2.5)
@@ -155,12 +186,14 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     wheel.abs = approach(wheel.abs, brake && Math.abs(vx) > 2 && brakingSlip > .13 ? .1 : 1,
       brakingSlip > .13 ? 27 : 8)
     const brakeForce = locked ? 11500 : brake * (front ? brakeFront : brakeRear) * wheel.abs
-    const traction = clamp(1.55 - Math.abs(ratio) * 3, .6, 1)
+    // Reserve grip for cornering before a driven wheel spins up. Without
+    // this the high-output rear-drive tunes fishtail through a normal pass.
+    const fy = -load * (front ? 9.2 : 11.8) * Math.atan2(vy, denom)
+    const capacity = Math.max(peak*.36,peak*.96-Math.abs(fy)*.59)
     const transferForce = (front ? frontBias : rearBias) * Math.sign(y)
-    const drive = pull * (front ? frontDrive : 1 - frontDrive) * .5 * traction - transferForce
+    const drive = clamp(pull * (front ? frontDrive : 1 - frontDrive) * .5 - transferForce,-capacity,capacity)
     const free = wheel.speed + WHEEL_K * drive
     // Solve the combined-slip brush curve and wheel inertia together, including lock-up.
-    const fy = -load * (front ? 9.2 : 11.8) * Math.atan2(vy, denom)
     let lo = -peak, hi = peak, long = 0, lat = 0
     for (let j = 0; j < 13; j++) {
       long = (lo + hi) / 2

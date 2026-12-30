@@ -1,10 +1,13 @@
+import {specs} from '../src/dynamics.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 
-const model=process.env.CAR==='911'?2:Number(process.env.CAR||1)
+const ids=specs.map(s=>s.id)
+const model=ids.includes(process.env.CAR)?ids.indexOf(process.env.CAR):Number(process.env.CAR||1)
+assert(ids[model])
 const integrated=process.env.DEFAULT_GPU==='1'
-const prefix=(integrated?'intel-':'')+(model===2?'911':'vela')
+const prefix=(integrated?'intel-':'')+ids[model]
 const origin=process.env.ORIGIN??'http://127.0.0.1:4173'
 const browser=await chromium.launch({channel:'chrome',headless:true,args:integrated?[]:['--force-high-performance-gpu']})
 try{
@@ -24,6 +27,19 @@ try{
   await page.waitForTimeout(900)
   await shot('settings')
   await page.click('#config')
+  assert.equal(await page.locator('#paints button').count(),5)
+  assert.equal(await page.locator('#car').inputValue(),String(model))
+  await page.locator('#paints button').nth(1).click()
+  await page.waitForTimeout(320)
+  await shot('paint')
+  await page.click('#next')
+  await page.waitForFunction(()=>!document.querySelector('#drive').disabled)
+  assert.equal(await page.locator('#car').inputValue(),String((model+1)%ids.length))
+  await page.click('#prev')
+  await page.waitForFunction(()=>!document.querySelector('#drive').disabled)
+  assert.equal(await page.locator('#paints button').nth(1).getAttribute('aria-pressed'),'true')
+  await page.locator('#paints button').first().click()
+  await page.waitForTimeout(420)
   await shot('showroom')
   await page.click('#drive')
   await page.waitForFunction(()=>driveTest.state().frame.tick>65)
@@ -55,11 +71,11 @@ try{
   await page.waitForFunction(()=>driveTest.state().frame.player.model===0)
   await page.waitForTimeout(500)
   await shot('swap')
-  if(model===2) {
+  if(model===4) {
     await page.keyboard.press('Escape')
     await page.click('#config')
     const ready=()=>page.waitForFunction(()=>!document.querySelector('#drive').disabled)
-    await page.selectOption('#car','2')
+    await page.selectOption('#car','4')
     await ready()
     for(const preset of ['medium','low']){
       await page.selectOption('#quality',preset)
@@ -67,7 +83,7 @@ try{
       await page.waitForTimeout(550)
     }
     await page.click('#drive')
-    await page.waitForFunction(()=>driveTest.state().frame.player.model===2)
+    await page.waitForFunction(()=>driveTest.state().frame.player.model===4)
     await page.keyboard.down('e')
     await page.waitForTimeout(500)
     await shot('look')
@@ -80,7 +96,7 @@ try{
     assert.equal(requests.filter(f=>f.endsWith('/flat-six.glb')).length,1)
     assert.equal(requests.filter(f=>/flat-six-(lite|bc)\.glb$/.test(f)).length,1)
     if(integrated)assert(requests.includes('/cars/flat-six-bc.glb'))
-    assert(!files.some(f=>f.includes('mid-engine-supercar')))
+    assert(!files.some(f=>/sport-sedan|mid-engine-supercar|executive-sedan|electric-fastback|luxury-suv|hot-hatchback|\/m4\.glb/.test(f)))
   }
   assert(!errors.length,errors.join('\n'))
   console.log('Car switching, throttle, 3 cameras, reset, resume passed.',{start:start.speed,fast:fast.speed})

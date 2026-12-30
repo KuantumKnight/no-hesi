@@ -6,7 +6,9 @@ An original, browser-native free drive through Port Meridian after rain. Start a
 
 ## Play
 
-[Free drive](https://saltline-drive.vercel.app/) · [Start with the 911](https://saltline-drive.vercel.app/?car=911)
+[Local garage](http://127.0.0.1:4173/) · [Start with the 911](http://127.0.0.1:4173/?car=911) · [All five cockpits](docs/garage.jpg)
+
+These links use the local production preview on port 4173. The public build predates this garage.
 
 On this Windows laptop, double-click **Play No Hesi.cmd** in the project directory. The launcher checks for installed dependencies, builds the game, starts a loopback server on a free port and opens an isolated Chrome window with the high-performance GPU requested. Close that window to exit. It leaves your usual browser profile and OS GPU settings alone. Node.js 24, npm and Google Chrome are the tested prerequisites.
 
@@ -14,7 +16,17 @@ For integrated graphics, double-click **Play No Hesi - Integrated.cmd** or run `
 
 For a fresh checkout run `npm ci`, then `npm run drive`. Alternatively run `npm run dev` and use the local URL Vite prints. A production preview can be served with `npm run build` followed by `npm run preview -- --port 4173 --strictPort`. Serve the built `dist/` at the site root over HTTPS or localhost. Opening the HTML directly from disk will break module, worker and asset loading.
 
-Use the sliders button beside **Start drive** to select your car and sky. Strata is an eight-speed, rear-biased AWD sedan. Vela R is a seven-speed, rear-drive mid-engine coupe. The detailed Porsche 911 uses an eight-speed AWD simulation with a rearward weight distribution. Choose Sunset or Overcast. Each player car and the overcast HDR load on first use. The car selector is also available when paused. For a direct local link, append `?car=911` or `?car=vela` to the server URL.
+Use the arrows below the car to browse and the swatches to change paint. Each car remembers its own color until you close or reload the page. Press **Esc** to change cars mid-drive. The sliders button also opens car selection, sky and graphics settings. Cars and the overcast sky load on demand.
+
+| Car | Driving tune | Local link |
+| --- | --- | --- |
+| BMW M4 Winged | 8-speed AWD, quicker shifts and rear-biased torque | [Winged](http://127.0.0.1:4173/?car=wing) |
+| 2021 BMW M4 Competition | 8-speed RWD, more compliant and less downforce | [Competition](http://127.0.0.1:4173/?car=competition) |
+| Pandem Mazda RX-8 | 6-speed RWD, 9,000 RPM rotary tune and right-hand drive | [RX-8](http://127.0.0.1:4173/?car=rx8) |
+| VeilSide GR Supra | 8-speed RWD with turbo boost | [Supra](http://127.0.0.1:4173/?car=supra) |
+| Porsche 911 | 8-speed AWD with rearward weight distribution | [911](http://127.0.0.1:4173/?car=911) |
+
+There are 432 ordinary drivers and 48 fast drivers. The Aventador and E46 drivers look for passes earlier, take smaller gaps and accelerate harder. The other nine models yield when they can. The mix is seeded across both carriageways. How many fast drivers you see depends on traffic and your speed.
 
 Choose **Start drive** once the cockpit is ready. The gear selector is automatic. A press of roughly two thirds of a second on a steering key moves about one lane at the initial speed. Release early, allow for steering return and watch the mirrors. Steering assistance follows the road tangent at speed. It does not target a lane center.
 
@@ -47,23 +59,23 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Headless simulation, contacts, deterministic replay and route tests |
+| `npm test` | Simulate traffic, contacts and replay, then verify the fleet, detail levels and texture variants |
 | `npm run build` | Strict TypeScript and Vite production build |
 | `node scripts/play.mjs --check` | Start a separate production preview and check the NVIDIA launch path, audio and throttle in headless Chrome |
 | `node scripts/play.mjs --integrated --check` | Check Intel WebGPU, starting graphics preset, throttle and sound on the test laptop |
 | `node scripts/intel-views.mjs after before` | Compare ten deterministic Intel views with an existing `before` set |
-| `node scripts/memory.mjs after` | Count WebGPU resource sizes during an Intel 911 drive |
+| `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations |
 | `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
 | `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
-| `node scripts/garage.mjs` | Drive the coupe, test three camera views and switch back to the sedan. Use `CAR=911` to test the 911 |
+| `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
 | `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |
-| `node scripts/lights.mjs` | Capture all ten cars before and during braking against the production preview. Check the left, center and right lamps |
+| `node scripts/lights.mjs` | Capture all sixteen cars before and during braking against the production preview. Check the left, center and right lamps |
 | `npm run bench` | Timed driving with frame and GPU measurements against the production preview |
-| `node scripts/lap.mjs` | Run an entire loop with a headless test driver |
+| `node scripts/lap.mjs` | Run an entire loop with a headless test driver. Set `MODEL` to 0 through 4 in garage order |
 | `node scripts/telemetry.mjs` | Record 120 Hz level-surface acceleration and braking traces |
-| `npm run record` | Record a keyboard-driven pass and the in-game mix against the production preview |
+| `npm run record` | Record a scripted pass with tick-indexed controls and the in-game mix against the production preview |
 
-Route image comparison and MP4 export use FFmpeg and ffprobe. The checks write to `artifacts/`. Set `ORIGIN` to override either server URL. The standard capture has a four-second encoder lead-in. On the test laptop use `$env:DEFAULT_GPU='1'` and `$env:CAR='911'` before `npm run record` for the longer Intel warm-up and tick-indexed replay. See [measurement notes](docs/measurement.md) for benchmark settings and recording details.
+Route image comparison and MP4 export use FFmpeg and ffprobe. The checks write to `artifacts/`. Set `ORIGIN` to override either server URL. The standard capture has a five-second encoder lead-in. Both capture paths queue tick-indexed inputs. On the test laptop use `$env:DEFAULT_GPU='1'` and `$env:CAR='911'` before `npm run record` for the longer Intel warm-up. See [measurement notes](docs/measurement.md) for benchmark settings and recording details.
 
 ## Project record
 
@@ -72,8 +84,8 @@ Route image comparison and MP4 export use FFmpeg and ffprobe. The checks write t
 - [Measurements and verification](docs/measurement.md)
 - [Asset workflow and requirements](docs/assets.md)
 - [Local model inspection and selection](docs/inspection.md)
-- [Intel drive with game audio](artifacts/Saltline-Intel.mp4), [911 drive with game audio](artifacts/Saltline-911.mp4) and [all ten original vehicles](artifacts/inspection/cars.jpg) on the development machine
-- [Source, license, modifications and hashes for 56 assets](assets/registry.json)
+- [Five player cars, exterior and cockpit](docs/garage.jpg) and [local 911 gameplay with audio](artifacts/No-Hesi-911.mp4)
+- [Source, license, modifications and hashes for 66 assets](assets/registry.json)
 - [In-game credits](public/credits.html)
 
-The original code is covered by the [MIT license](LICENSE). Third-party models, textures, recordings and fonts retain their respective licenses. Screenshots and footage feature vehicles by [vinish.dev](https://vinish.dev/free-3d-models/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with adapted materials, instruments, lighting and geometry. Keep the full asset credits available with distributed builds.
+The original code is covered by the [MIT license](LICENSE). Third-party models, textures, recordings and fonts retain their respective licenses. All 16 vehicle sources are credited in the registry. Seven are marked noncommercial. The E46 source references another game and its underlying rights are unclear. Keep this build local pending a distribution review.

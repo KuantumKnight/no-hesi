@@ -1,6 +1,84 @@
 import * as T from 'three/webgpu'
 import { attribute, mix, smoothstep, texture, vec3, vec4, mrt, positionWorld } from 'three/tsl'
 
+// Original red lens meshes, in player garage order. The Competition has
+// separate factory LED pipes. The other three cars need a light guide
+// projected onto their curved lens without changing the diffuse material.
+export function playerLights(player:T.Group,index:number){
+  const name=['red_glass','Material_739','rb_2phong17SG1','red_glass'][index]
+  const top=[940,0,880,770][index]
+  const materials=new Set<T.MeshStandardMaterial>()
+  let guide:T.CanvasTexture|undefined
+  player.traverse(node=>{
+    const mesh=node as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>
+    if(!mesh.isMesh)return
+    const mat=mesh.material
+    // Two source atlases bake colored test patterns into the rear lamp
+    // housings. Sample an unlit texel there, leaving front optics intact.
+    if((index===2 && mat.name==='rb_2phong5SG1') ||
+       (index===3 && mat.name.endsWith('LightA_Material1'))){
+      if(!mat.emissiveMap)return
+      const g=mesh.geometry,p=g.getAttribute('position')
+      const uv=g.getAttribute(mat.emissiveMap.channel?'uv1':'uv').clone()
+      for(let i=0;i<p.count;i++)if(p.getZ(i)<0)uv.setXY(i,.45,.85)
+      g.setAttribute('uv1',uv)
+      mat.emissiveMap.channel=1
+    }
+    const diffuser=index===0 && mat.name==='wmit_red'
+    if(mat.name!==name && !diffuser)return
+    materials.add(mat)
+    mat.emissive.setRGB(1,.006,.003)
+    if(index===1 || diffuser)return
+    if(!guide){
+      // Body coordinates in millimetres. Keep the mask symmetric around X=0.
+      const canvas=document.createElement('canvas')
+      canvas.width=640
+      canvas.height=192
+      const c=canvas.getContext('2d')!
+      c.fillStyle='black'
+      c.fillRect(0,0,640,192)
+      c.setTransform(1,0,0,-1,-240,top)
+      c.lineCap=c.lineJoin='round'
+      c.strokeStyle='white'
+      c.lineWidth=15
+      c.beginPath()
+      if(index===0){
+        c.moveTo(297,861)
+        c.lineTo(604,857)
+        c.bezierCurveTo(662,855,679,803,760,805)
+        c.bezierCurveTo(797,804,795,829,800,886)
+      }else if(index===2){
+        c.lineWidth=18
+        c.arc(495,781,55,0,Math.PI*2)
+        c.moveTo(674,784)
+        c.arc(619,784,55,0,Math.PI*2)
+      }else{
+        c.moveTo(306,715)
+        c.bezierCurveTo(402,705,558,678,667,668)
+        c.bezierCurveTo(707,657,705,694,677,705)
+        c.lineTo(617,723)
+      }
+      c.stroke()
+      guide=new T.CanvasTexture(canvas)
+      guide.channel=1
+      guide.flipY=false
+    }
+    const g=mesh.geometry,p=g.getAttribute('position')
+    const uv=new T.BufferAttribute(new Float32Array(p.count*2),2)
+    for(let i=0;i<p.count;i++){
+      uv.setXY(i,(Math.abs(p.getX(i))*1000-240)/640,(top-p.getY(i)*1000)/192)
+    }
+    g.setAttribute('uv1',uv)
+    mat.emissiveMap=guide
+    mat.depthWrite=false
+  })
+  if(![...materials].some(mat=>mat.name===name))throw Error('Missing player tail lens '+name)
+  return (brake:number)=>{
+    const power=brake>.02?3.65:.56
+    for(const mat of materials)mat.emissiveIntensity=power/Math.max(.2,mat.opacity)
+  }
+}
+
 // A 40 cm light guide with recessed ends, faint LED partitions and a hot
 // center. The same mask fits the clear lower lenses and the spoiler insert.
 export function stopLens(channel:number){
@@ -27,23 +105,36 @@ export function stopLens(channel:number){
   return map
 }
 
-// The four factory LED meshes already describe their own light guides. The
-// other three cars have a red outer shell with no internal optics. Project
-// the light guides onto those shells in body space, mirrored across the car.
-// Masks store running light, stop light and headlamp power independently.
+// One atlas cell per chassis. Red stores running or headlight power and
+// green stores the additional stop power. The blue tint marks projector cells.
+// Lens bounds in millimetres, mirrored around the car centerline.
+const rearLens=[
+  [266,846,731,975], [266,846,731,975], [565,795,720,1220],
+  [737,938,1270,1630], [680,960,950,1120], [266,790,550,758],
+  [525,850,785,1160], [550,865,672,808], [245,775,571,744],
+  [350,890,640,840], [335,778,625,815]
+]
+const frontLens=[
+  [375,812,608,855], [395,807,510,782], [466,792,635,863],
+  [564,819,801,1003], [690,995,683,1310], [345,662,514,688],
+  [421,807,629,858], [508,758,766,1021], [326,781,446,677],
+  [514,842,405,706], [318,782,498,679]
+]
+
 function lensAtlas() {
   const canvas=document.createElement('canvas')
-  canvas.width=512
-  canvas.height=512
+  canvas.width=canvas.height=512
   const c=canvas.getContext('2d')!
-  c.fillStyle='#000000'
-  c.fillRect(0,0,512,512)
+  c.scale(.5,.5)
+  c.fillStyle='black'
+  c.fillRect(0,0,1024,1024)
   c.lineJoin=c.lineCap='round'
-  function strip(row:number,color:string,width:number,points:number[]){
+  function strip(id:number,color:string,width:number,points:number[]){
+    const x=(id%2)*512,y=(id>>1)*128
     c.strokeStyle=color
     c.lineWidth=width
     c.beginPath()
-    for(let i=0;i<points.length;i+=2)c.lineTo(points[i],row*128+points[i+1])
+    for(let i=0;i<points.length;i+=2)c.lineTo(x+points[i],y+points[i+1])
     c.stroke()
   }
   c.globalCompositeOperation='lighter'
@@ -63,19 +154,66 @@ function lensAtlas() {
     const x=112+22*i
     strip(1,'#14e300',14,[x,46,x+10,54+Math.min(14,i*2)])
   }
-  // M4. Tapered bars and a raised outer hook.
-  strip(2,'#ed4500',12,[4,60,142,67,272,77,395,88,451,78,461,35])
-  strip(2,'#a63700',8,[62,74,174,81,368,100,435,102])
-  strip(2,'#1cbb00',14,[9,57,130,60,262,68,384,77,418,72,430,50])
-  strip(2,'#24e300',10,[314,66,384,69,409,62,418,43])
-  // Solid samples for the existing LED strips, low reflectors and headlamps.
-  c.globalCompositeOperation='source-over'
-  for(const [x,mask] of ['#dfff00','#140000','#0000ff','#dfff00'].entries()){
-    c.fillStyle=mask
-    c.fillRect(x*128,384,128,128)
+  // Prius and Express have tall vertical lamp stacks.
+  strip(2,'#ac3200',9,[94,12,78,93,127,108,374,104])
+  for(let i=0;i<5;i++)strip(2,'#78de00',6,[129,22+i*9,179+i*41,22+i*9])
+  strip(2,'#994000',8,[104,97,368,94])
+  for(let i=0;i<4;i++)strip(3,'#6be000',8,[122,16+i*10,282,16+i*10])
+  strip(3,'#8c5b00',12,[206,97,350,97])
+  strip(3,'#721200',8,[225,108,350,108])
+  // Truck reflectors and the ribbed two-tier E30 lenses.
+  for(let i=0;i<3;i++){
+    strip(4,'#769200',16,[90,42+i*22,310,42+i*22])
+    strip(4,'#555b00',15,[362,42+i*22,409,42+i*22])
+    strip(5,'#3cbe00',11,[62,68+i*13,390,68+i*13])
   }
-  c.fillStyle='#df0000'
-  c.fillRect(423,384,50,128)
+  strip(5,'#ac3500',10,[45,102,449,102])
+  // Focus upper hook and lower LEDs.
+  strip(6,'#c63c00',12,[122,46,255,42,374,55,418,91,380,101,133,90])
+  strip(6,'#606000',16,[141,81,344,86])
+  for(let i=0;i<10;i++)strip(6,'#21bf00',12,[145+i*22,80+i*.5,152+i*22,82+i*.5])
+  // Low G 63 rounded rectangles. The unlit gap is a separate lens.
+  strip(7,'#c98f00',14,[90,31,422,31,436,42,436,87,422,96,90,96,74,82,74,45,90,31])
+  strip(7,'#2bf200',17,[95,45,408,45])
+  strip(7,'#2be600',16,[95,81,408,81])
+  for(let i=0;i<5;i++)strip(8,'#77ba00',12,[60,30+i*17,382,30+i*17])
+  // The Aventador's Y-shaped lenses have their own geometry.
+  for(let i=0;i<3;i++)strip(10,'#7fa600',12,[65,66+i*15,382,66+i*15])
+  strip(10,'#ad6500',12,[235,36,425,36,439,49,439,93])
+  c.globalCompositeOperation='source-over'
+  // Shared front projection. Dim housing, blue-white projectors and a slim DRL.
+  c.fillStyle='#0800ff'
+  c.fillRect(512,640,512,128)
+  for(const x of [184,325]){
+    c.save()
+    c.translate(512+x,704)
+    c.scale(2.4,1)
+    const g=c.createRadialGradient(0,0,1,0,0,34)
+    g.addColorStop(0,'#ff00ff')
+    g.addColorStop(.45,'#9200ff')
+    g.addColorStop(1,'#0800ff')
+    c.fillStyle=g
+    c.fillRect(-34,-34,68,68)
+    c.restore()
+  }
+  strip(11,'#cc00ff',8,[61,73,122,95,356,95,435,56])
+  // Solid samples keep sub-pixel lights from sampling adjacent atlas cells.
+  for(const [x,mask] of ['#c9ff00','#140000','#00ff00','#9000ff','#0f00ff','#658200'].entries()){
+    c.fillStyle=mask
+    c.fillRect(x*128,768,128,128)
+  }
+  // Round projector and outer ring for the E30 and G 63.
+  c.translate(256,960)
+  c.scale(4,1)
+  const ring=c.createRadialGradient(0,0,0,0,0,64)
+  ring.addColorStop(0,'#ff00ff')
+  ring.addColorStop(.6,'#1200ff')
+  ring.addColorStop(.72,'#0800ff')
+  ring.addColorStop(.83,'#c300ff')
+  ring.addColorStop(.9,'#c300ff')
+  ring.addColorStop(1,'#0500ff')
+  c.fillStyle=ring
+  c.fillRect(-64,-64,128,128)
   const map=new T.CanvasTexture(canvas)
   map.flipY=false
   return map
@@ -83,68 +221,80 @@ function lensAtlas() {
 
 export function trafficLights(){
   const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide})
-  const state=attribute('lampState','vec3'), lens=attribute('lens','vec3')
-  const power=texture(lensAtlas(),lens.xy).rgb
+  const state=attribute('lampState','vec3'), lens=attribute('lens','vec4')
+  const power=texture(lensAtlas(),lens.xy).rg
   const red=power.r.mul(.69).add(power.g.mul(state.x).mul(1.95)).add(.041)
-  const lamp=mix(vec3(1,.001,.006).mul(red),vec3(2.2,2.65,3.15),power.b)
+  // Keep front/rear classification independent of filtering at atlas edges.
+  const lamp=mix(vec3(1,.001,.006).mul(red),vec3(2.2,2.65,3.15).mul(power.r),lens.w)
   const signal=smoothstep(.51,.62,lens.z.mul(state.y))
   // A far-side emitter must stay dark through gaps in a simplified body.
-  const facing=smoothstep(-.45,.1,state.z.mul(power.b.mul(2).sub(1)))
+  const facing=smoothstep(-.45,.1,state.z.mul(lens.w.mul(2).sub(1)))
   mat.colorNode=mix(lamp,vec3(4.5,.84,.01),signal).mul(facing)
   return mat
 }
 
 export function fitLenses(g:T.BufferGeometry,model:number,level:number,capacity:number){
   const pos=g.getAttribute('position')
-  const lens=new T.BufferAttribute(new Float32Array(pos.count*3),3)
+  const lens=new T.BufferAttribute(new Int16Array(pos.count*4),4,true)
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i)
-    if(z>0)lens.setXYZ(i,.625,.875,x)
-    else if(y<.55)lens.setXYZ(i,.375,.875,0)
-    else if(model<4){
-      // The fastback has a continuous running light with outer stop sections.
-      lens.setXYZ(i,model===3?.875+x*.12:.125,.875,x)
-      if(model===3)pos.setZ(i,z-.009)
+    lens.setW(i,z>0?1:0)
+    if(z<0 && Math.abs(x)<.274 && y>.8)lens.setXYZ(i,.3125,.8125,0)
+    else if(z<0 && y<(model===7?.65:.5))lens.setXYZ(i,.1875,.8125,0)
+    else if(z>0 && y<.46)lens.setXYZ(i,.5625,.8125,0)
+    else if(level===2)lens.setXYZ(i,z>0?.4375:.6875,.8125,x)
+    else if(z<0 && model===9)lens.setXYZ(i,.0625,.8125,x)
+    else if(z>0 && (model===5 || model===7)){
+      const a=Math.abs(x)
+      const dx=(a-(model===7?.632:a>.5?.591:.414))/(model===7?.109:.068)
+      const dy=(y-(model===7?.894:.603))/(model===7?.109:.068)
+      lens.setXYZ(i,.25+.25*T.MathUtils.clamp(dx,-.99,.99),
+        .9375+.0625*T.MathUtils.clamp(dy,-.97,.97),x)
     }
-    else if(y>1.1)lens.setXYZ(i,.125,.875,0)
     else{
-      const u=T.MathUtils.clamp((Math.abs(x)-.266)/.58,.005,.995)
-      const v=T.MathUtils.clamp((.975-y)/.244,.015,.985)
-      lens.setXYZ(i,u,(model-4+v)*.25,x)
-      // The Passat's clear protective cover was baked into opaque trim.
-      // Move the inner emitter to that cover, including the decimated LODs.
-      if(model===5)pos.setZ(i,z-(level===0?.006:.014))
+      const [left,right,bottom,top]=z>0?frontLens[model]:rearLens[model]
+      const id=z>0?11:model
+      const u=T.MathUtils.clamp((Math.abs(x)*1000-left)/(right-left),.01,.99)
+      const v=T.MathUtils.clamp((top-y*1000)/(top-bottom),.03,.97)
+      // The truck stacks its projector pair vertically.
+      if(z>0 && model===4)lens.setXYZ(i,(1+v)*.5,(5+u)*.125,x)
+      else lens.setXYZ(i,((id%2)+u)*.5,((id>>1)+v)*.125,x)
     }
   }
   g.setAttribute('lens',lens)
   const state=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3)
-  state.setUsage(T.DynamicDrawUsage)
   g.setAttribute('lampState',state)
   return state
 }
 
-// Centre lamps sit flush with a raked glass panel or the rear deck.
-// y, lower edge z, upper edge z and width in vehicle metres. The 911
-// already has its own centre lens in the spoiler.
+// Extra center stop mounts for cars without a dedicated lens in the
+// simplified mesh. Height, lower edge depth, upper edge depth and width
+// in metres. Existing high brake lamp mesh IDs take the null entries.
 const stops=[
-  [1.162,-1.770,-1.701,.36], [1.304,-1.689,-1.662,.34],
-  [1.580,-2.226,-2.210,.43], [1.146,-1.71,-1.622,.39],
-  [1.107,-1.732,-1.678,.32], [1.280,-1.268,-1.19,.31],
-  [1.088,-1.895,-1.824,.36], [1.128,-1.707,-1.622,.34],
-  [.813,-2.201,-2.196,.42]
+  [1.108,-1.732,-1.679,.32], [1.28,-1.26,-1.187,.31], null, null,
+  [1.348,-3.234,-3.23,.34], [1.104,-1.417,-1.38,.29], [1.312,-1.746,-1.708,.34],
+  null, [1.068,-1.449,-1.408,.32], null, [1.10,-1.59,-1.535,.31],
+  [1.252,-1.375,-1.292,.36], [1.248,-1.365,-1.288,.36],
+  [.908,-2.135,-2.134,.15], [1.10,-1.336,-1.261,.29], null
 ]
-// Measured outer light guide centres, followed by width and height of
-// the small scattered-light footprint. +Z is the front of each model.
+// Measured LED centers, width and height of their scattered-light footprints.
+// Traffic first, then the player garage. Front glows only apply to traffic.
 const tail=[
-  [.625,.893,-2.49,.68,.16], [.687,.854,-1.986,.52,.23],
-  [.836,.965,-2.424,.19,.46], [.646,.875,-2.313,.65,.116],
-  [.587,.851,-2.144,.59,.19], [.584,.821,-2.28,.58,.21],
-  [.574,.834,-2.313,.56,.17], [.601,.878,-2.392,.64,.19],
-  [.598,.710,-2.181,.56,.15], [.55,.743,-2.108,.53,.15]
+  [.57,.851,-2.145,.59,.19], [.584,.821,-2.28,.58,.21],
+  [.653,1.04,-2.046,.21,.34], [.824,1.51,-2.659,.18,.30],
+  [.818,1.032,-3.29,.32,.18], [.514,.63,-2.099,.5,.17],
+  [.683,.934,-1.995,.35,.28], [.708,.742,-2.123,.32,.14],
+  [.493,.658,-2.135,.51,.16], [.685,.754,-2.223,.38,.17],
+  [.556,.70,-2.165,.42,.17],
+  [.566,.842,-2.297,.56,.17], [.599,.875,-2.259,.53,.14],
+  [.552,.782,-2.135,.32,.18], [.535,.7,-2.077,.47,.14],
+  [.55,.743,-2.108,.53,.15]
 ]
 const head=[
-  [.68,.665,2.295], [.68,.639,1.99], [.75,.861,2.32],
-  [.62,.681,2.10], [.604,.751,2.14], [.676,.62,2.24], [.668,.643,2.18]
+  [.604,.751,2.09], [.676,.62,2.14], [.636,.746,2.042],
+  [.686,.91,2.551], [.813,.955,3.261], [.497,.605,2.051],
+  [.624,.736,2.04], [.632,.894,2.221], [.558,.571,2.058],
+  [.688,.55,2.074], [.529,.598,2.121]
 ]
 
 function diffusion(ground:boolean){
@@ -203,21 +353,22 @@ export function lightEffects(batch:Batch){
     eye.copy(camera).applyMatrix4(local.copy(ground).invert())
     const front=eye.z>0
     const view=eye.z/Math.max(.001,eye.length())
-    if(range>150 || (front && model>=7))return view
+    if(range>150 || (front && model>=head.length))return view
     const face=Math.abs(view)
-    if(!front && stops[model] && eye.z<-1 && brake) {
-      const [y,lo,hi,width]=stops[model]
+    const stop=stops[model]
+    if(!front && stop && eye.z<-1 && brake) {
+      const [y,lo,hi,width]=stop
       local.set(width,0,0,0, 0,.024,0,y, 0,hi-lo,1,(lo+hi)/2, 0,0,0,1).premultiply(body)
       center.setMatrixAt(center.count++,local)
     }
     if(face<.25)return view
-    const [x,y,z,w=.68,h=.33]=front?head[model]:tail[model]
+    const [x,y,z,w=.49,h=.26]=front?head[model]:tail[model]
     const facing=T.MathUtils.smoothstep(face,.25,.96)
     const direction=front?1:-1
     for(let side=-1;side<=1;side+=2){
       const turning=side===signal
       const tint=turning?amber:front?white:red
-      const strength=turning?.43:front?.32:brake?.38:.068
+      const strength=turning?.43:front?.24:brake?.38:.068
       local.makeScale(direction*w,h,1).setPosition(side*x,y,z).premultiply(body)
       add(glow,tint,strength*facing)
       if(wet<.07 || range>85)continue

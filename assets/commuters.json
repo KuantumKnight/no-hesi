@@ -2,34 +2,122 @@
   {
     "file": "cars/e180.glb",
     "title": "2014 Toyota Corolla E180 EU (with interior)",
-    "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
     "author": "Armored Wave (https://sketchfab.com/armoredwave)",
+    "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
     "url": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
     "sourceSha256": "a589c3210f64b8ee9805e6657bfff7199272544dd5d4cbf54dbdfc95d5d138ac",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets."
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
   },
   {
     "file": "cars/passat.glb",
     "title": "Volkswagen Passat B8",
-    "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
     "author": "🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)",
+    "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
     "url": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
     "sourceSha256": "4ff726d90ca7f2ab90dccc09e1de4087adde4c830d8ccf0e58dec0d49c75adc3",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets."
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
   },
   {
-    "file": "cars/m4.glb",
-    "title": "BMW M4",
-    "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
-    "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
-    "url": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
-    "sourceSha256": "60f0912819aa8b087619696fefe77317621c9e67c65c05fbc88bf277feccdff7",
+    "file": "cars/prius.glb",
+    "title": "Toyota Prius 2012",
+    "author": "Doz3 (https://sketchfab.com/Doz3)",
+    "source": "https://sketchfab.com/3d-models/toyota-prius-2012-04eaf6b288cc466785365b7d985e3b29",
+    "url": "https://sketchfab.com/3d-models/toyota-prius-2012-04eaf6b288cc466785365b7d985e3b29",
+    "sourceSha256": "81aa100289ceb37d2d2c940f375c5e47a59f944723adb35f5d5098a791be3c85",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets."
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/express.glb",
+    "title": "2003 Chevrolet Express GMC Savana 2500 Cargo Van",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "source": "https://sketchfab.com/3d-models/2003-chevrolet-express-gmc-savana-2500-cargo-van-ed2a0b37a01e4e51ba5b82c35d4a9dae",
+    "url": "https://sketchfab.com/3d-models/2003-chevrolet-express-gmc-savana-2500-cargo-van-ed2a0b37a01e4e51ba5b82c35d4a9dae",
+    "sourceSha256": "25fb62d2d0c5f0d870aaefdd16bac67d476a677e1dfdef213fac3fbadf4590e2",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/npr.glb",
+    "title": "2017 Isuzu NPR",
+    "author": "danyildizhs (https://sketchfab.com/danyildizhs)",
+    "source": "https://sketchfab.com/3d-models/2017-isuzu-npr-47c66a3c8b424a699db3fa072567d269",
+    "url": "https://sketchfab.com/3d-models/2017-isuzu-npr-47c66a3c8b424a699db3fa072567d269",
+    "sourceSha256": "4b2dc0a7f0992ce86503a3d15de0790e06300254edc16181d48daebf91c210c3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/e30.glb",
+    "title": "[FREE] BMW M3 E30",
+    "author": "Martin Trafas (https://sketchfab.com/Bexxie)",
+    "source": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+    "url": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+    "sourceSha256": "4af350460ea34b7901c8512adafd2c04faa632629ab6b2bcbbbb48694f902738",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/focus.glb",
+    "title": "2013 Ford Focus ST",
+    "author": "007 (https://sketchfab.com/tangwang920)",
+    "source": "https://sketchfab.com/3d-models/2013-ford-focus-st-3895f5de52254c73b34ffe295990ec54",
+    "url": "https://sketchfab.com/3d-models/2013-ford-focus-st-3895f5de52254c73b34ffe295990ec54",
+    "sourceSha256": "5880c63b41763de38d45a0d867fa9b93a76cf4a2dab1aaa3a1162693f231cf6e",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/g63.glb",
+    "title": "2020 Mercedes-Benz G-Class AMG G63",
+    "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+    "source": "https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g63-52296f1a65d54a85a2ed7cb67604e554",
+    "url": "https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g63-52296f1a65d54a85a2ed7cb67604e554",
+    "sourceSha256": "8b53404fb9ddd0ae918c26056a9adecb4cd13dbb528219c0319f092e3dd226f4",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/190e.glb",
+    "title": "1990 Mercedes-Benz 190E 2.5-16 Evolution II",
+    "author": "OUTPISTON (https://sketchfab.com/outpiston)",
+    "source": "https://sketchfab.com/3d-models/1990-mercedes-benz-190e-25-16-evolution-ii-2cb59dfa2f104d1385b184916a93ad6c",
+    "url": "https://sketchfab.com/3d-models/1990-mercedes-benz-190e-25-16-evolution-ii-2cb59dfa2f104d1385b184916a93ad6c",
+    "sourceSha256": "27a95a23abd35b9d726aacdd9b27dac167c0f230d56121f74a2247ff856132b9",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/aventador.glb",
+    "title": "Lamborghini Aventador",
+    "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+    "source": "https://sketchfab.com/3d-models/lamborghini-aventador-e328d9f5dcfd48bdbe8c73324b52ece3",
+    "url": "https://sketchfab.com/3d-models/lamborghini-aventador-e328d9f5dcfd48bdbe8c73324b52ece3",
+    "sourceSha256": "34f24728ca58a0a7d99af4d71343226edd12e3a6fc3a3f6e53d393b679e7077c",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
+  },
+  {
+    "file": "cars/e46.glb",
+    "title": "2005 BMW M3 E46 GTR - NFS Most Wanted",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "source": "https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63",
+    "url": "https://sketchfab.com/3d-models/2005-bmw-m3-e46-gtr-nfs-most-wanted-2999936a393340c0a389c6bd31961a63",
+    "sourceSha256": "badfd97dfcdcc313ddee0a302602166e6b32afbee7ca1eb7dfedda98ffb69faf",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels."
   }
 ]

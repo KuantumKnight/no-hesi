@@ -23,13 +23,13 @@ test('the road uses full 2K textures including partial blocks at the mip tail',(
   }
 })
 
-test('all embedded BC7 textures are present with full mips and matching mesh counts',()=>{
-  const bytes=file('cars/flat-six-bc.glb')
+for(const car of ['wing','competition','rx8','supra','flat-six'])test(car+' BC7 has complete mip chains and identical geometry',()=>{
+  const bytes=file('cars/'+car+'-bc.glb')
   function header(data:ArrayBuffer){
     const length=new DataView(data).getUint32(12,true)
     return {json:JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,length))),bin:28+length}
   }
-  const {json,bin}=header(bytes), original=header(file('cars/flat-six-lite.glb')).json
+  const {json,bin}=header(bytes), original=header(file('cars/'+car+(car==='flat-six'?'-lite':'')+'.glb')).json
   assert.deepEqual(json.meshes,original.meshes)
   assert.deepEqual(json.accessors,original.accessors)
   assert.equal(json.textures.length,original.textures.length)

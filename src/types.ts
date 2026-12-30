@@ -26,6 +26,7 @@ export interface CarPose {
 }
 
 export interface TrafficPose extends CarPose {
+  highSpeed: boolean
   signal: number // -1 for left, +1 for right
   signalTicks: number
 }

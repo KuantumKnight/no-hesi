@@ -1,10 +1,18 @@
 import type {Frame} from './types.ts'
-import {tireScreech} from './dynamics.ts'
+import {specs,tireScreech} from './dynamics.ts'
 import {distance,TUNNEL} from './road.ts'
 
 const bound=(x:number)=>Math.min(1,Math.max(0,x))
 const fade=(param:AudioParam,v:number,t:number,smoothing=.038)=>param.setTargetAtTime(v,t,smoothing)
 const rpm=[500,2500,6500]
+// Revoice the shared recordings by model. Each layer is RMS-normalized by loop().
+const mixes=[
+  {pitch:.97, cabin:4550, engine:.093, exhaust:.137, coast:.041, lift:.053},
+  {pitch:1, cabin:3280, engine:.081, exhaust:.111, coast:.038, lift:.028},
+  {pitch:1.17, cabin:5650, engine:.115, exhaust:.084, coast:.050, lift:.019},
+  {pitch:.91, cabin:4240, engine:.073, exhaust:.153, coast:.032, lift:.061},
+  {pitch:1, cabin:4850, engine:.115, exhaust:.11, coast:.046, lift:.035}
+]
 
 // Overlap the ends in PCM, after decoding. Compressed files have encoder padding.
 function loop(ctx:AudioContext,src:AudioBuffer,start=.07,stop=src.duration-.07){
@@ -83,18 +91,16 @@ async function mixer(ctx:AudioContext) {
     if(t-lastTime<.012)return
     lastTime=t
     const kmh=Math.abs(p.speed)*3.6
-    fade(cabin.frequency,inside?(p.model?4850:3300):15800,t)
+    const timbre=mixes[p.model]
+    fade(cabin.frequency,inside?timbre.cabin:15800,t)
     fade(reverb.gain,.65*bound(Math.min(p.s-TUNNEL[0]+5,TUNNEL[1]+5-p.s)/13),t,.12)
-    const gas=bound(.12+.88*p.throttle), rev=bound(p.rpm/7000)
-    const levels=p.model===2
-      ? [.115*gas,(inside?.078:.11)*gas,.046*(1-gas),.035*(1-gas)]
-      : p.model===1 ? [.069*gas,(inside?.107:.145)*gas,.031*(1-gas),.053*(1-gas)]
-      : [.089*gas,(inside?.065:.12)*gas,.044*(1-gas),.023*(1-gas)]
+    const gas=bound(.12+.88*p.throttle), rev=bound(p.rpm/specs[p.model].limit)
+    const levels=[timbre.engine*gas,timbre.exhaust*(inside ? .67 : 1)*gas,timbre.coast*(1-gas),timbre.lift*(1-gas)]
     const zone=p.rpm<2500?0:1
     const a=bound(Math.log(p.rpm/rpm[zone])/Math.log(rpm[zone+1]/rpm[zone]))
     for(let i=0;i<4;i++)for(let j=0;j<3;j++){
       const mix=j===zone?Math.cos(a*Math.PI/2):j===zone+1?Math.sin(a*Math.PI/2):0
-      engine[i][j](levels[i]*mix*(.68+.66*rev),p.rpm/rpm[j])
+      engine[i][j](levels[i]*mix*(.68+.66*rev),p.rpm*timbre.pitch/rpm[j])
     }
     wind(.045*bound(kmh/205)**1.6,.77+.003*kmh)
     road(.025*bound(kmh/86),.6+.004*kmh)
@@ -106,8 +112,9 @@ async function mixer(ctx:AudioContext) {
       const x=car.d-p.d, squared=x*x+z*z
       if(squared>=39*39)continue
       const v=p.speed-car.speed*Math.cos(car.yaw)
-      const gain=.05*bound(Math.abs(v)/22)/(1+squared/36)
-      cars.push({id:car.id,x,z,range:Math.sqrt(squared),gain,v})
+      const gain=(car.highSpeed ? .073 : .05)*bound(Math.abs(v)/22)/(1+squared/36)
+      const pitch=(car.highSpeed?1.13:.91)+.05*(car.id%4)
+      cars.push({id:car.id,x,z,range:Math.sqrt(squared),gain,v,pitch})
     }
     cars.sort((a,b)=>b.gain-a.gain)
     if(cars.length>passing.length)cars.length=passing.length
@@ -116,7 +123,7 @@ async function mixer(ctx:AudioContext) {
       const channel=passing.find(v=>v.id===c.id)??passing.find(v=>v.id===-1)!
       channel.id=c.id
       const approach=c.v*c.z/Math.max(1,c.range)
-      channel.play(c.gain,(.91+.05*(c.id%4))*343/(343-approach),Math.tanh(c.x/3))
+      channel.play(c.gain,c.pitch*343/(343-approach),Math.tanh(c.x/3))
     }
     for(const ch of passing)if(ch.id===-1)ch.play(0,1)
     if(p.impact>lastHit+.1) {

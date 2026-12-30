@@ -34,58 +34,59 @@ for(const item of await load('environment')){
   console.log(file)
 }
 
-const car=await load('flat-six-lite')
-const original=await readFile('public/'+car.file)
-const jsonLength=original.readUInt32LE(12)
-const gltf=JSON.parse(original.subarray(20,20+jsonLength))
-const bin=original.subarray(28+jsonLength)
-assert.equal(gltf.buffers.length,1)
-const sources=new Map(), color=new Set()
-for(const m of gltf.materials){
-  for(const ref of [m.pbrMetallicRoughness?.baseColorTexture,m.emissiveTexture])if(ref)color.add(gltf.textures[ref.index].source)
-}
-const extension='MSFT_texture_dds'
-for(const [i,image] of gltf.images.entries()){
-  assert(image.bufferView!==undefined && !sources.has(image.bufferView))
-  sources.set(image.bufferView,i)
-}
-for(const tex of gltf.textures){
-  tex.extensions={...tex.extensions,[extension]:{source:tex.source}}
-  delete tex.source
-}
-gltf.extensionsRequired=[...gltf.extensionsRequired??[],extension]
-gltf.extensionsUsed=[...gltf.extensionsUsed??[],extension]
-const chunks=[]
-let length=0
-for(const [i,view] of gltf.bufferViews.entries()){
-  const start=view.byteOffset??0
-  let bytes=bin.subarray(start,start+view.byteLength)
-  if(sources.has(i)){
-    const id=sources.get(i),image=gltf.images[id]
-    const src=temp+'/car-'+id+(image.mimeType==='image/png'?'.png':'.jpg')
-    await writeFile(src,bytes)
-    bytes=await readFile(convert(src,color.has(id)))
-    assert.equal(bytes.toString('ascii',84,88),'DX10')
-    assert([98,99].includes(bytes.readUInt32LE(128)))
-    image.mimeType='image/vnd-ms.dds'
+for(const car of [...await load('players'),await load('flat-six-lite')]){
+  const original=await readFile('public/'+car.file)
+  const jsonLength=original.readUInt32LE(12)
+  const gltf=JSON.parse(original.subarray(20,20+jsonLength))
+  const bin=original.subarray(28+jsonLength)
+  assert.equal(gltf.buffers.length,1)
+  const sources=new Map(), color=new Set()
+  for(const m of gltf.materials){
+    for(const ref of [m.pbrMetallicRoughness?.baseColorTexture,m.emissiveTexture])if(ref)color.add(gltf.textures[ref.index].source)
   }
-  view.byteOffset=length
-  view.byteLength=bytes.length
-  const pad=(4-bytes.length%4)%4
-  chunks.push(bytes,Buffer.alloc(pad))
-  length+=bytes.length+pad
+  const extension='MSFT_texture_dds'
+  for(const [i,image] of gltf.images.entries()){
+    assert(image.bufferView!==undefined && !sources.has(image.bufferView))
+    sources.set(image.bufferView,i)
+  }
+  for(const tex of gltf.textures){
+    tex.extensions={...tex.extensions,[extension]:{source:tex.source}}
+    delete tex.source
+  }
+  gltf.extensionsRequired=[...gltf.extensionsRequired??[],extension]
+  gltf.extensionsUsed=[...gltf.extensionsUsed??[],extension]
+  const chunks=[]
+  let length=0
+  for(const [i,view] of gltf.bufferViews.entries()){
+    const start=view.byteOffset??0
+    let bytes=bin.subarray(start,start+view.byteLength)
+    if(sources.has(i)){
+      const id=sources.get(i),image=gltf.images[id]
+      const src=temp+'/car-'+id+(image.mimeType==='image/png'?'.png':'.jpg')
+      await writeFile(src,bytes)
+      bytes=await readFile(convert(src,color.has(id)))
+      assert.equal(bytes.toString('ascii',84,88),'DX10')
+      assert([98,99].includes(bytes.readUInt32LE(128)))
+      image.mimeType='image/vnd-ms.dds'
+    }
+    view.byteOffset=length
+    view.byteLength=bytes.length
+    const pad=(4-bytes.length%4)%4
+    chunks.push(bytes,Buffer.alloc(pad))
+    length+=bytes.length+pad
+  }
+  gltf.buffers[0].byteLength=length
+  const data=Buffer.from(JSON.stringify(gltf))
+  const json=Buffer.concat([data,Buffer.alloc((4-data.length%4)%4,32)])
+  const header=Buffer.from(original.subarray(0,20)),block=Buffer.from(original.subarray(jsonLength+20,jsonLength+28))
+  header.writeUInt32LE(28+json.length+length,8)
+  header.writeUInt32LE(json.length,12)
+  block.writeUInt32LE(length,0)
+  const out=Buffer.concat([header,json,block,...chunks])
+  const file=car.file.replace('-lite','').replace('.glb','-bc.glb')
+  await writeFile('public/'+file,out)
+  manifest.push({...car,file,title:car.title+' · GPU blocks',sourceSha256:hash(original),sha256:hash(out),
+    modifications:car.modifications+' Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.'})
+  console.log(gltf.images.length,'images in',file,out.length,'bytes')
 }
-gltf.buffers[0].byteLength=length
-const data=Buffer.from(JSON.stringify(gltf))
-const json=Buffer.concat([data,Buffer.alloc((4-data.length%4)%4,32)])
-const header=Buffer.from(original.subarray(0,20)),block=Buffer.from(original.subarray(jsonLength+20,jsonLength+28))
-header.writeUInt32LE(28+json.length+length,8)
-header.writeUInt32LE(json.length,12)
-block.writeUInt32LE(length,0)
-const out=Buffer.concat([header,json,block,...chunks])
-const file='cars/flat-six-bc.glb'
-await writeFile('public/'+file,out)
-manifest.push({...car,file,title:car.title+' · GPU blocks',sourceSha256:hash(original),sha256:hash(out),
-  modifications:car.modifications+' Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.'})
 await writeFile('assets/block-textures.json',JSON.stringify(manifest,null,2)+'\n')
-console.log(gltf.images.length,'images in',file,out.length,'bytes')

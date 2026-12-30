@@ -4,7 +4,7 @@ import {stopLens} from './lamps.ts'
 
 // Rig for n.brizitskaya's 911, transformed to local metres by scripts/flat-six.mjs.
 export function flatSix(player:T.Group){
-  const screens=dashboard(false,true)
+  const screens=dashboard(4)
   const mirror=new T.MeshBasicMaterial({fog:false,color:0xd4dde6})
   const wheels=['FL','FR','RL','RR'].map(side=>player.getObjectByName('Wheel_'+side)!)
   const calipers=['FL','FR'].map(side=>player.getObjectByName('Brake_'+side)!)
@@ -18,7 +18,7 @@ export function flatSix(player:T.Group){
   for(let i=0;i<tex.count;i++)tex.setXY(i,tex.getX(i)*.5,.25+(1-tex.getY(i))*.5)
   player.add(gauge)
   const stopMap=stopLens(1)
-  let glass!:T.MeshStandardMaterial
+  let glass!:T.MeshStandardMaterial,paint!:T.MeshStandardMaterial
   let side!:T.MeshStandardMaterial,center!:T.MeshStandardMaterial
   player.traverse(child=>{
     const mesh=child as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial|T.MeshBasicMaterial>
@@ -79,7 +79,7 @@ export function flatSix(player:T.Group){
       case 'body_main':
         mat.metalness=.62
         mat.roughness=.225
-        mat.color.set(0x9ba9af)
+        paint=mat
         break
       case 'red_light_main':
         // This continuous strip is a running light independent of the brakes.
@@ -124,5 +124,5 @@ export function flatSix(player:T.Group){
     center.emissiveIntensity=power*1.55
     side.emissiveIntensity=power/side.opacity
   }
-  return {player,eye,screens,mirror,glass,setBrake,steering,wheels,calipers,radii}
+  return {player,eye,screens,mirror,paint,windows:[glass],setBrake,steering,wheels,calipers,radii}
 }

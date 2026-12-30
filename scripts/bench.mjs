@@ -1,3 +1,4 @@
+import {specs} from '../src/dynamics.ts'
 import {chromium} from 'playwright'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -9,7 +10,9 @@ const width=1920,height=1200
 const seconds=Number(process.env.SECONDS||30)
 const errors=[]
 const profile=process.env.QUALITY||'high'
-const car=process.env.CAR==='911'?'911':''
+const car=process.env.CAR||'wing'
+const model=specs.map(s=>s.id).indexOf(car)
+assert(model>=0,'Unknown player car')
 const variant=process.env.SURFACES
 const surfaceSet=[]
 const origin=process.env.ORIGIN||'http://127.0.0.1:4173'
@@ -120,7 +123,7 @@ try {
   console.log(JSON.stringify({...report,run:{...run,stalls:run.stalls.length}},null,2))
   if(profile==='native')assert.deepEqual(run.pixels,[width,height])
   if(profile==='low')assert.deepEqual(run.pixels,[1280,800])
-  if(car)assert.equal(run.last.model,2)
+  assert.equal(run.last.model,model)
   const name='artifacts/'+adapter.vendor+'-'+profile+(timestampQueries?'':'-frames')+(variant?'-'+variant:'')+(car?'-'+car:'')
   await mkdir('artifacts',{recursive:true})
   await writeFile(name+'.json',JSON.stringify(report,null,2)+'\n')

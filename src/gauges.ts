@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu'
 import { CROSSINGS, districtName, LENGTH, road, shoreline, wrap } from './road.ts'
+import { specs } from './dynamics.ts'
 import type { Player } from './types.ts'
 
-export function dashboard(coupe = false, centerTach = false) {
+export function dashboard(model:number) {
   const canvas = document.createElement('canvas')
   // Put navigation at the top so the 911's oversized UVs clamp to its
   // header. Follow it with 256 rows of tachometer/plate and 128 of cluster.
@@ -17,7 +18,10 @@ export function dashboard(coupe = false, centerTach = false) {
   map.generateMipmaps = false
   map.magFilter = map.minFilter = THREE.LinearFilter
   const material = new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false })
-  const cyan = coupe ? '#ffbd49' : '#64e2ff'
+  const centerTach=model===2||model===4
+  const limit=specs[model].limit
+  const fullScale=model===2?10000:8000
+  const cyan=['#72cfff','#ef594e','#ffac54','#ff8c3f','#64e2ff'][model]
   const white = '#f7fbff'
   function label(t: string, x: number, y: number, size: number, fill = white) {
     c.font = `600 ${size}px "Segoe UI", sans-serif`
@@ -34,7 +38,7 @@ export function dashboard(coupe = false, centerTach = false) {
       c.save()
       c.rotate(angle(i / 40))
       const major = i % 5 === 0
-      c.fillStyle = scale === 1 && i >= (coupe ? 38 : 34) ? '#ff4828' : major ? white : '#738296'
+      c.fillStyle = scale === 1 && i >= Math.ceil(40*limit/fullScale) ? '#ff4828' : major ? white : '#738296'
       c.fillRect(major ? 63 : 72, -1, major ? 14 : 5, major ? 3 : 2)
       c.restore()
       if (major) label(String(i * scale / 5), 50 * Math.cos(angle(i/40)), 50 * Math.sin(angle(i/40)), 12)
@@ -46,7 +50,7 @@ export function dashboard(coupe = false, centerTach = false) {
     c.translate(x, 98)
     c.beginPath()
     c.arc(0, 0, 82, angle(0), angle(Math.min(value,1)))
-    c.strokeStyle = tach && value > (coupe ? .94 : .84) ? '#ff4527' : cyan
+    c.strokeStyle = tach && value > limit/fullScale ? '#ff4527' : cyan
     c.lineWidth = 5
     c.stroke()
     c.rotate(angle(Math.min(value,1)))
@@ -151,8 +155,13 @@ export function dashboard(coupe = false, centerTach = false) {
     scaleMarks(94,1)
     scaleMarks(418,40)
     if(!centerTach){
-      label('km/h', 256, 129, 24, cyan)
-      label('RPM × 1000', 94, 142, 14)
+      label('km/h', 256, 135, 21, cyan)
+      label('× 1000', 94, 138, 14)
+      label(model===3?'GR    SUPRA':model===1?'M4   COMPETITION':'M4   TRACK',256,27,14,cyan)
+      for(let i=0;i<25;i++){
+        c.fillStyle='#222c35'
+        c.fillRect(177+i*6.4,155,5,9)
+      }
     }
     c.restore()
     if(centerTach){
@@ -167,11 +176,12 @@ export function dashboard(coupe = false, centerTach = false) {
       for(let i=0;i<=40;i++){
         c.save()
         c.rotate(Math.PI*(.76+1.48*i/40))
-        c.fillStyle=i>34?'#fd4828':white
+        c.fillStyle=i>=40*limit/fullScale?'#fd4828':white
         c.fillRect(i%5===0?87:102,-1,i%5===0?29:14,i%5===0?5:2)
         c.restore()
+        if(i%5===0)label(String(i*fullScale/40000),77*Math.cos(Math.PI*(.76+1.48*i/40)),77*Math.sin(Math.PI*(.76+1.48*i/40)),16)
       }
-      label('km/h',0,34,25,cyan)
+      label('km/h',0,34,21,cyan)
       c.restore()
     }
     const face=document.createElement('canvas')
@@ -188,26 +198,36 @@ export function dashboard(coupe = false, centerTach = false) {
     previous = time
     const speed = Math.abs(p.speed * 3.6)
     c.drawImage(face,0,128)
+    const gear=p.gear<0?'R':p.gear===0?'N':'D'+p.gear
     dialTransform()
-    needle(94, p.rpm/8000, true)
+    needle(94, p.rpm/fullScale, true)
     needle(418, speed/320, false)
     if(centerTach){
       c.restore()
       c.save()
       c.translate(128,256)
       c.beginPath()
-      c.arc(0,0,119,.76*Math.PI,Math.PI*(.76+1.48*p.rpm/8000))
+      c.arc(0,0,119,.76*Math.PI,Math.PI*(.76+1.48*p.rpm/fullScale))
       c.strokeStyle='#fc5335'
       c.lineWidth=11
       c.stroke()
-      label(String(Math.round(speed)),0,-12,80)
-      label(p.gear<0?'R':'D'+p.gear,0,80,40)
+      label(String(Math.round(speed)),0,-8,66)
+      label(gear,0,80,35)
     } else {
-      label(String(Math.round(speed)), 256, 76, 80)
-      label(p.gear < 0 ? 'R' : p.gear === 0 ? 'N' : 'D' + p.gear, 418, 98, 30)
+      label(String(Math.round(speed)), 256, 82, 83)
+      label(gear, 418, 98, 36)
+      for(let i=0;i<Math.min(25,Math.round(25*p.rpm/limit));i++){
+        c.fillStyle=i>=22?'#fa4820':cyan
+        c.fillRect(177+i*6.4,155,5,9)
+      }
     }
     c.restore()
-    navigation(p)
+    if(model===2){
+      c.fillStyle='#180d06'
+      c.fillRect(0,0,512,128)
+      label(gear,65,64,74,cyan)
+      label(String(Math.round(p.rpm/10)*10)+' RPM',310,64,60,cyan)
+    }else navigation(p)
     map.needsUpdate = true
     return true
   }

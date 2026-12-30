@@ -65,6 +65,58 @@
     "sourceSha256": "74bd74e02c00565c84d89f6a73fe672ba4fe254c5b43d83eaca0eb7be5159265"
   },
   {
+    "file": "cars/wing-bc.glb",
+    "title": "BMW M4 · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "url": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "f22f98906df7e4bbee5b81e5e481cfb0517ee29b7807c27b16a9531dead83c91",
+    "triangles": 198955,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "7fbbfa7156fb61fe8b56f03a44eabf9d8cce44072cb6ff930ec801d8285785ec"
+  },
+  {
+    "file": "cars/competition-bc.glb",
+    "title": "2021 BMW M4 Competition · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "url": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "author": "Ricy (https://sketchfab.com/ngon_3d)",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "sourceSha256": "3ed9adf763bbdf7326aa8bfdb81daae232742daf615a7b9473e10d847a19ef8c",
+    "triangles": 77854,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "c3648a7bb86a993a7c90232252fa63a3bd395efdf5beb1fb220a13f4d8a63fe5"
+  },
+  {
+    "file": "cars/rx8-bc.glb",
+    "title": "2017 Pandem Mazda RX-8 V1 Aero Kit · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "url": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "0dc7dd7db0427ad536aaf1d9eac3ed910911a7e9c55cd9bb66f3bcd3ce8e4e46",
+    "triangles": 90245,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "79fbe400a84cc995076a678aa60397f706d0c4c5c78788121dbc8e7493884f4d"
+  },
+  {
+    "file": "cars/supra-bc.glb",
+    "title": "2025 VeilSide Tomo's Toyota GR Supra VFS90R · GPU blocks",
+    "source": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "url": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "1a9b8b0aa6f13520651b3bf6111ac87e0bf0e538b58227f582962486fe5f715c",
+    "triangles": 154528,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "27fb20c2c2267c1e23a87b90b1a2024bb66538a61eb2cccb15ec0894ae5853b5"
+  },
+  {
     "file": "cars/flat-six-bc.glb",
     "title": "Porsche 911 with interior · GPU blocks",
     "author": "n.brizitskaya (https://sketchfab.com/n.brizitskaya)",

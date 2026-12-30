@@ -2,15 +2,26 @@ import { advance, clamp, DT, specs, newCar, type Car } from './dynamics.ts'
 import { distance, LANES, LENGTH, road, wrap } from './road.ts'
 import type { CarPose, TickInput, TrafficPose, Frame } from './types.ts'
 
-const MODELS = [
-  { length: 5.01, width: 1.93, mass: 1780 },
-  { length: 4.25, width: 1.79, mass: 1330 },
-  { length: 5.05, width: 2, mass: 2240 },
-  { length: 4.8, width: 1.92, mass: 1930 },
-  { length: 4.52, width: 1.78, mass: 1310 },
-  { length: 4.78, width: 1.84, mass: 1520 },
-  { length: 4.95, width: 1.96, mass: 1740 }
+// Model order also identifies the renderer's batches and light signatures.
+export const trafficModels = [
+  { id:'e180', length:4.52, width:1.78, mass:1310 },
+  { id:'passat', length:4.78, width:1.84, mass:1520 },
+  { id:'prius', length:4.47, width:1.76, mass:1400 },
+  { id:'express', length:5.68, width:2.01, mass:2820 },
+  { id:'npr', length:6.64, width:2.49, mass:4710 },
+  { id:'e30', length:4.36, width:1.74, mass:1240 },
+  { id:'focus', length:4.39, width:1.85, mass:1470 },
+  { id:'g63', length:4.92, width:1.98, mass:2570 },
+  { id:'190e', length:4.45, width:1.72, mass:1360 },
+  { id:'aventador', length:4.94, width:2.10, mass:1650 },
+  { id:'e46', length:4.67, width:1.93, mass:1420 }
 ]
+const commuters = [
+  [0,1,1,5,6,6,7,8],
+  [0,6,1,7,8,2,0,5,3,1,2],
+  [0,0,1,2,2,3,3,4,6,7,8]
+]
+const fastModels = [9,10]
 
 interface Traffic extends TrafficPose {
   dir: number
@@ -32,11 +43,19 @@ function populate(seed: number) {
   const cars: Traffic[] = []
   for (const dir of [1, -1]) {
     for (let lane = 0; lane < 3; lane++) {
-      const count = [68, 84, 90][lane]
+      const count = [70, 80, 90][lane]
       const gap = LENGTH / count
+      let fastSlot = 0
       for (let i = 0; i < count; i++) {
+        // One seeded fast driver in each group of ten on both carriageways.
+        if(i%10===0)fastSlot=i+Math.floor(random()*10)
+        const highSpeed=i===fastSlot
+        const choices=highSpeed?fastModels:commuters[lane]
+        let slot=Math.floor(random()*choices.length)
+        while(i && choices[slot]===cars[cars.length-1].model) slot=(slot+1)%choices.length
+        const model=choices[slot]
         let s = gap * (i + .5 + (random() - .5) * .56)
-        let speed = [32, 26, 22][lane] + 7 * (random() - .5)
+        let speed = [34, 27, 22][lane] + 7 * (random() - .5)
         if (dir > 0) {
           if (!i) {
             s = [46, 82, 20][lane]
@@ -45,19 +64,16 @@ function populate(seed: number) {
           if (i === count - 1) s = LENGTH - [14, 55, 34][lane]
           if (i === 1) s = [151, 147, 116][lane]
         }
+        const cruise=highSpeed ? 43 + 11 * random() : speed
+        if(highSpeed)speed+=9
         cars.push({
-          id: cars.length + 1, model: Math.floor(random() * 4), dir, lane, s, d: dir * LANES[lane],
-          speed, cruise: speed, yaw: dir < 0 ? Math.PI : 0, brake: 0, drift: 0, accel: 0, wait: 3 + random() * 12,
+          id: cars.length + 1, model, highSpeed, dir, lane, s, d: dir * LANES[lane],
+          speed, cruise, yaw: dir < 0 ? Math.PI : 0, brake: 0, drift: 0, accel: 0,
+          wait: highSpeed ? random()*1.5 : 3 + random() * 12,
           signal: 0, signalTicks: 0
         })
       }
     }
-  }
-  // Keep the initial random stream stable. The rarer performance coupe
-  // favors the passing lane and the two smaller sedans use commuter lanes.
-  for (const a of cars) {
-    if (a.lane===0 && a.id%7===1) a.model=6
-    else if (a.lane>0 && a.id%4===1) a.model=a.id%8===1?4:5
   }
   return cars
 }
@@ -67,22 +83,31 @@ function plan(cars: Traffic[], player: CarPose) {
   const sections: Traffic[][] = Array.from({ length: Math.floor(LENGTH / 150) }, () => [])
   const section = (s: number) => Math.floor(s / LENGTH * sections.length)
   for (const a of cars) sections[section(a.s)].push(a)
+  const gap = [0,0,0], lead = [0,0,0], clear = [true,true,true]
   for (const a of cars) {
     // Reserve both lanes until the lane change is complete.
-    const gap = [150, 150, 150], lead = [40, 40, 40], clear = [true, true, true]
+    gap.fill(150)
+    lead.fill(a.cruise)
+    clear.fill(true)
+    const fast=a.highSpeed
+    const length=trafficModels[a.model].length
+    const lane = a.lane
+    let yielding = false
     function check(b?: Traffic) {
       const other = b ?? player
       const ds = distance(other.s, a.s) * a.dir
-      if (ds < -75 || ds > 150) return
+      if (Math.abs(ds)>150) return
+      const room = Math.abs(ds)-length*.5-(b?trafficModels[b.model].length*.5:specs[player.model].halfLength)
       const speed = b ? b.speed : player.speed * Math.cos(player.yaw)
+      if (!fast && b?.highSpeed && b.lane===lane && ds<0 && room<Math.max(60,(speed-a.speed)*5)) yielding=true
       for (let j = 0; j < 3; j++) {
-        if (b?.lane !== j && Math.abs(other.d - a.dir * LANES[j]) > 2.2) continue
-        if (ds > 0 && ds < gap[j]) {
-          gap[j] = ds
+        if (b?.lane !== j && Math.abs(other.d - a.dir * LANES[j]) > 2.45) continue
+        if (ds > 0 && room < gap[j]) {
+          gap[j] = room
           lead[j] = speed
         }
-        if (ds > -Math.max(13, speed + (speed - a.speed) * 2) &&
-            ds < Math.max(15, a.speed * 1.15 + (a.speed - speed) * 2)) clear[j] = false
+        const safety = ds>0 ? a.speed*(fast ? .82 : 1.12)+(a.speed-speed)*2.3 : speed+(speed-a.speed)*2.5
+        if (room < Math.max(10,safety)) clear[j] = false
       }
     }
     if (a.dir > 0) check()
@@ -90,24 +115,28 @@ function plan(cars: Traffic[], player: CarPose) {
       const index = (section(a.s) + i + sections.length) % sections.length
       for (const b of sections[index]) if (b !== a && b.dir === a.dir) check(b)
     }
-    const lane = a.lane
-    const closing = gap[lane] < a.speed * 2.2 && lead[lane] < a.cruise - 1
-    if (a.wait <= 0 && Math.abs(a.d * a.dir - LANES[lane]) < .2) {
-      if (closing && clear[lane - 1] && gap[lane - 1] > gap[lane]) a.lane--
-      else if (clear[lane + 1] && gap[lane + 1] > Math.max(48, gap[lane] * .7)
-        && (closing || a.cruise < [30, 25, 0][lane])) a.lane++
+    const closing = gap[lane] < a.speed * (fast ? 3.8 : 2.2) && lead[lane] < a.cruise - 1
+    if ((a.wait <= 0 || yielding && a.wait < 6) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2) {
+      // Fast drivers anticipate slower cars, then move back once clear of the pass.
+      const passLeft = gap[lane - 1] > gap[lane] || fast && lead[lane - 1] > lead[lane] + 3
+      const passRight = gap[lane + 1] > Math.max(48,gap[lane]*.7) && (!fast || lead[lane + 1]>lead[lane]+3)
+      const returnRight = fast ? lane===0 && gap[1]>a.speed*2.7 : a.cruise < [30,25,0][lane]
+      if (yielding && clear[lane + 1]) a.lane++
+      else if (closing && clear[lane - 1] && passLeft) a.lane--
+      else if (clear[lane + 1] && (closing ? passRight : returnRight)) a.lane++
       if (lane !== a.lane) {
-        a.wait = 7 + a.id % 8
+        a.wait = fast ? 3 + a.id%3 : 7 + a.id % 8
         a.signal = Math.sign(a.lane - lane)
         a.signalTicks = 0
       }
     }
     let accel = a.cruise - a.speed
     for (let j = 0; j < 3; j++) {
-      if (a.lane !== j && Math.abs(a.d - a.dir * LANES[j]) > 2.2) continue
-      accel = Math.min(accel, (gap[j] - 8 - a.speed * 1.2) * .28 + (lead[j] - a.speed) * .88)
+      if (a.lane !== j && Math.abs(a.d - a.dir * LANES[j]) > 2.45) continue
+      const follow = 3 + a.speed * (fast ? .86 : length>5 ? 1.55 : 1.2)
+      accel = Math.min(accel, (gap[j] - follow) * .28 + (lead[j] - a.speed) * .88)
     }
-    a.accel = clamp(accel, -8.2, 2.2)
+    a.accel = clamp(accel, -8.2, fast ? 4.6 : length>5 ? 1.35 : 2.2)
     a.brake = a.accel < -.9 || a.speed < .4 ? 1 : 0
   }
 }
@@ -122,7 +151,8 @@ function move(a: Traffic) {
     a.signal=0
     a.signalTicks=0
   }
-  const desired = a.signal && a.signalTicks<=90 ? 0 : clamp(offset * 1.55, -1.42, 1.42)
+  const sideSpeed=a.highSpeed ? 2.15 : 1.42
+  const desired = a.signal && a.signalTicks<=90 ? 0 : clamp(offset * (a.highSpeed ? 2 : 1.55), -sideSpeed, sideSpeed)
   a.drift += (desired - a.drift) * 4 * DT
   a.d = a.dir * clamp((a.d + a.drift * DT) * a.dir, 2.1, 14.3)
   a.yaw = (a.dir < 0 ? Math.PI : 0) - Math.atan2(a.drift * a.dir, Math.max(7, a.speed))
@@ -136,7 +166,7 @@ function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth
   const vy = p.speed * s + car.lateral * c + car.spin * rx + (other?.drift ?? 0)
   const normal = vx * nx + vy * ny
   const { MASS, INERTIA } = specs[p.model]
-  const mass = other ? MODELS[other.model].mass : Infinity
+  const mass = other ? trafficModels[other.model].mass : Infinity
   const reduced = 1 / MASS + 1 / mass
   const push = (depth + .001) / reduced
   p.s += nx * push / MASS
@@ -165,10 +195,10 @@ function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth
 function collide(car: Car, other: Traffic) {
   const p = car.pose
   const dx = distance(p.s, other.s), dy = other.d - p.d
-  if (Math.abs(dx) > 6 || Math.abs(dy) > 5) return
+  if (Math.abs(dx) > 6.4 || Math.abs(dy) > 6.4) return
   const a = Math.cos(p.yaw), b = Math.sin(p.yaw)
   const c = Math.cos(other.yaw), d = Math.sin(other.yaw)
-  const { length, width } = MODELS[other.model]
+  const { length, width } = trafficModels[other.model]
   const { halfLength, halfWidth } = specs[p.model]
   let depth = Infinity, nx = 0, ny = 0
   // Separating axes of the two oriented chassis rectangles.
@@ -220,6 +250,7 @@ export function createSim(seed = 1) {
       if(input.model !== undefined && input.model !== car.pose.model) {
         if(!Number.isInteger(input.model) || !specs[input.model]) throw RangeError('Unknown car')
         car.pose.model=input.model
+        car.pose.rpm=Math.min(car.pose.rpm,specs[input.model].limit)
         car.pose.gear=Math.min(car.pose.gear,specs[input.model].GEARS.length-1)
         car.shift=car.boost=0
       }
@@ -240,8 +271,8 @@ export function createSim(seed = 1) {
       for (const a of cars) {
         const ds = distance(a.s, car.pose.s)
         if (ds > 640 || ds < -230) continue
-        const { id, model, s, d, speed, yaw, brake, signal, signalTicks } = a
-        traffic.push({ id, model, s, d, speed, yaw, brake, signal, signalTicks })
+        const { id, model, highSpeed, s, d, speed, yaw, brake, signal, signalTicks } = a
+        traffic.push({ id, model, highSpeed, s, d, speed, yaw, brake, signal, signalTicks })
       }
       const {pose} = car
       return { tick, player: { ...pose, tread:pose.tread.slice(), wheelSlip:pose.wheelSlip.slice() }, traffic }

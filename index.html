@@ -27,10 +27,15 @@
       </div>
       <p id="status" role="status"></p>
     </section>
+    <div id="garage" role="group" aria-label="Choose car and paint">
+      <button id="prev" aria-label="Previous car" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div><div id="vehicle" aria-live="polite"></div><div id="paints" role="group" aria-label="Body color"></div></div>
+      <button id="next" aria-label="Next car" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
     <aside id="settings" hidden>
       <h2>Driving settings</h2>
       <p id="graphics"></p>
-      <label>Car<select id="car" disabled><option value="0">Strata · AWD</option><option value="1">Vela R · RWD</option><option value="2">911 · AWD</option></select></label>
+      <label>Car<select id="car" disabled></select></label>
       <label>Graphics<select id="quality" disabled><option value="high">High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
       <label>Sky<select id="sky" disabled><option value="sunset">Sunset</option><option value="overcast">Overcast</option></select></label>
       <label>Volume<input id="volume" type="range" min="0" max="100" value="72"></label>

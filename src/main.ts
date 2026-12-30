@@ -1,3 +1,4 @@
+import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
 import {createView} from './view.ts'
 import {distance,wrap,districtName,TUNNEL} from './road.ts'
@@ -122,19 +123,66 @@ async function main() {
   resize()
   window.addEventListener('resize',resize)
   const sky=document.querySelector<HTMLSelectElement>('#sky')!
+  const prev=document.querySelector<HTMLButtonElement>('#prev')!
+  const next=document.querySelector<HTMLButtonElement>('#next')!
+  const name=document.querySelector('#vehicle')!
+  const swatches=document.querySelector('#paints')!
+  const colors={
+    'Marina blue':'#305577','Isle green':'#105346','Carmine':'#ad1020','Ember':'#f25114',
+    'Glacier silver':'#9ba9af','Pearl white':'#e7e5dc','Graphite':'#25292f','Aubergine':'#522e60',
+    'Racing yellow':'#f6bd18','Pacific blue':'#228ab6','British green':'#1b4531'
+  }
+  const finishes:(keyof typeof colors)[][]=[
+    ['Marina blue','Pearl white','Aubergine','Graphite','Racing yellow'],
+    ['Isle green','Glacier silver','Pacific blue','Graphite','Carmine'],
+    ['Carmine','Pacific blue','Pearl white','Aubergine','Graphite'],
+    ['Ember','Pearl white','Racing yellow','Graphite','British green'],
+    ['Glacier silver','British green','Carmine','Marina blue','Racing yellow']
+  ]
+  const paint=specs.map(()=>0)
+  for(const [model,spec] of specs.entries())carChoice.add(new Option(spec.name,String(model)))
   let selectedCar=0
+  function showCar(){
+    name.textContent=specs[selectedCar].name
+    swatches.replaceChildren()
+    for(const [i,label] of finishes[selectedCar].entries()){
+      const button=document.createElement('button')
+      button.title=label
+      button.setAttribute('aria-label',label)
+      button.style.setProperty('--finish',colors[label])
+      button.onclick=()=>{
+        if(carChoice.disabled)return
+        paint[selectedCar]=i
+        view.setPaint(colors[label])
+        for(const b of swatches.children)b.setAttribute('aria-pressed',String(b===button))
+        dirty=true
+        settle=4
+      }
+      button.setAttribute('aria-pressed',String(i===paint[selectedCar]))
+      swatches.append(button)
+    }
+    view.setPaint(colors[finishes[selectedCar][paint[selectedCar]]])
+  }
+  function cycleCar(delta:number){
+    if(carChoice.disabled||playing)return
+    carChoice.value=String((selectedCar+delta+specs.length)%specs.length)
+    carChoice.dispatchEvent(new Event('change'))
+  }
+  prev.onclick=()=>cycleCar(-1)
+  next.onclick=()=>cycleCar(1)
   const requested=new URLSearchParams(location.search).get('car')
   let selectedQuality=quality.value
-  const initialCar=requested==='911'?2:requested==='vela'?1:0
+  const initialCar=Math.max(0,specs.findIndex(spec=>spec.id===requested))
   try{
     await view.loadDriver(initialCar,selectedQuality)
     selectedCar=initialCar
   }catch(e){
     if(!initialCar)throw e
     await view.loadDriver(0,selectedQuality)
-    status.textContent='Requested car unavailable. Strata is ready.'
+    status.textContent='Requested car unavailable. BMW M4 Winged is ready.'
   }
   carChoice.value=String(selectedCar)
+  showCar()
   quality.onchange=carChoice.onchange=async()=>{
     if(playing)return
     const saved=caption.textContent
@@ -145,6 +193,7 @@ async function main() {
       selectedQuality=quality.value
       resize()
       selectedCar=+carChoice.value
+      showCar()
       status.textContent=''
       dirty=true
       warmed=false
@@ -299,12 +348,12 @@ async function main() {
       const glance=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*.87
       const horizontal=playing&&mode===0?glance+lookX+axis(2)*1.62:0
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
-      const mask=view.render(frame,started?mode:-1,now,+fov.value,horizontal,vertical)
+      const mask=view.render(frame,playing?mode:-1,now,+fov.value,horizontal,vertical)
       if(test && playing){cpu.push(performance.now()-t0);passes.push(mask)}
       if(!started) {
         if(settle<=1 && !warmedMenu){
           warmedMenu=true
-          quality.disabled=sky.disabled=carChoice.disabled=false
+          prev.disabled=next.disabled=quality.disabled=sky.disabled=carChoice.disabled=false
           document.body.classList.remove('loading')
           drive.disabled=false
           caption.textContent='Start drive'

@@ -1,0 +1,50 @@
+[
+  {
+    "file": "cars/wing.glb",
+    "title": "BMW M4",
+    "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "url": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "60f0912819aa8b087619696fefe77317621c9e67c65c05fbc88bf277feccdff7",
+    "triangles": 198955,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments."
+  },
+  {
+    "file": "cars/competition.glb",
+    "title": "2021 BMW M4 Competition",
+    "source": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "url": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+    "author": "Ricy (https://sketchfab.com/ngon_3d)",
+    "license": "CC BY-NC 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "sourceSha256": "50802a06ee35743464938df632cd453dce9f30b79366ad86826deaa49acf53c2",
+    "triangles": 77854,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments."
+  },
+  {
+    "file": "cars/rx8.glb",
+    "title": "2017 Pandem Mazda RX-8 V1 Aero Kit",
+    "source": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "url": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "1ffbd36376682316a64b506873cb42da76507e8e3ef13a190f800608000b5f8d",
+    "triangles": 90245,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments."
+  },
+  {
+    "file": "cars/supra.glb",
+    "title": "2025 VeilSide Tomo's Toyota GR Supra VFS90R",
+    "source": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "url": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "sourceSha256": "6d4694317b9ecb6655553f8845d74777e24b7909ce4bf9493358fcf049d0245f",
+    "triangles": 154528,
+    "modifications": "Owner-supplied model. Aligned and scaled, separated steering, calipers and road wheels, simplified hidden and distant detail, reduced textures and batched materials. Adapted paint, mirrors, lamps and instruments."
+  }
+]
