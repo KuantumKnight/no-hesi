@@ -48,12 +48,12 @@ function shadowMap() {
   return new THREE.CanvasTexture(canvas)
 }
 
-export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
+export async function createVehicles(scene: THREE.Scene,compressed:boolean,refinedCasters=false) {
   const loader = new GLTFLoader()
   if(compressed)registerBlocks(loader)
   const asset=async (name:string)=>(await loader.loadAsync(`${import.meta.env.BASE_URL}cars/${name}.glb`)).scene
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
-  const casters=trafficShadows(scene,horizon,models.length)
+  const packTrafficShadows=trafficShadows(scene,horizon,traffic,refinedCasters)
   type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
@@ -177,24 +177,13 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     transform.rotateY(car.yaw)
     transform.updateMatrix()
   }
-  function prepareShadows(frame:Frame,reach:number) {
+  function shadowPose(car:CarPose){
+    pose(car,road(car.s,car.d))
+    return transform.matrix
+  }
+  function prepareShadows(frame:Frame,reach:number,refined=false) {
     drivers[frame.player.model].updateShadows()
-    for(const mesh of casters)mesh.count=0
-    // Off-camera vehicles can cast into the visible corridor. Only distance
-    // to the local shadow volume matters, independently of both view passes.
-    for(const car of frame.traffic){
-      if(Math.abs(distance(car.s,frame.player.s))>reach)continue
-      pose(car,road(car.s,car.d))
-      const mesh=casters[car.model]
-      mesh.setMatrixAt(mesh.count++,transform.matrix)
-    }
-    for(const mesh of casters){
-      mesh.visible=mesh.count>0
-      if(!mesh.visible)continue
-      mesh.instanceMatrix.clearUpdateRanges()
-      mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
-      mesh.instanceMatrix.needsUpdate=true
-    }
+    packTrafficShadows(frame.player,frame.traffic,reach,refined,shadowPose)
   }
   function effects(car:CarPose,range:number,time:number,wet:number,camera:THREE.Camera,signal=0) {
     spray.emit(car,transform.matrix,wet,range,time)

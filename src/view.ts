@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import { cameraProjectionMatrix,equirectUV,float,modelViewMatrix,positionLocal,positionWorldDirection,texture,uniform,vec4 } from 'three/tsl'
 import {daylight} from './daylight.ts'
+import {shadowProfile,type ShadowQuality} from './shadowProfile.ts'
 import { optics } from './optics.ts'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { createVehicles } from './vehicles.ts'
@@ -9,7 +10,10 @@ import { createPort } from './port.ts'
 import type { Frame } from './types.ts'
 
 export async function createView(canvas:HTMLCanvasElement, test:boolean) {
-  const integrated=new URLSearchParams(location.search).get('gpu')==='integrated'
+  const params=new URLSearchParams(location.search)
+  const integrated=params.get('gpu')==='integrated'
+  const requestedShadows=params.get('shadowQuality')
+  const shadowQuality:ShadowQuality=requestedShadows==='fine'||requestedShadows==='performance'?requestedShadows:'auto'
   const renderer=new T.WebGPURenderer({canvas, powerPreference:integrated?'low-power':'high-performance',antialias:true})
   await renderer.init()
   const backend='isWebGPUBackend' in renderer.backend?'WebGPU':'WebGL2'
@@ -24,9 +28,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const world=new T.Object3D()
   scene.add(world)
   const compressed=!!economy && backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
-    new URLSearchParams(location.search).get('blocks')!=='off'
+    params.get('blocks')!=='off'
   const [vehicles,highway,port,hdr]=await Promise.all([
-    createVehicles(scene,compressed),createHighway(world,compressed),createPort(world),new HDRLoader().loadAsync('/surface/sky.hdr')
+    createVehicles(scene,compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined),createHighway(world,compressed),createPort(world),new HDRLoader().loadAsync('/surface/sky.hdr')
   ])
   // Static transforms are fixed in road coordinates. Block visibility,
   // material uniforms and the water's instance buffers still update normally.
@@ -98,7 +102,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   scene.environmentIntensity=.095
   const fog=new T.FogExp2(0x7d8297,.00174)
   scene.fog=fog
-  const light=daylight(renderer,scene,!!economy,vehicles.prepareShadows)
+  const light=daylight(renderer,scene,!!economy,vehicles.prepareShadows,shadowQuality)
   // Partially occlude the broad sunset lobe in the wet asphalt under a
   // blocker. Direct illumination already uses the same depth comparison.
   highway.pavement.aoNode=float(light.visibility as unknown as T.Node<'float'>).mul(.39).add(.61)

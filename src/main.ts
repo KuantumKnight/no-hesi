@@ -322,7 +322,8 @@ async function main() {
   document.addEventListener('visibilitychange',()=>{if(document.hidden)enter(false)})
   if(test)Object.assign(window,{driveTest:{ms,cpu,passes,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
     adapter:view.adapter && {vendor,architecture:view.adapter.architecture,fallback:view.adapter.isFallbackAdapter},
-    resolution:()=>({...view.dimensions(),targets:view.targets(),changes,shadowPasses:view.light.passes,shadowMap:view.light.size}),
+    resolution:()=>({...view.dimensions(),targets:view.targets(),changes,shadowPasses:view.light.passes,
+      shadowMap:view.light.size,shadowProfile:{...view.light.profile,filter:view.light.filter}}),
     setScale(value:number){
       if(playing || value<.75 || value>1 || !Number.isFinite(value))throw RangeError('Invalid test resolution')
       adapt(value)

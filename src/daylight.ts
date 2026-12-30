@@ -2,6 +2,8 @@ import * as T from 'three/webgpu'
 import {BasicShadowFilter,PCFShadowFilter,float,mix,shadow as shadowNode,smoothstep} from 'three/tsl'
 import {CROSSINGS,distance,road,TUNNEL} from './road.ts'
 import type {Frame} from './types.ts'
+import {shadowProfile,type ShadowQuality} from './shadowProfile.ts'
+import {tentShadowFilter} from './shadowFilter.ts'
 
 // Sun direction follows the warm opening in the sunset panorama. The fixed
 // basis lets us lock the shadow projection to world texels on a banked road.
@@ -10,32 +12,37 @@ const across=new T.Vector3(towardSun.z,0,-towardSun.x).normalize()
 const up=new T.Vector3().crossVectors(towardSun,across)
 
 export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean,
-    prepare:(frame:Frame,reach:number)=>void) {
+    prepare:(frame:Frame,reach:number,refined:boolean)=>void,quality:ShadowQuality='auto') {
   const sun=new T.DirectionalLight(0xffc08d,1)
   const sky=new T.HemisphereLight(0xbcd7ff,0x644938,.4)
   sun.position.copy(towardSun).multiplyScalar(132)
   scene.add(sun,sun.target,sky)
   const shadow=sun.shadow, camera=shadow.camera
-  const width=economy?68:96,height=economy?36:54
-  const size=economy?1024:2048
-  const stepX=width/size,stepY=height/size
+  const {device,gl}=renderer.backend as {device?:GPUDevice,gl?:WebGL2RenderingContext}
+  const profile=shadowProfile(economy,device?.limits.maxTextureDimension2D ?? gl?.getParameter(gl.MAX_TEXTURE_SIZE),quality)
+  const {spanX,spanY,stepX,stepY}=profile
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true
   shadow.autoUpdate=false
-  shadow.mapSize.set(size,size)
+  shadow.mapSize.set(profile.width,profile.height)
   shadow.bias=economy?-.0001:-.00006
   shadow.normalBias=economy?.025:.016
   shadow.radius=1.65
   // Share one visibility lookup between sunlight and the wet sky reflection.
   const visibility=shadow.shadowNode=shadowNode(sun)
   camera.layers.set(2)
-  Object.assign(camera,{left:-width/2,right:width/2,top:height/2,bottom:-height/2,near:1,far:264})
+  Object.assign(camera,{left:-spanX/2,right:spanX/2,top:spanY/2,bottom:-spanY/2,near:1,far:264})
   camera.updateProjectionMatrix()
   // r188's TSL filter accepts one record. Its type declarations still show
   // positional parameters. Keep the filter identity constant across frames.
   type Filter=NonNullable<typeof shadow.filterNode>
-  const sample=(economy?BasicShadowFilter:PCFShadowFilter) as unknown as Filter
+  // Four deterministic linear-depth comparisons remove screen-space filter
+  // noise without widening the edge. Keep the existing filter on the cheap
+  // tier or where the backend cannot supply linear depth comparisons.
+  const linearCompare=renderer.hasCompatibility?.(T.Compatibility.TEXTURE_COMPARE)
+  const filter=profile.refined && linearCompare?'tent':economy?'basic':'pcf'
+  const sample=(filter==='tent'?tentShadowFilter:filter==='basic'?BasicShadowFilter:PCFShadowFilter) as unknown as Filter
   shadow.filterNode=inputs=>{
     const c=inputs.shadowCoord
     const edge=c.xy.sub(.5).abs()
@@ -80,12 +87,13 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     anchor.addScaledVector(across,Math.round(x/stepX)*stepX-x)
     anchor.addScaledVector(up,Math.round(y/stepY)*stepY-y)
     sun.position.copy(anchor).addScaledVector(towardSun,132)
-    prepare(frame,economy?93:126)
+    prepare(frame,economy?93:126,profile.refined)
     pending=true
     captured=frame.tick
     lastS=s
     lastD=d
     lastModel=model
   }
-  return {visibility,update,capture,invalidate,setEnabled,get passes(){return passes},size}
+  // size is the historical scalar diagnostic (map width); profile includes both axes.
+  return {visibility,update,capture,invalidate,setEnabled,get passes(){return passes},size:profile.width,profile,filter}
 }
