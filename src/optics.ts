@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import { float, int, mix, normalView, output, velocity, vec4, vec2, mrt, pass, sample, roughness, packNormalToRGB, unpackRGBToNormal, smoothstep, uniform, convertToTexture } from 'three/tsl'
 import { ssr } from 'three/addons/tsl/display/SSRNode.js'
 import { ao } from 'three/addons/tsl/display/GTAONode.js'
-import { traa } from 'three/addons/tsl/display/TRAANode.js'
+import { taau } from 'three/addons/tsl/display/TAAUNode.js'
 import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'
 
 export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.PerspectiveCamera) {
@@ -30,8 +30,27 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   const weight=smoothstep(.6,.18,packed.a).mul(smoothstep(.56,.95,n.y)).mul(.34)
   const ambient=mix(float(.52),float(1),shade.r)
   const combined=lit.rgb.mul(float(1).sub(weight.mul(reflect.a))).add(reflect.rgb.mul(weight)).mul(ambient)
-  const stable=traa(vec4(combined,lit.a),depth,motion,camera)
+  // Keep color, depth and motion on the same sample grid. Reconstruct
+  // into a stable, full-size history even when the input resolution changes.
+  const beauty=convertToTexture(vec4(combined,lit.a))
+  const stable=taau(beauty,depth,motion,camera)
   const scale=uniform(0)
-  pipeline.outputNode=motionBlur(convertToTexture(stable),motion.xy.mul(vec2(.5,-.5)).mul(scale).clamp(-.0028,.0028),int(5))
-  return (blur:number)=>{scale.value=blur;pipeline.render()}
+  pipeline.outputNode=motionBlur(stable.getTextureNode(),motion.xy.mul(vec2(.5,-.5)).mul(scale).clamp(-.0028,.0028),int(5))
+  let lastScale=1
+  function render(blur:number,resolution:number){
+    if(resolution!==lastScale){
+      base.setResolutionScale(resolution)
+      beauty.setResolutionScale(resolution)
+      shade.resolutionScale=reflect.resolutionScale=.5*resolution
+      lastScale=resolution
+    }
+    scale.value=blur
+    pipeline.render()
+  }
+  function sizes(){
+    const size=({width,height}:{width:number,height:number})=>[width,height]
+    return {scene:size(base.renderTarget),color:size(beauty.renderTarget!),
+      history:size(stable.getTextureNode().value.image as {width:number,height:number})}
+  }
+  return {render,sizes}
 }

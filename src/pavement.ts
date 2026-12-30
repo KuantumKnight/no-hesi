@@ -65,7 +65,7 @@ export async function pavement(compressed=false) {
   const pale=texture(coarse,vec2(d,s).mul(.23)).rgb.mul(.43)
   const fines=aggregateShade.mul(.43).add(.645)
   const tarmac = mix(mottled.mul(fines),pale,verge.mul(.7)).mul(float(1).sub(polish.mul(.17))).mul(float(1).sub(joint.mul(.7)))
-    .mul(float(1).sub(shade.mul(.42)))
+    .mul(float(1).sub(shade.mul(.18)))
   mat.colorNode=mix(tarmac,paint,stripe.mul(.8))
   const residual=texture(patchMap,vec2(d.mul(.27),s.mul(.14))).r.sub(.71)
   const water = clamp(wet.add(patches.sub(.5).mul(.94)).sub(polish.mul(.13))
@@ -82,11 +82,13 @@ export async function pavement(compressed=false) {
     .mul(smoothstep(1,.13,side.div(max(1,forward.mul(.21).add(1.65)))))
   const under = smoothstep(2100,2115,s).mul(smoothstep(2720,2705,s))
   const hot = cos(s.sub(18).mul(Math.PI*2/50)).mul(.5).add(.5).pow(2)
-  const strip = cos(s.mul(Math.PI*2/12.5)).mul(.36).add(.64)
-  const lamp = mix(hot.mul(smoothstep(17,3,marks)),strip,under)
-  const pool = vec3(1,.65,.34).mul(lamp).mul(mix(.45,.95,under))
+  const strip = cos(s.sub(5).mul(Math.PI*2/12.5)).mul(.35).add(.65)
+  const fixture = min(abs(marks.sub(3.6)),abs(marks.sub(12.6)))
+  const cross = smoothstep(5.8,.1,fixture).mul(.47).add(.53)
+  const lamp = mix(hot.mul(smoothstep(17,3,marks)),strip.mul(cross),under)
+  const pool = vec3(1,.695,.403).mul(lamp).mul(mix(.29,.92,under))
   const bounce = mix(tarmac.mul(1.1),paint.mul(.82),stripe)
-  mat.emissiveNode=bounce.mul(pool.add(vec3(.89,.94,1).mul(low.mul(1.85))))
+  mat.emissiveNode=bounce.mul(pool.add(vec3(.84,.923,1).mul(low.mul(mix(1.18,1.93,under)))))
   // Wall panel baking needs a drawable image. Only its baked output is uploaded.
   const panel=concrete instanceof T.CompressedTexture?await loader.loadAsync('/surface/concrete_diff_2k.jpg'):concrete
   return { mat,barrier,bridgeMaterial,panel, update:(p: Player) => rider.value.set(p.s,p.d,p.yaw) }

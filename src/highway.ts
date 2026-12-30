@@ -115,6 +115,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     [[-15.8,-.4],[-15.8,6.9],[-14.8,7.95],[14.8,7.95],[15.8,6.9],[15.8,-.4]],
     [[-.66,0],[-.66,8],[.66,8],[.66,0]]
   ],false),surface.barrier)
+  covered.castShadow=covered.receiveShadow=true
   scene.add(covered)
   const steel=new T.MeshStandardMaterial({color:0x686f71,roughness:.52,metalness:.62})
   const enamel=wallPanels(surface.panel)
@@ -150,9 +151,20 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     for(const items of cells.values()){
       const mesh=new T.InstancedMesh(geo,mat,items.length)
       items.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
+      // Skip emissive strips, reflectors and decorative tunnel panels.
+      mesh.castShadow=mat===steel || mat===black || mat===surface.bridgeMaterial ||
+        mat===surface.barrier || geo!==unit
+      mesh.receiveShadow=mat===surface.bridgeMaterial || mat===steel
       mesh.computeBoundingSphere()
       scene.add(mesh)
     }
+  }
+  // The same station list drives the fixture meshes and their light pools.
+  // Keep world positions fixed when moving a light slot across the portal.
+  const fixtures:{position:T.Vector3,s:number,range:number,intensity:number,color:number,overcast:number}[]=[]
+  function fixture(s:number,d:number,h:number,range:number,intensity:number,color:number,overcast=intensity){
+    const {x,y,z}=road(s,d)
+    fixtures.push({position:new T.Vector3(x,y+h,z),s,range,intensity,color,overcast})
   }
   const poles:T.Matrix4[]=[]
   for(let s=0;s<LENGTH;s+=50) {
@@ -163,6 +175,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     }
     if ((s+18>=start && s+18<end) || CROSSINGS.some(x=>Math.abs(s+18-x)<9)) continue
     poles.push(pose(s+18,0,1.03))
+    fixture(s+18,4,12.6,42,315,0xffbb79,135)
   }
   lamp.scene.updateMatrixWorld()
   lamp.scene.traverse(obj=>{
@@ -214,6 +227,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
       box(surface.bridgeMaterial,s,d,-6,2.66,30,9.8)
       box(steel,s,d,8.25,6.9,1.06,12.5)
     }
+    fixture(s,8,8.36,26,175,0xffdbad)
     for(const d of [-12,-4,4,12])box(lit,s,d,8.75,.22,.12,4.8)
   }
   for(const dir of [-1,1]) {
@@ -241,6 +255,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
       }
     }
     for(let s=start+5;s<end;s+=12.5) {
+      if(dir>0)fixture(s,8.1,7.2,18.75,200,0xffd5a0)
       for (const d of [3.6,12.6]) box(lit,s,d*dir,7.6,.28,.13,4.75)
       box(steel,s,dir*8,7.81,14,.22,.16)
     }
@@ -282,6 +297,8 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     const sign=new T.Mesh(new T.PlaneGeometry(6.94,1.85),new T.MeshBasicMaterial({map,color:new T.Color(2.2,2.2,2.2)}))
     pose(s-.39,7.5,7.37).decompose(sign.position,sign.quaternion,sign.scale)
     sign.rotateY(Math.PI)
+    sign.material.shadowSide=T.DoubleSide
+    sign.castShadow=true
     scene.add(sign)
   }
   const signMats = [
@@ -303,11 +320,29 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     const sign=new T.Mesh(new T.PlaneGeometry(11.95,3.74),signMats[i])
     pose(s-.64,7.45,7.9).decompose(sign.position,sign.quaternion,sign.scale)
     sign.rotateY(Math.PI)
+    sign.material.shadowSide=T.DoubleSide
+    sign.castShadow=true
     scene.add(sign)
     for (const d of [3.5,7.45,11.4]) box(lit,s-1.1,d,5.99,1.32,.065,.24)
   }
   for(const [mat,items] of lines) batch(unit,mat,items)
-  return { update(p:Player) {
+  // Three overlapping pools cover the median, crossing and tunnel spacings.
+  // A fixture fades to zero before its slot is recycled.
+  const lights=Array.from({length:3},()=>new T.PointLight(0xffffff,0,34,2))
+  scene.add(...lights)
+  return { pavement:surface.mat, update(p:Player,cloudy:boolean) {
+    let n=0
+    for(const lamp of fixtures){
+      const delta=Math.abs(distance(lamp.s,p.s))
+      if(delta>=lamp.range)continue
+      if(n===lights.length)break
+      const light=lights[n++]
+      light.position.copy(lamp.position)
+      light.color.setHex(lamp.color)
+      light.intensity=(cloudy?lamp.overcast:lamp.intensity)*
+        (1-T.MathUtils.smoothstep(delta,.54*lamp.range,lamp.range))
+    }
+    while(n<lights.length)lights[n++].intensity=0
     for(const section of sections) section.group.visible=Math.abs(distance(section.s,p.s)) < 1100
     surface.update(p)
   }}
