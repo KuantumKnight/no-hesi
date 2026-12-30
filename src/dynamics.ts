@@ -79,7 +79,7 @@ export function newCar(s: number, d: number, speed = 85 / 3.6, model = 0) {
     gear, rpm: Math.max(850,speed * GEARS[gear] * RPM), roll: 0, pitch: 0, slip: 0, impact: 0
   }
   return {
-    pose, lateral: 0, spin: 0, boost: 0, shift: 0, reverseTime: 0, pitchRate: 0, rollRate: 0,
+    pose, lateral: 0, spin: 0, steerRate: 0, boost: 0, shift: 0, reverseTime: 0, pitchRate: 0, rollRate: 0,
     wheels: Array.from({ length: 4 }, () => ({ speed, abs: 1 }))
   }
 }
@@ -127,20 +127,45 @@ function drivetrain(car: Car, input: DriverInput) {
   return { pull: drive + coast, brake }
 }
 
+// Ackermann geometry, in FL/FR/RL/RR order, shared with wheel and caliper poses.
+export function wheelAngle(steer:number,corner:number,model:number) {
+  if(corner>=2)return 0
+  const {TRACK,WHEELBASE}=specs[model]
+  const tangent=Math.tan(steer)
+  return Math.atan2(tangent,1-(corner===0?.5:-.5)*TRACK*tangent/WHEELBASE)
+}
+
 function steering(car: Car, input: DriverInput, curvature: number) {
-  const p = car.pose
-  const speed = Math.abs(p.speed)
-  const {WHEELBASE} = specs[p.model]
-  const gain = WHEELBASE / Math.max(speed ** 2, 30) + UNDERSTEER
-  const steer = input.steer * (input.analog ? .65 + .35 * Math.abs(input.steer) : 1)
-  // Feed forward the road bend and ease back to its tangent on release. No lane position target.
-  const assist = clamp((p.speed - 6) / 7, 0, 1) * (input.handbrake ? 0 : 1)
-  const bend = curvature * speed ** 2 / (1 + p.d * curvature)
-  const heading = clamp(((p.yaw + .36 * (car.spin - curvature * speed)) * speed + car.lateral) * 2.7, -9, 9)
-  const turn = -steer * 8.6 + assist * (bend - heading * (1 - .64 * Math.abs(steer)))
-  const angle = clamp(gain * clamp(turn, -11, 11), -.54, .54)
-  const rate = input.analog ? 19 : Math.abs(angle) > Math.abs(p.steer) ? 8 : 14
-  p.steer = approach(p.steer, p.steer + (angle - p.steer) * rate * DT, 2.5)
+  const p=car.pose
+  const {WHEELBASE,steeringRatio,frontDrive}=specs[p.model]
+  const speed=Math.abs(p.speed)
+  const gain=WHEELBASE/Math.max(speed*speed,30)+UNDERSTEER
+  const raw=clamp(input.steer,-1,1)
+  const steer=input.analog?raw*(.62+.38*Math.abs(raw)):raw
+  const assist=input.handbrake?0:clamp((p.speed-2)/6,0,1)
+  const bend=curvature*speed*speed/(1+p.d*curvature)
+  // Turn demand is in lateral m/s². Feed forward the road curvature and
+  // respond to yaw rate error so initial lock builds before the chassis rotates.
+  const yawError=car.spin*speed-bend
+  const drift=Math.sin(p.yaw)*speed+car.lateral*Math.cos(p.yaw)
+  const slow=clamp((14-speed)/8,0,1)
+  const command=-steer*(6.4-1.75*frontDrive*p.throttle-2.8*slow)
+  // Limit the correction while the driver holds a turn. In particular, a
+  // sustained partial stick must keep turning instead of being cancelled.
+  const limit=Math.abs(command)*.27
+  const held=-.86*yawError-clamp(drift*.84,-limit,limit)
+  const recover=-clamp(drift*(2.7+.32*p.throttle)+.98*yawError,-7.4,7.4)
+  const authority=clamp(Math.abs(raw)*9,0,1)
+  const turn=1.86*command+recover+(held-recover)*authority
+  const direct=clamp(-steer*gain*8.6,-.54,.54)
+  const target=direct+(clamp(gain*clamp(bend+turn,-12,12),-.54,.54)-direct)*assist
+  // A damped steering rack carries angular velocity between 120 Hz ticks,
+  // including key releases and immediate reversals. Wheel travel is in rad.
+  const omega=raw===0?21:input.analog?27:25
+  const acceleration=omega*omega*(target-p.steer)-1.83*omega*car.steerRate
+  const rateLimit=12/steeringRatio
+  car.steerRate=clamp(car.steerRate+clamp(acceleration,-11,11)*DT,-rateLimit,rateLimit)
+  p.steer=clamp(p.steer+car.steerRate*DT,-.54,.54)
 }
 
 // Body axes are forward and left. Each contact has a wheel speed in m/s at the tread.
@@ -175,7 +200,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     const load = Math.max(180, (front ? frontLoad : weight - frontLoad) * .5
       - Math.sign(y) * transfer * (front ? .56 : .44))
     const peak = grip * load * clamp(1.1 - load / 41000, .86, 1.08)
-    const angle = front ? Math.atan2(Math.tan(p.steer), 1 - y * Math.tan(p.steer) / WHEELBASE) : 0
+    const angle = wheelAngle(p.steer,i,p.model)
     const cos = Math.cos(angle), sin = Math.sin(angle)
     const u = speed - car.spin * y, v = lateral + car.spin * x
     const vx = u * cos + v * sin, vy = v * cos - u * sin

@@ -12,7 +12,7 @@ import { driver } from './driver.ts'
 import { bindDriverShade, bridgeShadeGain } from './bridgeShade.ts'
 import { playerShadows, trafficShadows } from './vehicleShadows.ts'
 import { trafficModels } from './sim.ts'
-import { specs } from './dynamics.ts'
+import { specs, wheelAngle } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
 import type { CarPose, Frame } from './types.ts'
 
@@ -213,7 +213,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     steering.rotation.z = -p.steer*specs[p.model].steeringRatio
     for(const [i,hub] of calipers.entries()){
       hub.visible=!cockpit && mode!==2
-      hub.rotation.y=i<2?p.steer:0
+      hub.rotation.y=wheelAngle(p.steer,i,p.model)
       hub.position.y=radii[i]-hub.position.x*p.roll-hub.position.z*p.pitch
     }
     for (const [i,wheel] of wheels.entries()) {
@@ -221,7 +221,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       spin[i]=(spin[i]+p.tread[i]*dt/radii[i])%(2*Math.PI)
       const {x,z} = wheel.position
       wheel.position.y = radii[i] - x*p.roll - z*p.pitch
-      wheel.rotation.set(spin[i], z>0 ? p.steer : 0, 0, 'YXZ')
+      wheel.rotation.set(spin[i],i<2?calipers[i].rotation.y:0,0,'YXZ')
     }
     drivers[p.model].shade.update(p.s)
     setBrake(p.brake)

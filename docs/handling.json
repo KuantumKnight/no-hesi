@@ -1,0 +1,943 @@
+{
+  "baseline": "5755127",
+  "steering": {
+    "before": {
+      "dt": 0.00833,
+      "wet": 0.55,
+      "pressTicks": 80,
+      "releaseTicks": 288,
+      "stick": 0.5,
+      "stickTicks": 360,
+      "trials": [
+        {
+          "id": "wing",
+          "speedKmh": 85,
+          "atRelease": 0.514,
+          "afterRelease": 3.18313,
+          "maxD": 3.18313,
+          "peakWheelDeg": 36.92198,
+          "oppositeWheelDeg": 31.65983,
+          "peakRateChange": 670.50162,
+          "stickWheelDeg": 0.31834,
+          "stickYawRateDeg": 0.13499
+        },
+        {
+          "id": "wing",
+          "speedKmh": 150,
+          "atRelease": 0.38997,
+          "afterRelease": 3.41776,
+          "maxD": 3.44171,
+          "peakWheelDeg": 19.62204,
+          "oppositeWheelDeg": 17.17277,
+          "peakRateChange": 357.42352,
+          "stickWheelDeg": 0.07259,
+          "stickYawRateDeg": 0.0246
+        },
+        {
+          "id": "wing",
+          "speedKmh": 220,
+          "atRelease": 0.36209,
+          "afterRelease": 3.89066,
+          "maxD": 3.945,
+          "peakWheelDeg": 14.72967,
+          "oppositeWheelDeg": 13.62707,
+          "peakRateChange": 279.06887,
+          "stickWheelDeg": 0.01599,
+          "stickYawRateDeg": -0.00104
+        },
+        {
+          "id": "competition",
+          "speedKmh": 85,
+          "atRelease": 0.50383,
+          "afterRelease": 3.20428,
+          "maxD": 3.20428,
+          "peakWheelDeg": 40.8977,
+          "oppositeWheelDeg": 35.9771,
+          "peakRateChange": 740.76047,
+          "stickWheelDeg": 0.31337,
+          "stickYawRateDeg": 0.12323
+        },
+        {
+          "id": "competition",
+          "speedKmh": 150,
+          "atRelease": 0.37159,
+          "afterRelease": 3.44981,
+          "maxD": 3.48231,
+          "peakWheelDeg": 21.88118,
+          "oppositeWheelDeg": 19.68104,
+          "peakRateChange": 396.10655,
+          "stickWheelDeg": 0.0599,
+          "stickYawRateDeg": 0.01511
+        },
+        {
+          "id": "competition",
+          "speedKmh": 220,
+          "atRelease": 0.32698,
+          "afterRelease": 3.9021,
+          "maxD": 3.95293,
+          "peakWheelDeg": 16.58325,
+          "oppositeWheelDeg": 15.54665,
+          "peakRateChange": 309.92914,
+          "stickWheelDeg": -0.00154,
+          "stickYawRateDeg": -0.01207
+        },
+        {
+          "id": "rx8",
+          "speedKmh": 85,
+          "atRelease": 0.51001,
+          "afterRelease": 3.21384,
+          "maxD": 3.21384,
+          "peakWheelDeg": 36.9807,
+          "oppositeWheelDeg": 31.98227,
+          "peakRateChange": 677.83459,
+          "stickWheelDeg": 0.34104,
+          "stickYawRateDeg": 0.14456
+        },
+        {
+          "id": "rx8",
+          "speedKmh": 150,
+          "atRelease": 0.3916,
+          "afterRelease": 3.48056,
+          "maxD": 3.50705,
+          "peakWheelDeg": 19.91649,
+          "oppositeWheelDeg": 17.61636,
+          "peakRateChange": 367.51983,
+          "stickWheelDeg": 0.09099,
+          "stickYawRateDeg": 0.03339
+        },
+        {
+          "id": "rx8",
+          "speedKmh": 220,
+          "atRelease": 0.36292,
+          "afterRelease": 3.95593,
+          "maxD": 4.01095,
+          "peakWheelDeg": 15.06802,
+          "oppositeWheelDeg": 13.66681,
+          "peakRateChange": 289.76969,
+          "stickWheelDeg": 0.03335,
+          "stickYawRateDeg": 0.00707
+        },
+        {
+          "id": "supra",
+          "speedKmh": 85,
+          "atRelease": 0.48521,
+          "afterRelease": 3.19278,
+          "maxD": 3.19278,
+          "peakWheelDeg": 34.22833,
+          "oppositeWheelDeg": 30.41278,
+          "peakRateChange": 617.91795,
+          "stickWheelDeg": 0.28462,
+          "stickYawRateDeg": 0.13255
+        },
+        {
+          "id": "supra",
+          "speedKmh": 150,
+          "atRelease": 0.37602,
+          "afterRelease": 3.46624,
+          "maxD": 3.4989,
+          "peakWheelDeg": 18.91,
+          "oppositeWheelDeg": 17.20846,
+          "peakRateChange": 343.9247,
+          "stickWheelDeg": 0.07608,
+          "stickYawRateDeg": 0.0283
+        },
+        {
+          "id": "supra",
+          "speedKmh": 220,
+          "atRelease": 0.35087,
+          "afterRelease": 3.95196,
+          "maxD": 4.01346,
+          "peakWheelDeg": 14.53063,
+          "oppositeWheelDeg": 13.6802,
+          "peakRateChange": 275.35751,
+          "stickWheelDeg": 0.02608,
+          "stickYawRateDeg": 0.00606
+        },
+        {
+          "id": "911",
+          "speedKmh": 85,
+          "atRelease": 0.42858,
+          "afterRelease": 3.11526,
+          "maxD": 3.11526,
+          "peakWheelDeg": 32.58499,
+          "oppositeWheelDeg": 29.27805,
+          "peakRateChange": 573.90678,
+          "stickWheelDeg": 0.23808,
+          "stickYawRateDeg": 0.1177
+        },
+        {
+          "id": "911",
+          "speedKmh": 150,
+          "atRelease": 0.33041,
+          "afterRelease": 3.39225,
+          "maxD": 3.44459,
+          "peakWheelDeg": 18.05735,
+          "oppositeWheelDeg": 16.78094,
+          "peakRateChange": 319.82558,
+          "stickWheelDeg": 0.04775,
+          "stickYawRateDeg": 0.01596
+        },
+        {
+          "id": "911",
+          "speedKmh": 220,
+          "atRelease": 0.30648,
+          "afterRelease": 3.89287,
+          "maxD": 3.97437,
+          "peakWheelDeg": 13.94282,
+          "oppositeWheelDeg": 13.82423,
+          "peakRateChange": 256.40753,
+          "stickWheelDeg": 0.00025,
+          "stickYawRateDeg": -0.00347
+        }
+      ]
+    },
+    "after": {
+      "dt": 0.00833,
+      "wet": 0.55,
+      "pressTicks": 80,
+      "releaseTicks": 288,
+      "stick": 0.5,
+      "stickTicks": 360,
+      "trials": [
+        {
+          "id": "wing",
+          "speedKmh": 85,
+          "atRelease": 0.59053,
+          "afterRelease": 3.64078,
+          "maxD": 3.64078,
+          "peakWheelDeg": 51.05224,
+          "oppositeWheelDeg": 39.28902,
+          "peakRateChange": 68.80268,
+          "stickWheelDeg": 14.05204,
+          "stickYawRateDeg": 5.54808
+        },
+        {
+          "id": "wing",
+          "speedKmh": 150,
+          "atRelease": 0.47255,
+          "afterRelease": 3.68179,
+          "maxD": 3.7139,
+          "peakWheelDeg": 27.44914,
+          "oppositeWheelDeg": 20.53227,
+          "peakRateChange": 68.80268,
+          "stickWheelDeg": 7.28126,
+          "stickYawRateDeg": 3.13184
+        },
+        {
+          "id": "wing",
+          "speedKmh": 220,
+          "atRelease": 0.43009,
+          "afterRelease": 3.75196,
+          "maxD": 3.81907,
+          "peakWheelDeg": 20.74972,
+          "oppositeWheelDeg": 15.20843,
+          "peakRateChange": 68.80268,
+          "stickWheelDeg": 5.53701,
+          "stickYawRateDeg": 2.19527
+        },
+        {
+          "id": "competition",
+          "speedKmh": 85,
+          "atRelease": 0.57849,
+          "afterRelease": 3.65204,
+          "maxD": 3.65204,
+          "peakWheelDeg": 56.66721,
+          "oppositeWheelDeg": 43.87551,
+          "peakRateChange": 76.68085,
+          "stickWheelDeg": 15.37377,
+          "stickYawRateDeg": 5.59464
+        },
+        {
+          "id": "competition",
+          "speedKmh": 150,
+          "atRelease": 0.45143,
+          "afterRelease": 3.71291,
+          "maxD": 3.75525,
+          "peakWheelDeg": 30.67298,
+          "oppositeWheelDeg": 23.11536,
+          "peakRateChange": 76.68085,
+          "stickWheelDeg": 8.05646,
+          "stickYawRateDeg": 3.12089
+        },
+        {
+          "id": "competition",
+          "speedKmh": 220,
+          "atRelease": 0.39248,
+          "afterRelease": 3.78821,
+          "maxD": 3.85301,
+          "peakWheelDeg": 23.39649,
+          "oppositeWheelDeg": 17.19176,
+          "peakRateChange": 76.68085,
+          "stickWheelDeg": 6.24737,
+          "stickYawRateDeg": 2.13956
+        },
+        {
+          "id": "rx8",
+          "speedKmh": 85,
+          "atRelease": 0.58553,
+          "afterRelease": 3.64149,
+          "maxD": 3.64149,
+          "peakWheelDeg": 50.99073,
+          "oppositeWheelDeg": 39.51085,
+          "peakRateChange": 72.47916,
+          "stickWheelDeg": 14.22369,
+          "stickYawRateDeg": 5.64593
+        },
+        {
+          "id": "rx8",
+          "speedKmh": 150,
+          "atRelease": 0.47144,
+          "afterRelease": 3.68427,
+          "maxD": 3.71922,
+          "peakWheelDeg": 27.83123,
+          "oppositeWheelDeg": 20.91286,
+          "peakRateChange": 72.47916,
+          "stickWheelDeg": 7.47517,
+          "stickYawRateDeg": 3.19046
+        },
+        {
+          "id": "rx8",
+          "speedKmh": 220,
+          "atRelease": 0.42666,
+          "afterRelease": 3.74311,
+          "maxD": 3.81012,
+          "peakWheelDeg": 21.18603,
+          "oppositeWheelDeg": 15.49544,
+          "peakRateChange": 72.47916,
+          "stickWheelDeg": 5.75656,
+          "stickYawRateDeg": 2.22411
+        },
+        {
+          "id": "supra",
+          "speedKmh": 85,
+          "atRelease": 0.5663,
+          "afterRelease": 3.64036,
+          "maxD": 3.64036,
+          "peakWheelDeg": 47.49269,
+          "oppositeWheelDeg": 36.87207,
+          "peakRateChange": 70.37832,
+          "stickWheelDeg": 12.92473,
+          "stickYawRateDeg": 5.62333
+        },
+        {
+          "id": "supra",
+          "speedKmh": 150,
+          "atRelease": 0.45884,
+          "afterRelease": 3.69829,
+          "maxD": 3.74081,
+          "peakWheelDeg": 26.51898,
+          "oppositeWheelDeg": 20.0399,
+          "peakRateChange": 70.37832,
+          "stickWheelDeg": 6.97321,
+          "stickYawRateDeg": 3.16806
+        },
+        {
+          "id": "supra",
+          "speedKmh": 220,
+          "atRelease": 0.41795,
+          "afterRelease": 3.76108,
+          "maxD": 3.83586,
+          "peakWheelDeg": 20.50279,
+          "oppositeWheelDeg": 15.13434,
+          "peakRateChange": 70.37832,
+          "stickWheelDeg": 5.45484,
+          "stickYawRateDeg": 2.21122
+        },
+        {
+          "id": "911",
+          "speedKmh": 85,
+          "atRelease": 0.50706,
+          "afterRelease": 3.60383,
+          "maxD": 3.60415,
+          "peakWheelDeg": 45.33182,
+          "oppositeWheelDeg": 35.12309,
+          "peakRateChange": 65.65141,
+          "stickWheelDeg": 12.05115,
+          "stickYawRateDeg": 5.56705
+        },
+        {
+          "id": "911",
+          "speedKmh": 150,
+          "atRelease": 0.41207,
+          "afterRelease": 3.71186,
+          "maxD": 3.77862,
+          "peakWheelDeg": 25.36603,
+          "oppositeWheelDeg": 19.27443,
+          "peakRateChange": 65.65141,
+          "stickWheelDeg": 6.48359,
+          "stickYawRateDeg": 3.12753
+        },
+        {
+          "id": "911",
+          "speedKmh": 220,
+          "atRelease": 0.3765,
+          "afterRelease": 3.80733,
+          "maxD": 3.90542,
+          "peakWheelDeg": 19.6775,
+          "oppositeWheelDeg": 14.80923,
+          "peakRateChange": 65.65141,
+          "stickWheelDeg": 5.07125,
+          "stickYawRateDeg": 2.18186
+        }
+      ]
+    }
+  },
+  "traffic": {
+    "before": {
+      "seed": 43,
+      "seconds": 90,
+      "sampleHz": 4,
+      "checks": [
+        {
+          "model": "190e",
+          "highSpeed": false,
+          "initial": 79.2,
+          "after3s": 102.96,
+          "after15s": 130.126,
+          "cruise": 130.126
+        },
+        {
+          "model": "e46",
+          "highSpeed": true,
+          "initial": 79.2,
+          "after3s": 128.88,
+          "after15s": 171.954,
+          "cruise": 171.955
+        }
+      ],
+      "flow": [
+        {
+          "drivers": 432,
+          "cruiseKmH": {
+            "min": 66.702,
+            "mean": 97.808,
+            "median": 92.986,
+            "p95": 132.029,
+            "max": 134.895
+          },
+          "laneChanges": 1053,
+          "highSpeed": false,
+          "kmh": {
+            "min": 0,
+            "mean": 91.327,
+            "median": 88.569,
+            "p95": 125.394,
+            "max": 134.895
+          },
+          "changesPerMinute": 1.625
+        },
+        {
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 154.92,
+            "mean": 176.617,
+            "median": 175.925,
+            "p95": 190.151,
+            "max": 191.671
+          },
+          "laneChanges": 96,
+          "highSpeed": true,
+          "kmh": {
+            "min": 33.138,
+            "mean": 126.644,
+            "median": 122.293,
+            "p95": 173.417,
+            "max": 191.666
+          },
+          "changesPerMinute": 1.333,
+          "passes": 1368,
+          "overlaps": 0,
+          "passesPerMinute": 19
+        }
+      ]
+    },
+    "after": {
+      "seed": 43,
+      "seconds": 90,
+      "sampleHz": 4,
+      "checks": [
+        {
+          "model": "190e",
+          "highSpeed": false,
+          "initial": 79.2,
+          "after3s": 102.96,
+          "after15s": 130.126,
+          "cruise": 130.126
+        },
+        {
+          "model": "e46",
+          "highSpeed": true,
+          "initial": 79.2,
+          "after3s": 163.44,
+          "after15s": 232.138,
+          "cruise": 232.139
+        }
+      ],
+      "flow": [
+        {
+          "drivers": 464,
+          "cruiseKmH": {
+            "min": 66.702,
+            "mean": 97.807,
+            "median": 92.986,
+            "p95": 131.227,
+            "max": 134.895
+          },
+          "laneChanges": 1677,
+          "highSpeed": false,
+          "kmh": {
+            "min": 0,
+            "mean": 89.778,
+            "median": 86.903,
+            "p95": 125.394,
+            "max": 134.895
+          },
+          "changesPerMinute": 2.409
+        },
+        {
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 209.142,
+            "mean": 233.029,
+            "median": 232.579,
+            "p95": 251.463,
+            "max": 254.474
+          },
+          "laneChanges": 44,
+          "highSpeed": true,
+          "kmh": {
+            "min": 66.417,
+            "mean": 176.911,
+            "median": 180.937,
+            "p95": 242.318,
+            "max": 254.474
+          },
+          "changesPerMinute": 1.833,
+          "passes": 1146,
+          "overlaps": 0,
+          "passesPerMinute": 47.75
+        }
+      ]
+    },
+    "seedSweep": {
+      "before": [
+        {
+          "seed": 43,
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 154.92,
+            "mean": 176.617,
+            "median": 175.925,
+            "p95": 190.151,
+            "max": 191.671
+          },
+          "laneChanges": 96,
+          "highSpeed": true,
+          "kmh": {
+            "min": 33.138,
+            "mean": 126.644,
+            "median": 122.293,
+            "p95": 173.417,
+            "max": 191.666
+          },
+          "changesPerMinute": 1.333,
+          "passes": 1368,
+          "overlaps": 0,
+          "passesPerMinute": 19
+        },
+        {
+          "seed": 1,
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 155.19,
+            "mean": 173.068,
+            "median": 169.297,
+            "p95": 191.036,
+            "max": 193.962
+          },
+          "laneChanges": 94,
+          "highSpeed": true,
+          "kmh": {
+            "min": 2.689,
+            "mean": 124.28,
+            "median": 121.27,
+            "p95": 170.257,
+            "max": 192.53
+          },
+          "changesPerMinute": 1.306,
+          "passes": 1335,
+          "overlaps": 0,
+          "passesPerMinute": 18.542
+        },
+        {
+          "seed": 19,
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 156.281,
+            "mean": 175.21,
+            "median": 174.881,
+            "p95": 191.912,
+            "max": 192.844
+          },
+          "laneChanges": 95,
+          "highSpeed": true,
+          "kmh": {
+            "min": 31.026,
+            "mean": 124.438,
+            "median": 119.438,
+            "p95": 172.849,
+            "max": 192.421
+          },
+          "changesPerMinute": 1.319,
+          "passes": 1314,
+          "overlaps": 0,
+          "passesPerMinute": 18.25
+        },
+        {
+          "seed": 73,
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 155.376,
+            "mean": 175.187,
+            "median": 172.879,
+            "p95": 192.395,
+            "max": 193.329
+          },
+          "laneChanges": 93,
+          "highSpeed": true,
+          "kmh": {
+            "min": 17.729,
+            "mean": 125.606,
+            "median": 122.028,
+            "p95": 169.364,
+            "max": 193.306
+          },
+          "changesPerMinute": 1.292,
+          "passes": 1318,
+          "overlaps": 6,
+          "passesPerMinute": 18.306
+        },
+        {
+          "seed": 81,
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 155.419,
+            "mean": 172.287,
+            "median": 172.345,
+            "p95": 187.659,
+            "max": 191.447
+          },
+          "laneChanges": 90,
+          "highSpeed": true,
+          "kmh": {
+            "min": 61.187,
+            "mean": 130.233,
+            "median": 128.023,
+            "p95": 171.629,
+            "max": 191.445
+          },
+          "changesPerMinute": 1.25,
+          "passes": 1516,
+          "overlaps": 0,
+          "passesPerMinute": 21.056
+        },
+        {
+          "seed": 112,
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 154.812,
+            "mean": 173.309,
+            "median": 175.06,
+            "p95": 189.296,
+            "max": 193.758
+          },
+          "laneChanges": 87,
+          "highSpeed": true,
+          "kmh": {
+            "min": 56.298,
+            "mean": 125.825,
+            "median": 121.34,
+            "p95": 168.136,
+            "max": 193.122
+          },
+          "changesPerMinute": 1.208,
+          "passes": 1334,
+          "overlaps": 0,
+          "passesPerMinute": 18.528
+        },
+        {
+          "seed": 124,
+          "drivers": 48,
+          "cruiseKmH": {
+            "min": 156.498,
+            "mean": 176.207,
+            "median": 176.156,
+            "p95": 193.163,
+            "max": 193.742
+          },
+          "laneChanges": 103,
+          "highSpeed": true,
+          "kmh": {
+            "min": 2.815,
+            "mean": 123.381,
+            "median": 120.863,
+            "p95": 171.522,
+            "max": 193.504
+          },
+          "changesPerMinute": 1.431,
+          "passes": 1284,
+          "overlaps": 0,
+          "passesPerMinute": 17.833
+        }
+      ],
+      "after": [
+        {
+          "seed": 43,
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 209.142,
+            "mean": 233.029,
+            "median": 232.579,
+            "p95": 251.463,
+            "max": 254.474
+          },
+          "laneChanges": 44,
+          "highSpeed": true,
+          "kmh": {
+            "min": 66.417,
+            "mean": 176.911,
+            "median": 180.937,
+            "p95": 242.318,
+            "max": 254.474
+          },
+          "changesPerMinute": 1.833,
+          "passes": 1146,
+          "overlaps": 0,
+          "passesPerMinute": 47.75
+        },
+        {
+          "seed": 1,
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 210.28,
+            "mean": 226.223,
+            "median": 222.877,
+            "p95": 238.837,
+            "max": 255.499
+          },
+          "laneChanges": 56,
+          "highSpeed": true,
+          "kmh": {
+            "min": 42.861,
+            "mean": 161.244,
+            "median": 160.609,
+            "p95": 232.272,
+            "max": 255.499
+          },
+          "changesPerMinute": 2.333,
+          "passes": 967,
+          "overlaps": 0,
+          "passesPerMinute": 40.292
+        },
+        {
+          "seed": 19,
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 213.698,
+            "mean": 237.715,
+            "median": 238.516,
+            "p95": 259.081,
+            "max": 259.456
+          },
+          "laneChanges": 63,
+          "highSpeed": true,
+          "kmh": {
+            "min": 0,
+            "mean": 162.236,
+            "median": 159.243,
+            "p95": 240.662,
+            "max": 259.081
+          },
+          "changesPerMinute": 2.625,
+          "passes": 1009,
+          "overlaps": 0,
+          "passesPerMinute": 42.042
+        },
+        {
+          "seed": 73,
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 210.876,
+            "mean": 233.803,
+            "median": 230.233,
+            "p95": 254.707,
+            "max": 259.733
+          },
+          "laneChanges": 47,
+          "highSpeed": true,
+          "kmh": {
+            "min": 78.351,
+            "mean": 165.726,
+            "median": 159.812,
+            "p95": 238.253,
+            "max": 259.732
+          },
+          "changesPerMinute": 1.958,
+          "passes": 1017,
+          "overlaps": 0,
+          "passesPerMinute": 42.375
+        },
+        {
+          "seed": 81,
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 216.069,
+            "mean": 235.475,
+            "median": 234.745,
+            "p95": 254.281,
+            "max": 257.292
+          },
+          "laneChanges": 44,
+          "highSpeed": true,
+          "kmh": {
+            "min": 0.951,
+            "mean": 168.656,
+            "median": 168.759,
+            "p95": 242.922,
+            "max": 254.281
+          },
+          "changesPerMinute": 1.833,
+          "passes": 1065,
+          "overlaps": 0,
+          "passesPerMinute": 44.375
+        },
+        {
+          "seed": 112,
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 210.45,
+            "mean": 231.072,
+            "median": 224.658,
+            "p95": 253.974,
+            "max": 255.549
+          },
+          "laneChanges": 53,
+          "highSpeed": true,
+          "kmh": {
+            "min": 39.267,
+            "mean": 166.229,
+            "median": 163.97,
+            "p95": 244.468,
+            "max": 255.543
+          },
+          "changesPerMinute": 2.208,
+          "passes": 1030,
+          "overlaps": 0,
+          "passesPerMinute": 42.917
+        },
+        {
+          "seed": 124,
+          "drivers": 16,
+          "cruiseKmH": {
+            "min": 211.823,
+            "mean": 237.214,
+            "median": 235.072,
+            "p95": 257.04,
+            "max": 261.551
+          },
+          "laneChanges": 74,
+          "highSpeed": true,
+          "kmh": {
+            "min": 65.82,
+            "mean": 161.296,
+            "median": 154.114,
+            "p95": 235.333,
+            "max": 256.804
+          },
+          "changesPerMinute": 3.083,
+          "passes": 977,
+          "overlaps": 0,
+          "passesPerMinute": 40.708
+        }
+      ]
+    }
+  },
+  "timings": [
+    {
+      "captured": "2026-12-30T15:34:23.134Z",
+      "browser": "159.0.8154.113",
+      "seconds": 12,
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "glRenderer": "ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8991)",
+      "profile": "low",
+      "headless": true,
+      "viewport": [
+        1920,
+        1200
+      ],
+      "tape": true,
+      "averageFps": 94.0235058764691,
+      "frameMs": {
+        "n": 1128,
+        "mean": 10.635638297872342,
+        "p50": 8.400000000001455,
+        "p95": 20.799999999999272,
+        "p99": 20.900000000001455,
+        "max": 29.200000000000728
+      },
+      "over20ms": 69,
+      "pixels": [
+        1280,
+        800
+      ],
+      "scale": 1,
+      "width": 1280,
+      "height": 800,
+      "changes": [],
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T15:34:52.413Z",
+      "browser": "159.0.8154.113",
+      "seconds": 12,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "glRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.1074)",
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        1920,
+        1200
+      ],
+      "tape": true,
+      "averageFps": 101.81023772398669,
+      "frameMs": {
+        "n": 1221,
+        "mean": 9.822194922194923,
+        "p50": 8.399999999999636,
+        "p95": 12.599999999998545,
+        "p99": 12.700000000000728,
+        "max": 20.799999999999272
+      },
+      "over20ms": 1,
+      "pixels": [
+        1920,
+        1200
+      ],
+      "scale": 1,
+      "width": 1920,
+      "height": 1200,
+      "changes": [],
+      "impactCount": 0,
+      "errors": []
+    }
+  ]
+}

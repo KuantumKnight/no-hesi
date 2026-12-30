@@ -2,7 +2,56 @@
 
 Captured 2026-12-30 on the project laptop. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
 
+## Steering and racing traffic
+
+The [handling measurements](handling.json) compare the new controls and traffic against revision `5755127`. Reproduce the simulation with `node scripts/steering.mjs` and `node scripts/traffic.mjs`. The [Aventador pass](racer-pass.jpg) is a replayed frame from a seed 43 coast at tick 3672. Run `node scripts/handling.mjs` against the production preview to capture the pass and exercise live keyboard, simulated gamepad, reversal and release in Chrome.
+
+### Steering
+
+Each car coasts from 85, 150 and 220 km/h on a flat straight at wetness 0.55. A full right key press lasts 80 ticks at 120 Hz, followed by 288 ticks of neutral. Final lateral movement ranged from 3.60 to 3.81 m across the 15 cases. A separate trial holds half right stick for three seconds.
+
+| Winged M4 starting at 150 km/h | Previous | Current |
+| --- | ---: | ---: |
+| Lateral movement at key release | 0.39 m | 0.47 m |
+| Lateral movement 2.4 s later | 3.42 m | 3.68 m |
+| Largest one-tick change in steering wheel velocity | 357.4 °/s | 68.8 °/s |
+| Yaw rate after holding half stick | 0.025 °/s | 3.13 °/s |
+
+All 64 automated tests passed. The Chrome route check captured 13 views. The three reference comparisons scored 0.990, 0.961 and 0.998 against the unchanged 0.94 threshold. The scripted test driver also completed a 7.025 km lap with each car without player impact. These traces measure the response to repeatable inputs. Physical gamepad feel still needs a hands-on check.
+
+### Race pace
+
+The high-speed group now contains 16 of the 480 cars, eight per direction. Each racer has a 35% higher cruise target than the equivalent previous slot. From 79.2 km/h on an empty road, the first E46 reached 232.1 km/h after 15 seconds, up from 172.0 km/h. The first commuter reached 130.1 km/h in both runs.
+
+In the full loop, both directions were sampled at 4 Hz over 90 seconds per seed with no player input. The seven layouts used seeds 43 (the playable drive), 1, 19, 73, 81, 112 and 124. The original traffic and the new traffic used the same seeds.
+
+| Measure | Previous | Current |
+| --- | ---: | ---: |
+| Mean racer speed on the playable drive | 126.6 km/h | 176.9 km/h (+39.7%) |
+| Mean racer speed across all seven layouts | 125.8 km/h | 166.0 km/h (+32.0%) |
+| Lane changes per racer per minute | 1.31 | 2.27 |
+| Passes per racer per minute | 18.79 | 42.92 |
+
+The mean speed increase per layout ranged from 29.5% to 39.7%. A pass counts when a racer moves ahead of another car on the same carriageway with lateral clearance, including passes without changing lanes. The sampled length and width checks found no racer overlaps with other NPCs in the new runs. Sampling can miss brief contacts and does not account for vehicle rotation.
+
+With the first set of passing rules, the same 35% increase in cruise target yielded only 27.5% more speed in traffic. Raising cruise targets to 40% above baseline still left racers in queues and produced seven overlap samples. The final calibration keeps the 35% target, looks farther ahead and gives ordinary traffic more time to yield.
+
+### Frame timing
+
+Headless Chrome 159, WebGPU, scripted 911 input, 12 seconds per adapter. Both runs finished with zero player impacts and no browser errors. These are frame intervals at the browser, with no GPU timestamp queries.
+
+| Profile | Output | Average FPS | p95 | p99 | Longest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Intel Graphics, Performance | 1280 × 800 | 94.0 | 20.8 ms | 20.9 ms | 29.2 ms |
+| RTX 5070 Laptop, High | 1920 × 1200 | 101.8 | 12.6 ms | 12.7 ms | 20.8 ms |
+
+Both profiles held full scale. Intel exceeded the 16.7 ms frame budget at the 95th percentile. High stayed within budget through the 99th percentile with occasional longer frames. Compare profiles on their own terms since the two resolutions and effects differ. These short captures cannot establish sustained performance.
+
+The separate [local video](../artifacts/No-Hesi-911.mp4) captures 12.12 seconds at 1440 × 900 with sound, a peak of 176.8 km/h and zero player impacts. Its 60 FPS timeline repeats frames from 470 source frames, with a longest source gap of 70 ms. The capture is for visual inspection. Use the runs above for timing.
+
 ## Adaptive resolution, frame pacing and daylight
+
+The following captures and timing runs predate the steering and traffic changes.
 
 The [run summaries](lighting-performance.json) cover the Porsche 911 cockpit in headless Chrome 159.0.8154.113 at 1920 × 1200, with WebGPU, live audio, sunset and moving shadows. Timing uses browser frame intervals. The display's physical presentation interval can differ. The average is 1,000 divided by the mean interval in milliseconds. The 95th and 99th percentiles describe the slower end of the frame distribution.
 
@@ -42,7 +91,7 @@ The lighting check captured eight stationary cameras with the sun map enabled an
 
 Run `npm run build` and `npm run preview -- --port 4173` first. In a second PowerShell session, set `$env:CAR='911'`, `$env:TIMESTAMPS='0'` and `$env:SECONDS='30'`. Set `$env:DEFAULT_GPU='1'` and `$env:QUALITY='low'` for Intel Performance or use `'0'` and `'high'` for NVIDIA High, then run `npm run bench`. The test fails if the selected high-performance browser does not use NVIDIA on this workstation. Check the recorded adapter when using the default GPU. Set `$env:TAPE='1'` for the 12-second comparison and run once with `$env:FIXED='1'` and once with `$env:FIXED='0'`. Use `$env:SHADOWS='0'` to disable the sun pass. Full GPU timing uses `$env:TIMESTAMPS='1'`. Change the preset with `QUALITY` and use `medium` for Balanced.
 
-Run `node scripts/lighting.mjs` on the default adapter and repeat with `$env:HIGH='1'` for High. Use `$env:ORIGIN='http://127.0.0.1:4173'` with `node scripts/locations.mjs` and `node scripts/check.mjs` to check the production build. The latter covers camera modes, Native, fixed and adaptive switching, shadow toggling, reset, pause and resume. The [recording](../artifacts/No-Hesi-911.mp4) uses a fixed buffer and the same steering inputs. The final 12.13-second video reached 176.9 km/h with zero contacts. Its 60 FPS encode repeats some of the 473 source frames. The longest source frame gap was 59 ms. All 39 automated tests passed.
+Run `node scripts/lighting.mjs` on the default adapter and repeat with `$env:HIGH='1'` for High. Use `$env:ORIGIN='http://127.0.0.1:4173'` with `node scripts/locations.mjs` and `node scripts/check.mjs` to check the production build. The latter covers camera modes, Native, fixed and adaptive switching, shadow toggling, reset, pause and resume. The original lighting recording uses a fixed buffer and the same steering inputs. The final 12.13-second video reached 176.9 km/h with zero contacts. Its 60 FPS encode repeats some of the 473 source frames. The longest source frame gap was 59 ms. All 39 automated tests passed.
 
 ## Five-car garage and 11 traffic models
 
@@ -163,7 +212,7 @@ The [level test](dynamics.json) uses a fresh car on zero slope and curvature. A 
 | Porsche 911 | 0 | 3.125 s | 2.600 s | 36.28 m |
 | Porsche 911 | 0.8 | 3.692 s | 3.233 s | 44.62 m |
 
-A headless controller held a center-lane following gap for a full loop in the [winged M4](lap.json), [M4 Competition](lap-1.json), [RX-8](lap-2.json), [Supra](lap-3.json) and [911](lap-4.json). All five passed through the tunnel and completed 7,025 m with zero player impact. Each run included 480 unique traffic IDs and 48 fast drivers. Repeat with `MODEL` set to 0 through 4 in the same order. The timed browser benchmark uses different steering and throttle inputs.
+A headless controller held a center-lane following gap for a full loop in the [winged M4](lap.json), [M4 Competition](lap-1.json), [RX-8](lap-2.json), [Supra](lap-3.json) and [911](lap-4.json). All five passed through the tunnel and completed 7,025 m with zero player impact. Each run included 480 unique traffic IDs and 16 racers. Repeat with `MODEL` set to 0 through 4 in the same order. The timed browser benchmark uses different steering and throttle inputs.
 
 ## Archived capture and regression checks
 

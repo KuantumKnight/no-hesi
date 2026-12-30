@@ -26,9 +26,9 @@ Use the arrows below the car to browse and the swatches to change paint. Each ca
 | VeilSide GR Supra | 8-speed RWD with turbo boost | [Supra](http://127.0.0.1:4173/?car=supra) |
 | Porsche 911 | 8-speed AWD with rearward weight distribution | [911](http://127.0.0.1:4173/?car=911) |
 
-There are 432 ordinary drivers and 48 fast drivers. The Aventador and E46 drivers look for passes earlier, take smaller gaps and accelerate harder. The other nine models yield when they can. The mix is seeded across both carriageways. How many fast drivers you see depends on traffic and your speed.
+One in 30 traffic cars is a racer. There are 16 Aventador and E46 drivers among 480 vehicles, eight on each carriageway. They accelerate into gaps, compare both passing lanes and target 209–262 km/h on open stretches. They slow for queues, and the other 464 drivers can yield. Local encounters depend on speed and traffic.
 
-Choose **Start drive** once the cockpit is ready. The gear selector is automatic. A press of roughly two thirds of a second on a steering key moves about one lane at the initial speed. Release early, allow for steering return and watch the mirrors. Steering assistance follows the road tangent at speed. It does not target a lane center.
+Choose **Start drive** once the cockpit is ready. The gear selector is automatic. A press of roughly two thirds of a second on a steering key moves about one lane at the initial speed. Release early, allow for steering return and watch the mirrors. A held key or stick deflection keeps turning. On release, the wheel unwinds and the car settles toward the road heading without selecting a lane.
 
 | Action | Keyboard | Standard gamepad |
 | --- | --- | --- |
@@ -77,6 +77,9 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/lights.mjs` | Capture all sixteen cars before and during braking against the production preview. Check the left, center and right lamps |
 | `npm run bench` | Timed driving on the production preview. Set `CAR=911` and `TAPE=1` for repeatable controls, or `FIXED=1` to lock resolution |
 | `node scripts/lap.mjs` | Run an entire loop with a headless test driver. Set `MODEL` to 0 through 4 in garage order |
+| `node scripts/handling.mjs` | Test keyboard and simulated stick reversals in Chrome and capture a passing racer |
+| `node scripts/steering.mjs` | Measure keyboard pulses and sustained half-stick steering in all five cars |
+| `node scripts/traffic.mjs` | Sample the 480-vehicle loop and free-road pace. Set `SEED` for another traffic layout |
 | `node scripts/telemetry.mjs` | Record 120 Hz level-surface acceleration and braking traces |
 | `npm run record` | Record a scripted pass with tick-indexed controls and the in-game mix against the production preview |
 

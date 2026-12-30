@@ -95,20 +95,101 @@ test('all five drivetrains reach highway speed and the imported traffic has stab
   assert.deepEqual(sim.snapshot(),result)
 })
 
-test('one driver per ten is a high-speed car in each direction for every seed',()=>{
+test('one driver per thirty races in both directions with 35% higher open-road targets',()=>{
   for(const seed of [1,19,43,112]){
     const sim=createSim(seed)
     const {cars}=sim.snapshot()
     for(const dir of [1,-1]){
       const flow=cars.filter(a=>a.dir===dir)
-      assert.equal(flow.filter(a=>a.highSpeed).length*10,flow.length)
+      assert.equal(flow.length,240)
+      for(let i=0;i<flow.length;i+=30)assert.equal(flow.slice(i,i+30).filter(a=>a.highSpeed).length,1)
       for(const a of flow){
+        if(a.highSpeed)assert(a.cruise>=43*1.35 && a.cruise<54*1.35)
         assert.equal(a.highSpeed,a.cruise>40)
         assert.equal(a.highSpeed,['aventador','e46'].includes(trafficModels[a.model].id))
       }
     }
     for(const a of sim.read().traffic)assert.equal(a.highSpeed,cars[a.id-1].highSpeed)
   }
+})
+
+test('a racer takes the faster line, signals first and accelerates once clear',()=>{
+  const sim=createSim(43)
+  const scene=sim.snapshot()
+  const racer={...scene.cars[0],dir:1,model:9,highSpeed:true,s:1000,lane:1,d:LANES[1],speed:40,cruise:70,wait:0}
+  const slow={...scene.cars[1],dir:1,model:0,highSpeed:false,s:1110,lane:1,d:LANES[1],speed:22,cruise:22,wait:60}
+  const left={...slow,id:3,s:1140,lane:0,d:LANES[0]}
+  const right={...slow,id:4,s:1125,lane:2,d:LANES[2],speed:35,cruise:35}
+  scene.cars=[racer,slow,left,right]
+  sim.restore(scene)
+  drive(sim,42)
+  const waiting=sim.snapshot().cars[0]
+  assert.equal(waiting.signal,1)
+  assert.equal(waiting.d,LANES[1])
+  drive(sim,178)
+  const merged=sim.snapshot().cars[0]
+  assert.ok(Math.abs(merged.d-LANES[2])<.23)
+  assert.ok(merged.speed>45)
+
+  scene.cars=[racer]
+  sim.restore(scene)
+  drive(sim,120)
+  assert(sim.snapshot().cars[0].speed>46)
+  drive(sim,960)
+  assert(sim.snapshot().cars[0].speed>69)
+})
+
+test('commuters see a closing racer across the loop seam and ignore the other carriageway',()=>{
+  for(const dir of [-1,1]){
+    const sim=createSim(43)
+    const scene=sim.snapshot()
+    const lane={dir,lane:1,d:dir*LANES[1],yaw:dir>0?0:Math.PI}
+    const driver={...scene.cars[0],...lane,model:0,highSpeed:false,s:dir>0?180:LENGTH-180,speed:25,cruise:25,wait:5}
+    const racer={...scene.cars[1],...lane,model:9,highSpeed:true,s:LENGTH-driver.s,speed:65,cruise:68,wait:60}
+    scene.cars=[driver,{...racer,dir:-dir,d:-racer.d,yaw:dir>0?Math.PI:0}]
+    sim.restore(scene)
+    drive(sim,12)
+    assert.equal(sim.snapshot().cars[0].signal,0)
+    scene.cars=[driver,racer]
+    sim.restore(scene)
+    drive(sim,12)
+    assert.equal(sim.snapshot().cars[0].signal,1)
+  }
+})
+
+test('a blocked racer brakes for a slow queue across the route seam',()=>{
+  const sim=createSim(43)
+  const scene=sim.snapshot()
+  scene.car.pose.s=2800
+  const racer={...scene.cars[0],dir:1,model:9,highSpeed:true,s:LENGTH-120,lane:1,d:LANES[1],speed:72,cruise:72,wait:0}
+  const slow={...scene.cars[1],dir:1,model:0,highSpeed:false,s:120,speed:14,cruise:14,wait:60}
+  scene.cars=[racer,...LANES.map((d,lane)=>({...slow,id:lane+2,lane,d}))]
+  sim.restore(scene)
+  for(let i=0;i<100;i++){
+    drive(sim,12)
+    const [a,,b]=sim.snapshot().cars
+    assert.equal(a.lane,1)
+    assert.ok(distance(b.s,a.s)>6)
+  }
+  assert(sim.snapshot().cars[0].speed<18)
+})
+
+test('a pursuing racer leaves braking distance when another racer catches a queue',()=>{
+  const sim=createSim(43)
+  const scene=sim.snapshot()
+  const racer={...scene.cars[0],model:9,dir:1,d:LANES[1],lane:1,highSpeed:true,speed:66,cruise:70,wait:60,s:1000}
+  scene.cars=[
+    racer,
+    {...racer,model:10,id:2,s:1080,speed:60},
+    {...racer,id:3,model:3,s:1220,speed:16,cruise:16,highSpeed:false}
+  ]
+  sim.restore(scene)
+  for(let tick=0;tick<120;tick++){
+    drive(sim,12)
+    const [tail,lead,van]=sim.snapshot().cars
+    assert(lead.s-tail.s>5 && van.s-lead.s>6)
+  }
+  assert(sim.snapshot().cars[0].speed<19)
 })
 
 test('high-speed traffic anticipates a pass, checks the adjacent lane and returns when clear',()=>{
@@ -293,13 +374,13 @@ test('a driver reserves the destination and signals before the lane change start
       assert.equal(Math.abs(direction),1)
     }
     if(car.signalTicks===0){
-      assert.ok(phase>90)
+      assert.ok(phase>(car.highSpeed?42:90))
       assert.ok((car.d-origin)*direction>3.4)
       return
     }
     assert.equal(car.signal,direction)
     assert.equal(car.signalTicks,++phase)
-    if(phase<=90)assert.ok(Math.abs(car.d-origin)<.01)
+    if(phase<=(car.highSpeed?42:90))assert.ok(Math.abs(car.d-origin)<.01)
     if(phase===160)assert.ok((car.d-origin)*direction>.4)
   }
   assert.fail('No complete signalled lane change')

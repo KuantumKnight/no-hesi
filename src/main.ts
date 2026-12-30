@@ -62,13 +62,14 @@ function activePad(){return navigator.getGamepads?.().find(g=>g?.connected)}
 function controls(pad:Gamepad|null|undefined):DriverInput {
   const button=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
   const axis=pad?.axes[0]??0
+  const digital=button('KeyD','ArrowRight')-button('KeyA','ArrowLeft')
   const stick=Math.sign(axis)*Math.max(0,(Math.abs(axis)-.075)/.925)
   return {
     throttle:button('KeyW','ArrowUp') || pad?.buttons[7]?.value || 0,
     brake:button('KeyS','ArrowDown') || pad?.buttons[6]?.value || 0,
-    steer:button('KeyD','ArrowRight')-button('KeyA','ArrowLeft')||stick,
+    steer:digital||stick,
     handbrake:keys.has('Space')||!!pad?.buttons[0]?.pressed,
-    analog:!!stick
+    analog:!digital && !!stick
   }
 }
 
@@ -297,6 +298,14 @@ async function main() {
     lastInput=controls(activePad())
     worker.postMessage({playing, model:selectedCar, input:lastInput})
   }
+  function sendInput(pad:Gamepad|null|undefined){
+    const input=controls(pad)
+    if(!lastInput || input.steer!==lastInput.steer || input.throttle!==lastInput.throttle ||
+        input.brake!==lastInput.brake || input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog){
+      lastInput=input
+      worker.postMessage({input})
+    }
+  }
   drive.onclick=()=>enter(true)
   window.addEventListener('keydown',e=>{
     if(e.repeat){
@@ -314,10 +323,14 @@ async function main() {
     }
     e.preventDefault()
     keys.add(e.code)
+    // Dispatch keyboard edges even if the renderer is busy between frames.
+    sendInput(activePad())
     if(e.code==='KeyC')cycleView()
     if(e.code==='KeyR')worker.postMessage({reset:true})
   })
-  window.addEventListener('keyup',e=>keys.delete(e.code))
+  window.addEventListener('keyup',e=>{
+    if(keys.delete(e.code) && playing)sendInput(activePad())
+  })
   window.addEventListener('blur',()=>enter(false))
   document.addEventListener('visibilitychange',()=>{if(document.hidden)enter(false)})
   if(test)Object.assign(window,{driveTest:{ms,cpu,passes,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
@@ -373,12 +386,7 @@ async function main() {
             duration:95,weakMagnitude:slip*.43,strongMagnitude:impact*.8
           }).catch(()=>{lastFeedback=now+5000})
         }
-        const input=controls(pad)
-        if(!lastInput || input.steer!==lastInput.steer || input.throttle!==lastInput.throttle ||
-          input.brake!==lastInput.brake || input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog){
-          lastInput=input
-          worker.postMessage({input})
-        }
+        sendInput(pad)
         if(test && last)ms.push(now-last)
         last=now
       } else last=0

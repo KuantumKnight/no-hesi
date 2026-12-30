@@ -7,6 +7,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { createVehicles } from './vehicles.ts'
 import { createHighway } from './highway.ts'
 import { createPort } from './port.ts'
+import {distance,road} from './road.ts'
 import type { Frame } from './types.ts'
 
 export async function createView(canvas:HTMLCanvasElement, test:boolean) {
@@ -152,6 +153,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const gpu:number[]=[]
   let advanced:ReturnType<typeof optics>|undefined
   let previousTime=0, lastMode=-1, gaze=0, tilt=0, lean=0, surge=0
+  let lastHeading=0, headingLag=0, lastS=0
   let quality='high', lastMirror=-1000,mirrorDue=0
   let targetWidth=0,targetHeight=0,scale=1
   function resolution(value:number){
@@ -200,8 +202,18 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     function local(v:T.Vector3,x:number,y:number,z:number) {
       return v.set(x,y,z).applyMatrix4(player.matrixWorld)
     }
+    // The eye leads a corner and the chase arm trails it. Measure the actual
+    // chassis rotation so countersteering or turning at rest cannot jerk the view.
+    const dt=Math.min(.1,Math.max(0,(now-previousTime)/1000))
+    const heading=road(p.s).yaw+p.yaw
+    const delta=heading-lastHeading
+    const rotated=Math.atan2(Math.sin(delta),Math.cos(delta))
+    const decay=Math.exp(-dt/.135)
+    headingLag=mode===lastMode && Math.abs(distance(p.s,lastS))<12 && Math.abs(rotated)<.3 && dt>0?
+      T.MathUtils.clamp(headingLag*decay+rotated*(1-decay)*.135/dt,-.105,.105):0
+    lastHeading=heading
+    lastS=p.s
     if(mode===0) {
-      const dt=Math.min(.1,Math.max(0,(now-previousTime)/1000))
       const follow=lastMode===0?1-Math.exp(-dt*16):1
       const inertia=lastMode===0?1-Math.exp(-dt*7):1
       gaze+=(T.MathUtils.clamp(lookX,-1.76,1.76)-gaze)*follow
@@ -217,7 +229,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       camera.quaternion.copy(player.quaternion)
       camera.rotateZ(-lean*.43)
       camera.rotateX(surge*.32)
-      camera.rotateY(Math.PI+p.steer*.32-gaze)
+      camera.rotateY(Math.PI+headingLag*.68-gaze)
       camera.rotateX(-.113+shake*.018-tilt)
       // Keep a running rear-view deadline instead of accumulating an extra
       // partial frame every refresh. Prefer a frame without a gauge upload.
@@ -243,13 +255,16 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
         local(camera.position,3.08,1.36,-6.62)
         local(direction,.15,1.08,3.15)
       } else if(mode===1) {
-        local(camera.position,0,2.65,-7.2)
-        local(direction,0,1.25,5)
+        const turn=Math.sin(headingLag),forward=Math.cos(headingLag)
+        local(camera.position,7.2*turn,2.65,-7.2*forward)
+        local(direction,-5*turn,1.25,5*forward)
       } else {
         local(camera.position,eye.x*.66,eye.y+.018,1.08)
         local(direction,0,.63,12)
       }
-      camera.up.set(0,1,0).applyQuaternion(player.quaternion)
+      // Preserve the road bank while isolating the chase rig from body roll.
+      const correction=mode===1?p.roll*.68:0
+      camera.up.set(Math.sin(correction),Math.cos(correction),0).applyQuaternion(player.quaternion)
       camera.lookAt(direction)
     }
     light.capture()

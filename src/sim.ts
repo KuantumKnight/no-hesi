@@ -22,6 +22,8 @@ const commuters = [
   [0,0,1,2,2,3,3,4,6,7,8]
 ]
 const fastModels = [9,10]
+const fastSignalTicks=42
+const raceBraking=9.6
 
 interface Traffic extends TrafficPose {
   dir: number
@@ -42,14 +44,20 @@ function populate(seed: number) {
   }
   const cars: Traffic[] = []
   for (const dir of [1, -1]) {
+    // One of every three ten-car packs gets a racer. Nominate a slot and
+    // draw its pace in every pack to keep the rest of the seeded fleet stable.
+    let racePack=0
     for (let lane = 0; lane < 3; lane++) {
       const count = [70, 80, 90][lane]
       const gap = LENGTH / count
       let fastSlot = 0
       for (let i = 0; i < count; i++) {
-        // One seeded fast driver in each group of ten on both carriageways.
-        if(i%10===0)fastSlot=i+Math.floor(random()*10)
-        const highSpeed=i===fastSlot
+        if(i%10===0){
+          const pick=random()*10
+          fastSlot=i+Math.floor(pick)
+          if(cars.length%30===0)racePack=Math.floor((pick%1)*3)
+        }
+        const highSpeed=i===fastSlot && Math.floor(cars.length/10)%3===racePack
         const choices=highSpeed?fastModels:commuters[lane]
         let slot=Math.floor(random()*choices.length)
         while(i && choices[slot]===cars[cars.length-1].model) slot=(slot+1)%choices.length
@@ -64,12 +72,14 @@ function populate(seed: number) {
           if (i === count - 1) s = LENGTH - [14, 55, 34][lane]
           if (i === 1) s = [151, 147, 116][lane]
         }
-        const cruise=highSpeed ? 43 + 11 * random() : speed
-        if(highSpeed)speed+=9
+        const pace=i===fastSlot ? random() : 0
+        const cruise=highSpeed ? (43+11*pace)*1.35 : speed
+        // Enter a moving pack below free-flow speed, with room to brake.
+        if(highSpeed)speed+=13
         cars.push({
           id: cars.length + 1, model, highSpeed, dir, lane, s, d: dir * LANES[lane],
           speed, cruise, yaw: dir < 0 ? Math.PI : 0, brake: 0, drift: 0, accel: 0,
-          wait: highSpeed ? random()*1.5 : 3 + random() * 12,
+          wait: highSpeed ? random()*.55 : 3 + random() * 12,
           signal: 0, signalTicks: 0
         })
       }
@@ -79,53 +89,89 @@ function populate(seed: number) {
 }
 
 function plan(cars: Traffic[], player: CarPose) {
-  // Each driver only needs its own 150 m section and the two adjoining sections.
-  const sections: Traffic[][] = Array.from({ length: Math.floor(LENGTH / 150) }, () => [])
-  const section = (s: number) => Math.floor(s / LENGTH * sections.length)
-  for (const a of cars) sections[section(a.s)].push(a)
-  const gap = [0,0,0], lead = [0,0,0], clear = [true,true,true]
+  // Index directions separately. A racer at maximum speed needs more
+  // than one 150 m section to stop even on an empty straight.
+  const count = Math.floor(LENGTH / 150)
+  const buckets = () => Array.from({length:count}, () => [] as Traffic[])
+  const forward = buckets(), oncoming = buckets()
+  const section = (s: number) => Math.floor(s / LENGTH * count)
+  for (const a of cars) {
+    const sections = a.dir > 0 ? forward : oncoming
+    sections[section(a.s)].push(a)
+  }
+  const gap = [0,0,0], lead = [0,0,0], racing = [false,false,false], clear = [true,true,true]
   for (const a of cars) {
     // Reserve both lanes until the lane change is complete.
-    gap.fill(150)
-    lead.fill(a.cruise)
-    clear.fill(true)
     const fast=a.highSpeed
+    const look=fast?400:390
+    gap.fill(look)
+    lead.fill(a.cruise)
+    racing.fill(false)
+    clear.fill(true)
     const length=trafficModels[a.model].length
     const lane = a.lane
     let yielding = false
     function check(b?: Traffic) {
       const other = b ?? player
       const ds = distance(other.s, a.s) * a.dir
-      if (Math.abs(ds)>150) return
+      if (Math.abs(ds)>look) return
       const room = Math.abs(ds)-length*.5-(b?trafficModels[b.model].length*.5:specs[player.model].halfLength)
       const speed = b ? b.speed : player.speed * Math.cos(player.yaw)
-      if (!fast && b?.highSpeed && b.lane===lane && ds<0 && room<Math.max(60,(speed-a.speed)*5)) yielding=true
+      // Give commuters enough time to signal and clear a closing racer.
+      if (!fast && b?.highSpeed && b.lane===lane && ds<0 && room<Math.max(145,(b.cruise-a.speed)*11)) yielding=true
       for (let j = 0; j < 3; j++) {
         if (b?.lane !== j && Math.abs(other.d - a.dir * LANES[j]) > 2.45) continue
         if (ds > 0 && room < gap[j]) {
           gap[j] = room
           lead[j] = speed
+          racing[j] = !!b?.highSpeed
         }
-        const safety = ds>0 ? a.speed*(fast ? .82 : 1.12)+(a.speed-speed)*2.3 : speed+(speed-a.speed)*2.5
+        // Check the closing distance on both sides of the merge. An empty
+        // blind spot alone is insufficient when another racer is approaching.
+        const closing=Math.max(0,ds>0?a.speed-speed:speed-a.speed)
+        let safety:number
+        if(fast){
+          safety=ds>0 ? a.speed*.4+closing*(.45+closing/18)
+            : speed*.4+closing*(1.35+closing/16)
+        }else if(ds>0){
+          safety=a.speed*.84+(a.speed-speed)*2.3
+        }else{
+          safety=b?.highSpeed ? speed+closing*(3.3+closing/18)
+            : speed*.8+(speed-a.speed)*2.7
+        }
         if (room < Math.max(10,safety)) clear[j] = false
       }
     }
     if (a.dir > 0) check()
-    for (let i = -1; i <= 1; i++) {
-      const index = (section(a.s) + i + sections.length) % sections.length
-      for (const b of sections[index]) if (b !== a && b.dir === a.dir) check(b)
+    const sections = a.dir > 0 ? forward : oncoming
+    const center = section(a.s)
+    const radius = Math.ceil(look * count / LENGTH)
+    for (let i = -radius; i <= radius; i++) {
+      const index = (center + i + count) % count
+      for (const b of sections[index]) if (b !== a) check(b)
     }
-    const closing = gap[lane] < a.speed * (fast ? 3.8 : 2.2) && lead[lane] < a.cruise - 1
-    if ((a.wait <= 0 || yielding && a.wait < 6) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2) {
-      // Fast drivers anticipate slower cars, then move back once clear of the pass.
-      const passLeft = gap[lane - 1] > gap[lane] || fast && lead[lane - 1] > lead[lane] + 3
-      const passRight = gap[lane + 1] > Math.max(48,gap[lane]*.7) && (!fast || lead[lane + 1]>lead[lane]+3)
-      const returnRight = fast ? lane===0 && gap[1]>a.speed*2.7 : a.cruise < [30,25,0][lane]
-      if (yielding && clear[lane + 1]) a.lane++
-      else if (closing && clear[lane - 1] && passLeft) a.lane--
-      else if (clear[lane + 1] && (closing ? passRight : returnRight)) a.lane++
+    const closing = gap[lane] < a.speed * (fast ? 7 : 1.9) && lead[lane] < a.cruise - 1
+    if ((a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2) {
+      if(fast && closing){
+        // Compare the room ahead four seconds from now. A faster moving
+        // queue can be a better overtaking line than a longer, slower gap.
+        let best=gap[lane]+4*lead[lane]+4
+        for(let j=lane-1;j<=lane+1;j+=2){
+          if(!clear[j])continue
+          const score=gap[j]+4*lead[j]
+          if(score>best){
+            a.lane=j
+            best=score
+          }
+        }
+      }else if(fast){
+        if(lane===0 && clear[1] && gap[1]>a.speed*2.7)a.lane++
+      }else if (yielding && clear[lane + 1]) a.lane++
+      else if (yielding && lane>0 && clear[lane-1])a.lane--
+      else if (!yielding && closing && clear[lane - 1] && gap[lane - 1]>gap[lane]) a.lane--
+      else if (clear[lane + 1] && (closing ? gap[lane+1]>Math.max(48,gap[lane]*.7) : a.cruise<[34,26,0][lane])) a.lane++
       if (lane !== a.lane) {
-        a.wait = fast ? 3 + a.id%3 : 7 + a.id % 8
+        a.wait = fast ? 1.85 + .15*(a.id%3) : 6 + a.id % 7
         a.signal = Math.sign(a.lane - lane)
         a.signalTicks = 0
       }
@@ -133,10 +179,25 @@ function plan(cars: Traffic[], player: CarPose) {
     let accel = a.cruise - a.speed
     for (let j = 0; j < 3; j++) {
       if (a.lane !== j && Math.abs(a.d - a.dir * LANES[j]) > 2.45) continue
-      const follow = 3 + a.speed * (fast ? .86 : length>5 ? 1.55 : 1.2)
-      accel = Math.min(accel, (gap[j] - follow) * .28 + (lead[j] - a.speed) * .88)
+      const follow = 3 + a.speed * (fast ? .48 : length>5 ? 1.55 : 1.2)
+      if(fast && racing[j]){
+        // Another racer can stop as hard as we can. Leave one planning
+        // interval and a reaction margin even when its brake lights are off.
+        const safe=Math.sqrt(lead[j]**2+2*raceBraking*Math.max(0,gap[j]-3-.28*a.speed))
+        accel=Math.min(accel,(safe-a.speed)*10)
+      }
+      if(fast && a.speed>lead[j]){
+        // Keep a stopping margin while attacking slower traffic. Apply this
+        // to the old lane as well until the car actually clears its leader.
+        const closing=a.speed-lead[j]
+        accel=Math.min(accel,(Math.sqrt(18*Math.max(0,gap[j]-6-.52*closing))-closing)*5)
+      }
+      // Carry speed through the pass when the old lane remains clear for
+      // the entire lateral move. The braking envelope above still applies.
+      if(fast && a.lane!==j && gap[j]>12+Math.max(0,a.speed-lead[j])*1.5)continue
+      accel = Math.min(accel, (gap[j] - follow) * (fast?.37:.28) + (lead[j] - a.speed) * (fast?.78:.88))
     }
-    a.accel = clamp(accel, -8.2, fast ? 4.6 : length>5 ? 1.35 : 2.2)
+    a.accel = clamp(accel, fast ? -raceBraking : -8.2, fast ? 7.8 : length>5 ? 1.35 : 2.2)
     a.brake = a.accel < -.9 || a.speed < .4 ? 1 : 0
   }
 }
@@ -147,12 +208,13 @@ function move(a: Traffic) {
   a.s = wrap(a.s + a.speed * a.dir * DT)
   const offset=LANES[a.lane] * a.dir - a.d
   // Signal before leaving the lane. The planner reserves the new lane during this interval.
-  if (a.signal && ++a.signalTicks>90 && Math.abs(offset)<.23) {
+  const delay=a.highSpeed?fastSignalTicks:90
+  if (a.signal && ++a.signalTicks>delay && Math.abs(offset)<.23) {
     a.signal=0
     a.signalTicks=0
   }
-  const sideSpeed=a.highSpeed ? 2.15 : 1.42
-  const desired = a.signal && a.signalTicks<=90 ? 0 : clamp(offset * (a.highSpeed ? 2 : 1.55), -sideSpeed, sideSpeed)
+  const sideSpeed=a.highSpeed ? 3.25 : 1.55
+  const desired = a.signal && a.signalTicks<=delay ? 0 : clamp(offset * (a.highSpeed ? 2.65 : 1.55), -sideSpeed, sideSpeed)
   a.drift += (desired - a.drift) * 4 * DT
   a.d = a.dir * clamp((a.d + a.drift * DT) * a.dir, 2.1, 14.3)
   a.yaw = (a.dir < 0 ? Math.PI : 0) - Math.atan2(a.drift * a.dir, Math.max(7, a.speed))
@@ -282,6 +344,8 @@ export function createSim(seed = 1) {
     },
     restore(snapshot: Snapshot) {
       ;({ tick, car, cars } = structuredClone(snapshot))
+      // Older saves predate the rack velocity state.
+      car.steerRate??=0
     },
     reset() {
       for (let i = 0; i < LENGTH; i += 10) {
