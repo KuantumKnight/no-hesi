@@ -52,17 +52,6 @@
     "sha256": "56c18cae226393939fdf9906d45ccf5f36e4e41244d01455e1e10d7359963de7"
   },
   {
-    "file": "surface/overcast.hdr",
-    "title": "Cloudy Cliffside Road",
-    "author": "Greg Zaal / Poly Haven",
-    "source": "https://polyhaven.com/a/cloudy_cliffside_road",
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/cloudy_cliffside_road_2k.hdr",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "modifications": "User-supplied radiance map. Runtime sky remapping and environmental lighting.",
-    "sha256": "1a8e851d6dd955e713c00e425f81270fed8a59ec2696b138921782d6b11ad310"
-  },
-  {
     "file": "cars/flat-six.glb",
     "title": "Porsche 911 with interior",
     "author": "n.brizitskaya (https://sketchfab.com/n.brizitskaya)",
@@ -488,6 +477,175 @@
     "sha256": "1a9b8b0aa6f13520651b3bf6111ac87e0bf0e538b58227f582962486fe5f715c"
   },
   {
+    "file": "map/sky-day.hdr",
+    "title": "Partly cloudy sky",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Original 2K panorama.",
+    "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198"
+  },
+  {
+    "file": "map/sky-sunset.hdr",
+    "title": "Sunset sky",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "url": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Original 2K panorama.",
+    "sha256": "d66e08231e9c09ca40c6d035214ae8efb638782745c82addbb2a063fa32cabef"
+  },
+  {
+    "file": "map/sky-night.hdr",
+    "title": "Night sky",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/qwantani_night_puresky",
+    "url": "https://polyhaven.com/a/qwantani_night_puresky",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Original 2K panorama.",
+    "sha256": "d458fe7f20969d89eedbb7ae12d346abf68c86d844235696e7d70baad3e04cf0"
+  },
+  {
+    "file": "map/ground-color.webp",
+    "title": "Ground materials, color",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/aerial_grass_rock",
+    "url": "https://polyhaven.com/a/aerial_grass_rock https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Resized and packed as one strip.",
+    "sha256": "17911ab0f6086c9648e56e9d2d02a95d45862014ad6293062c39d2ec87df0456"
+  },
+  {
+    "file": "map/ground-detail.webp",
+    "title": "Ground materials, normals and roughness",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/aerial_grass_rock",
+    "url": "https://polyhaven.com/a/aerial_grass_rock https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Resized and packed as one strip.",
+    "sha256": "a6cad67217658a682a30ac8c32edba179ca2d1493045ac80e209704b8f3a35a9"
+  },
+  {
+    "file": "map/tree-color.webp",
+    "title": "Fir and broadleaf trees",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered from eight sides into a card atlas.",
+    "sha256": "4ccfc7371722bc2b0cfcd66aa39d5b5ece616dac6ac85c4a3af3d56d913c5231"
+  },
+  {
+    "file": "map/tree-normal.webp",
+    "title": "Tree normals",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered from eight sides into a card atlas.",
+    "sha256": "a68599d5692389fc0ba5bd1588bca0a6d2ac92fddbd74f40ddecc9a9ad5ee0bb"
+  },
+  {
+    "file": "map/rocks.glb",
+    "title": "Coastal rocks",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/coast_rocks_05",
+    "url": "https://polyhaven.com/a/coast_rocks_05 https://polyhaven.com/a/coast_land_rocks_04",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Simplified, with 1K WebP textures.",
+    "sha256": "e18b53a3ad5eacbde171fbbeeb8040dddf7d7725e766d2b8eaf08a7894493af5"
+  },
+  {
+    "file": "map/height.bin",
+    "title": "Meridian Coast heights",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain.",
+    "sha256": "d74cf886f55855c386845a65b51d2d0aa9dbe7f7e8187cea705520903ec17826"
+  },
+  {
+    "file": "map/ground.webp",
+    "title": "Meridian Coast ground classes",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain.",
+    "sha256": "ee44286f860680d2a37ae0ca973d66ecf291279b83bd43fb7fba0077a6683fd5"
+  },
+  {
+    "file": "map/light.webp",
+    "title": "Meridian Coast baked light",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain.",
+    "sha256": "8c2119e51b44fdf602aaacf8d567911f3df27d37e6f3515c040684a2938a11f7"
+  },
+  {
+    "file": "map/extra.webp",
+    "title": "Meridian Coast town and shore masks",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain.",
+    "sha256": "8b1822026f48e353d667a71d1e5faee444960a5fc4720bc3ba3d80939bd878e5"
+  },
+  {
+    "file": "map/waves.webp",
+    "title": "Ocean wave normals",
+    "author": "Sarvesh M",
+    "source": "scripts/map-textures.mjs",
+    "license": "MIT",
+    "modifications": "Generated from directional waves.",
+    "sha256": "120be63317162947e7f03df2805a9c5c82f19a10d9666faea4927ece57807344"
+  },
+  {
+    "file": "map/causeway-tower.glb",
+    "title": "Suspension bridge tower",
+    "author": "Sarvesh M",
+    "source": "assets/causeway-tower.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7.",
+    "sha256": "38a5b887756123b84f26f060f08449bf0085739dc789435f18f1fa7eb24c9170"
+  },
+  {
+    "file": "map/quay-crane.glb",
+    "title": "Ship-to-shore crane",
+    "author": "Sarvesh M",
+    "source": "assets/quay-crane.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7.",
+    "sha256": "0829898ad7dd23cb01139e5f167e13cdc5a5453487e07cf1e3297c4e1a0d9978"
+  },
+  {
+    "file": "map/lighthouse.glb",
+    "title": "Rocha Point lighthouse",
+    "author": "Sarvesh M",
+    "source": "assets/lighthouse.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7.",
+    "sha256": "5f46acc9ebfed0687a67707154bea339acfbc5c710d07f85a5bb22067c2747ff"
+  },
+  {
+    "file": "map/container-ship.glb",
+    "title": "Container ship",
+    "author": "Sarvesh M",
+    "source": "assets/container-ship.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7.",
+    "sha256": "fd383e1d7d941a0d3fa27251061283faf8c10771e096cbfbf6f63a2f057d6a37"
+  },
+  {
     "file": "port/container_side_diff_1k.jpg",
     "title": "Container Side",
     "author": "Dimitrios Savva",
@@ -496,39 +654,6 @@
     "licenseUrl": "https://polyhaven.com/license",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/container_side/container_side_diff_1k.jpg",
     "sha256": "9d6a8a9a243b6111f9d13af12d90325f0f1d52e45c2e1731f2d496702f024452",
-    "modifications": "Used in the port texture atlas."
-  },
-  {
-    "file": "port/concrete_panels_diff_1k.jpg",
-    "title": "Concrete Panels",
-    "author": "Amal Kumar",
-    "source": "https://polyhaven.com/a/concrete_panels",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_diff_1k.jpg",
-    "sha256": "f7f9d5102b2daa199b42cae7d67d0b7a2977d98d80f45c302f93454224ebd140",
-    "modifications": "Used in the port texture atlas."
-  },
-  {
-    "file": "port/aerial_asphalt_01_diff_1k.jpg",
-    "title": "Aerial Asphalt 01",
-    "author": "Rob Tuytel",
-    "source": "https://polyhaven.com/a/aerial_asphalt_01",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_asphalt_01/aerial_asphalt_01_diff_1k.jpg",
-    "sha256": "28bfd71288b364f825e0feb750e487410422d80bf3c31d32da01cae3bf085b58",
-    "modifications": "Used in the port texture atlas."
-  },
-  {
-    "file": "port/jacaranda_tree_leaves_alpha_1k.png",
-    "title": "Jacaranda Tree",
-    "author": "Rob Tuytel, Rico Cilliers",
-    "source": "https://polyhaven.com/a/jacaranda_tree",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/jacaranda_tree/jacaranda_tree_leaves_alpha_1k.png",
-    "sha256": "c708a7e928a2e4d26981b021a22deeefc0ebb0e467f60b53cfa636a7e24d68f7",
     "modifications": "Used in the port texture atlas."
   },
   {
@@ -584,17 +709,6 @@
     "sha256": "74bd74e02c00565c84d89f6a73fe672ba4fe254c5b43d83eaca0eb7be5159265",
     "title": "concrete_nor_gl_2k.jpg",
     "author": "Rob Tuytel",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-  },
-  {
-    "file": "surface/sky.hdr",
-    "source": "https://polyhaven.com/a/the_sky_is_on_fire",
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/the_sky_is_on_fire_2k.hdr",
-    "license": "CC0-1.0",
-    "modifications": "Runtime horizon remapping and PMREM filtering.",
-    "sha256": "0d6de5d26052d30546ebd291ad6e96de88c342da3e5d8aee37298e9c12647911",
-    "title": "sky.hdr",
-    "author": "Greg Zaal",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
   {
@@ -807,22 +921,13 @@
     "sha256": "86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5"
   },
   {
-    "file": "north-quay.jpg",
-    "title": "North Quay opening frame",
+    "file": "meridian.jpg",
+    "title": "Pacific Expressway opening frame",
     "author": "Sarvesh M with vehicle models credited above",
     "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
     "license": "See individual model credits",
     "modifications": "In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.",
-    "sha256": "f2a9a2c7e808e72943f186a3febd51134d2f582fac45040328bc1b19e8f4230c"
-  },
-  {
-    "file": "rail-bridge.glb",
-    "title": "Port Meridian rail truss",
-    "author": "Sarvesh M",
-    "source": "assets/rail-bridge.sculta",
-    "license": "MIT",
-    "modifications": "Designed in metres and exported with Sculta v0.4.7.",
-    "sha256": "ba8843498f0509c07d98c62211f15916d974e70016b976b357641b276711f41a"
+    "sha256": "df883ca673f583af89042188b93e068743c84aacd617571d976f1fe07ee471b7"
   },
   {
     "file": "ventilation.glb",

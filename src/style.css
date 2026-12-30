@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#141c23;color:#fafaf8;font:16px Barlow,Arial,sans-serif;overflow:hidden;user-select:none}
 [hidden]{display:none!important}
-body.loading{background:#141c23 url('/north-quay.jpg') center/cover fixed}
+body.loading{background:#141c23 url('/meridian.jpg') center/cover fixed}
 .loading canvas{opacity:0}
 .failed #drive:disabled svg{display:none}
 canvas{touch-action:none;cursor:none}

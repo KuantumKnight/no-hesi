@@ -8,35 +8,5 @@
     "licenseUrl": "https://polyhaven.com/license",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/container_side/container_side_diff_1k.jpg",
     "sha256": "9d6a8a9a243b6111f9d13af12d90325f0f1d52e45c2e1731f2d496702f024452"
-  },
-  {
-    "file": "public/port/concrete_panels_diff_1k.jpg",
-    "title": "Concrete Panels",
-    "author": "Amal Kumar",
-    "source": "https://polyhaven.com/a/concrete_panels",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_diff_1k.jpg",
-    "sha256": "f7f9d5102b2daa199b42cae7d67d0b7a2977d98d80f45c302f93454224ebd140"
-  },
-  {
-    "file": "public/port/aerial_asphalt_01_diff_1k.jpg",
-    "title": "Aerial Asphalt 01",
-    "author": "Rob Tuytel",
-    "source": "https://polyhaven.com/a/aerial_asphalt_01",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_asphalt_01/aerial_asphalt_01_diff_1k.jpg",
-    "sha256": "28bfd71288b364f825e0feb750e487410422d80bf3c31d32da01cae3bf085b58"
-  },
-  {
-    "file": "public/port/jacaranda_tree_leaves_alpha_1k.png",
-    "title": "Jacaranda Tree",
-    "author": "Rob Tuytel, Rico Cilliers",
-    "source": "https://polyhaven.com/a/jacaranda_tree",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/jacaranda_tree/jacaranda_tree_leaves_alpha_1k.png",
-    "sha256": "c708a7e928a2e4d26981b021a22deeefc0ebb0e467f60b53cfa636a7e24d68f7"
   }
 ]

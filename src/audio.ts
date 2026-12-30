@@ -169,7 +169,7 @@ async function mixer(ctx:AudioContext) {
     const kmh=Math.abs(p.speed)*3.6
     const timbre=mixes[p.model]
     fade(cabin.frequency,inside?timbre.cabin:15800,t)
-    fade(reverb.gain,wing?0:.65*bound(Math.min(p.s-TUNNEL[0]+5,TUNNEL[1]+5-p.s)/13),t,wing?.004:.12)
+    fade(reverb.gain,wing?0:.65*bound(p.route?0:Math.min(p.s-TUNNEL[0]+5,TUNNEL[1]+5-p.s)/13),t,wing?.004:.12)
     const gas=bound(.12+.88*p.throttle), rev=bound(p.rpm/specs[p.model].limit)
     const levels=[timbre.engine*gas,timbre.exhaust*(inside ? .67 : 1)*gas,timbre.coast*(1-gas),timbre.lift*(1-gas)]
     const zone=p.rpm<2500?0:1

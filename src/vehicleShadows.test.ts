@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three/webgpu'
+import { LENGTH } from './road.ts'
 import { trafficShadows } from './vehicleShadows.ts'
 import type { CarPose } from './types.ts'
 
@@ -38,7 +39,7 @@ function ids(mesh:T.InstancedMesh) {
 
 test('detail uses at most four nearest cars across both models, including across the lap seam',()=>{
   const {pack,meshes}=fixture(true)
-  const cars=[car(10,1),car(20,6999,0,1),car(30,4),car(40,5,0,1),
+  const cars=[car(10,1),car(20,LENGTH-1,0,1),car(30,4),car(40,5,0,1),
     car(50,5,0,1),car(60,1,29),car(70,28.01),car(80,126),car(90,126.01)]
   const check=()=>{
     assert.deepEqual(ids(meshes[0]),[60,70,80])

@@ -1,0 +1,154 @@
+[
+  {
+    "file": "map/sky-day.hdr",
+    "title": "Partly cloudy sky",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Original 2K panorama."
+  },
+  {
+    "file": "map/sky-sunset.hdr",
+    "title": "Sunset sky",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "url": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Original 2K panorama."
+  },
+  {
+    "file": "map/sky-night.hdr",
+    "title": "Night sky",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/qwantani_night_puresky",
+    "url": "https://polyhaven.com/a/qwantani_night_puresky",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Original 2K panorama."
+  },
+  {
+    "file": "map/ground-color.webp",
+    "title": "Ground materials, color",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/aerial_grass_rock",
+    "url": "https://polyhaven.com/a/aerial_grass_rock https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Resized and packed as one strip."
+  },
+  {
+    "file": "map/ground-detail.webp",
+    "title": "Ground materials, normals and roughness",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/aerial_grass_rock",
+    "url": "https://polyhaven.com/a/aerial_grass_rock https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Resized and packed as one strip."
+  },
+  {
+    "file": "map/tree-color.webp",
+    "title": "Fir and broadleaf trees",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered from eight sides into a card atlas."
+  },
+  {
+    "file": "map/tree-normal.webp",
+    "title": "Tree normals",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered from eight sides into a card atlas."
+  },
+  {
+    "file": "map/rocks.glb",
+    "title": "Coastal rocks",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/coast_rocks_05",
+    "url": "https://polyhaven.com/a/coast_rocks_05 https://polyhaven.com/a/coast_land_rocks_04",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Simplified, with 1K WebP textures."
+  },
+  {
+    "file": "map/height.bin",
+    "title": "Meridian Coast heights",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain."
+  },
+  {
+    "file": "map/ground.webp",
+    "title": "Meridian Coast ground classes",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain."
+  },
+  {
+    "file": "map/light.webp",
+    "title": "Meridian Coast baked light",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain."
+  },
+  {
+    "file": "map/extra.webp",
+    "title": "Meridian Coast town and shore masks",
+    "author": "Sarvesh M",
+    "source": "scripts/terrain.py",
+    "license": "MIT",
+    "modifications": "Generated terrain."
+  },
+  {
+    "file": "map/waves.webp",
+    "title": "Ocean wave normals",
+    "author": "Sarvesh M",
+    "source": "scripts/map-textures.mjs",
+    "license": "MIT",
+    "modifications": "Generated from directional waves."
+  },
+  {
+    "file": "map/causeway-tower.glb",
+    "title": "Suspension bridge tower",
+    "author": "Sarvesh M",
+    "source": "assets/causeway-tower.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7."
+  },
+  {
+    "file": "map/quay-crane.glb",
+    "title": "Ship-to-shore crane",
+    "author": "Sarvesh M",
+    "source": "assets/quay-crane.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7."
+  },
+  {
+    "file": "map/lighthouse.glb",
+    "title": "Rocha Point lighthouse",
+    "author": "Sarvesh M",
+    "source": "assets/lighthouse.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7."
+  },
+  {
+    "file": "map/container-ship.glb",
+    "title": "Container ship",
+    "author": "Sarvesh M",
+    "source": "assets/container-ship.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7."
+  }
+]

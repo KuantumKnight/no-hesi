@@ -1,8 +1,24 @@
 # No Hesi
 
-An original, browser-native free drive through Port Meridian after rain. Start at 85 km/h on the North Quay elevated expressway, pass the container terminal and cross Breakwater Tunnel. The A6 returns to North Quay after 7 km. Thread traffic for points, build a combo and beat your own best run, or turn the score off and just drive. No timer or online leaderboard.
+An original, browser-native highway drive around the Meridian Coast. One 30 km loop runs from the Pacific Expressway over two suspension bridges, around Isla de la Rocha, through downtown, along the Long Cliff and back through its tunnel. Three exits add another 26 km: **Rocha Summit** past the lighthouse, **Harbor Front** above the container port and the snowbound **Alpine Pass**. Thread traffic for points, build a combo and beat your own best run, or turn the score off and just drive. No timer or online leaderboard.
 
-![North Quay at the start of a drive](public/north-quay.jpg)
+![The Meridian Coast](docs/meridian.jpg)
+
+Keep right to take an exit. Overhead signs announce each one 600 m ahead, the dash map shows the fork, and every branch leads back to the loop. **Start at** in Driving settings places you anywhere on the map. **Sky** switches between clear day, sunset and night. The snow line is around 200 m, and it is always snowing on the pass.
+
+### Rebuild the map
+
+The game loads finished files from `public/map`. To change the layout, edit `src/road.ts` and run these in order. The terrain step needs Python with NumPy, SciPy and Pillow, and takes about three minutes.
+
+| Command | Purpose |
+| --- | --- |
+| `node scripts/map-check.mjs` | Print bend radii, gradients and clearances, and draw a plan |
+| `node scripts/map-sources.mjs` | Download the CC0 Poly Haven sources, once |
+| `node scripts/map-paths.mjs` then `python scripts/terrain.py` | Sculpt and erode the terrain around the roads |
+| `node scripts/map-textures.mjs`, `bake-trees.mjs`, `bake-rocks.mjs` | Pack ground materials, trees and rocks |
+| `node scripts/registry.mjs` | Refresh hashes and in-game credits |
+
+The bridge towers, cranes, ship and lighthouse are Sculta models in `assets/`.
 
 ## Play
 
@@ -107,9 +123,7 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations |
 | `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
 | `node scripts/clusters.mjs` | Check all five cockpit displays against the dev server at idle, speed, shifts, limiter and reverse |
-| `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
 | `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
-| `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |
 | `node scripts/lighting.mjs` | Compare sun on and off, check tunnel isolation and step through five scales. Set `HIGH=1` for the full temporal reconstruction checks |
 | `node scripts/lights.mjs` | Capture all sixteen cars before and during braking against the production preview. Check the left, center and right lamps |
 | `npm run bench` | Timed driving on the production preview. Set `CAR=911` and `TAPE=1` for repeatable controls, or `FIXED=1` to lock resolution |

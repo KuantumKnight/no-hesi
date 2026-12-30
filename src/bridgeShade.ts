@@ -4,7 +4,8 @@ import { CROSSINGS, distance } from './road.ts'
 // Match the soft asphalt shade envelope (full shade within 5 m of each
 // crossing, none beyond 12 m). Modulate direct/paint cues locally rather
 // than the exposure of the whole scene. This is not a cast-shadow pass.
-export function bridgeShadeGain(s:number) {
+export function bridgeShadeGain(s:number,route=0) {
+  if(route)return 1
   let nearest=12
   for(const crossing of CROSSINGS)nearest=Math.min(nearest,Math.abs(distance(s,crossing)))
   return 1-.36*(1-T.MathUtils.smoothstep(nearest,5,12))
@@ -36,8 +37,8 @@ export function bindDriverShade(player:T.Object3D,paint:T.MeshStandardMaterial) 
   const selected=paint.color.clone()
   bases.set(paint,selected)
   let gain=1
-  function update(s:number) {
-    const next=bridgeShadeGain(s)
+  function update(s:number,route=0) {
+    const next=bridgeShadeGain(s,route)
     if(next===gain)return
     gain=next
     for(const [material,base] of bases)material.color.copy(base).multiplyScalar(gain)

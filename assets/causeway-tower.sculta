@@ -1,0 +1,14 @@
+# Suspension tower for the Island Causeway bridges. Metres, Z up, deck at z=0.
+# Legs stand outside the 32 m deck and taper towards the saddles.
+units("m")
+_paint = (.46,.55,.60)
+leg = loft([(-62,[(-3.4,-3.1),(3.4,-3.1),(3.4,3.1),(-3.4,3.1)]),(0,[(-2.9,-2.5),(2.9,-2.5),(2.9,2.5),(-2.9,2.5)]),(78,[(-2.1,-1.7),(2.1,-1.7),(2.1,1.7),(-2.1,1.7)])]) | move(0,19.6,0) | mirror(y) | mat("paint",color=_paint,metallic=.25,roughness=.48)
+panel = box(.35,2.6,60,at=(2.62,19.6,36)) | mirror(x) | mirror(y) | mat("recess",color=(.30,.38,.43),metallic=.25,roughness=.55)
+strutTop = box(3.2,36,5.2,at=(0,0,70)) | cut(box(4,30,2.2,at=(0,0,70))) | mat("paint",color=_paint,metallic=.25,roughness=.48)
+strutMid = box(3.4,35.6,6.4,at=(0,0,34)) | mat("paint",color=_paint,metallic=.25,roughness=.48)
+rib = box(3.9,.5,5.2,at=(0,-15,34)) | array(11,(0,3,0)) | mat("recess",color=(.30,.38,.43),metallic=.25,roughness=.55)
+strutLow = box(4,36.4,4.6,at=(0,0,-6.2)) | mat("paint",color=_paint,metallic=.25,roughness=.48)
+saddle = box(5.4,3.6,2.4,at=(0,19.6,79)) | bevel(top_rim,.7,segs=2) | mirror(y) | mat("recess",color=(.30,.38,.43),metallic=.25,roughness=.55)
+beacon = cyl(.42,2.6,segs=12,at=(0,19.6,81.4)) | mirror(y) | mat("beacon",color=(.8,.05,.03),emissive=(3,.12,.06),roughness=.4)
+pier = cyl(8.6,16,segs=24,at=(0,19.6,-60)) | mirror(y) | mat("concrete",color=(.52,.52,.49),roughness=.9)
+footing = box(20,58,6,at=(0,0,-58)) | bevel(vertical,4,segs=2) | mat("concrete",color=(.52,.52,.49),roughness=.9)

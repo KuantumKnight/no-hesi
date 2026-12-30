@@ -221,7 +221,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     let entry=placed[car.id]
     if(!entry)entry=placed[car.id]={frame:undefined,matrix:new THREE.Matrix4(),path:road(0)}
     if(entry.frame!==presented || !presented){
-      entry.path=road(car.s,car.d)
+      entry.path=road(car.s,car.d,car.route)
       pose(car,entry.path)
       entry.matrix.copy(transform.matrix)
       entry.frame=presented
@@ -255,7 +255,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     presented=frame
     const {player,screens,windows,setBrake,steering,wheels,calipers,radii}=drivers[p.model]
     skidMarks(frame,wheels)
-    pose(p,road(p.s,p.d))
+    pose(p,road(p.s,p.d,p.route))
     player.position.copy(transform.position)
     player.quaternion.copy(transform.quaternion)
     const dt=Math.min(.1,Math.max(0,time-last))
@@ -287,7 +287,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       poseWheel(wheel.quaternion,p.model,i,spin[i],steer)
       wheel.userData.steer=steer
     }
-    drivers[p.model].shade.update(p.s)
+    drivers[p.model].shade.update(p.s,p.route)
     setBrake(p.brake)
     const [left,right]=lit(p.signal,p.signalTicks)
     drivers[p.model].signals(left,right,!cockpit,warming)
@@ -310,25 +310,29 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(projection,camera.coordinateSystem,camera.reversedDepth)
     if(!rear && mode!==0){
-      const path=road(p.s,p.d)
+      const path=road(p.s,p.d,p.route)
       pose(p,path)
       const [left,right]=lit(p.signal,p.signalTicks)
       effects(p,0,time,path.wet,camera,left && right?2:+left-+right)
-      plates.add(p,drivers[p.model].player.matrixWorld,bridgeShadeGain(p.s))
+      plates.add(p,drivers[p.model].player.matrixWorld,bridgeShadeGain(p.s,p.route))
     }else if(rear){
       // Keep the player's body, lamps, plate and shadow out of the rear pass,
       // but show the wet-tire wake trailing behind it.
-      const path=road(p.s,p.d)
+      const path=road(p.s,p.d,p.route)
       pose(p,path)
       spray.emit(p,transform.matrix,path.wet,0,time,{camera,wheels:drivers[p.model].wheels})
     }
     // Switch when body width is around 12 pixels. Use actual optics and
     // framebuffer dimensions, including the higher angular density of zoom.
     const nearRange=rear?28:46
+    const player0=drivers[p.model].player.position
     const farRange=Math.max(nearRange+25,viewportHeight*camera.projectionMatrix.elements[5]/12)
     for (const car of frame.traffic) {
-      const range = Math.abs(distance(car.s,p.s))
-      if (range > 540) continue
+      const stations = Math.abs(distance(car.s,p.s))
+      if (stations > 760) continue
+      // Roads run side by side here, so judge visibility by real distance.
+      const placedCar=place(car),range=(car.route??0)===(p.route??0) ? stations : Math.hypot(placedCar.path.x-player0.x,placedCar.path.z-player0.z)
+      if (range > 760) continue
       const {path,matrix}=place(car)
       bounds.center.set(path.x,path.y+.72,path.z)
       // Keep a margin for a car whose wake crosses the edge of the view.
@@ -339,7 +343,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       const view=effects(car,range,time,path.wet,camera,signal,!rear || range<70)
       bounds.radius=car.model===4?4.45:3.35
       if(!frustum.intersectsSphere(bounds))continue
-      const shade=bridgeShadeGain(car.s)
+      const shade=bridgeShadeGain(car.s,car.route)
       if(range<40 && car.d>0)plates.add(car,transform.matrix,shade)
       const forward=Math.cos(car.yaw)>0
       if(range<nearRange) {

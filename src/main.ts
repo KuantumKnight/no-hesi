@@ -3,7 +3,7 @@ import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
-import {distance,wrap,districtName,TUNNEL} from './road.ts'
+import {distance,follow,STARTS,wrap,districtName,TUNNEL} from './road.ts'
 import {jointsCrossed} from './roadFeel.ts'
 import {createHud} from './hud.ts'
 import {lit} from './signals.ts'
@@ -93,12 +93,13 @@ async function main() {
   const device=[view.backend,vendor?.toUpperCase(),view.adapter?.architecture].filter(Boolean).join(' · ')
   if(view.economy)quality.value='low'
   if(new URLSearchParams(location.search).get('quality')==='native')quality.value='native'
-  function previewFrame(s:number) {
+  function previewFrame(s:number,route=0) {
     const frame=structuredClone(current)
     frame.player.model=selectedCar
     const ds=s-frame.player.s
     frame.player.s=s
-    for(const car of frame.traffic)car.s=wrap(car.s+ds)
+    frame.player.route=route
+    for(const car of frame.traffic){car.s=wrap(car.s+ds);car.route=car.d>0?follow(car.s,car.d,route).route:0}
     return frame
   }
   let mode=0, started=false, playing=false, dirty=true, last=0
@@ -240,6 +241,18 @@ async function main() {
   }
   prev.onclick=()=>cycleCar(-1)
   next.onclick=()=>cycleCar(1)
+  const place=document.querySelector<HTMLSelectElement>('#place')!
+  for(const [i,{name}] of STARTS.entries())place.add(new Option(name,String(i)))
+  function travel(s:number,route:number){
+    if(playing)return
+    worker.postMessage({travel:{s,route}})
+    document.querySelector('#location')!.lastChild!.textContent=' '+districtName(s,route)
+    dirty=true
+    settle=20
+  }
+  place.onchange=()=>{const {s,route}=STARTS[+place.value];travel(s,route)}
+  const startAt=params.get('start')
+  if(startAt!==null && Number.isFinite(+startAt))travel(+startAt,+(params.get('route')??0))
   const requested=new URLSearchParams(location.search).get('car')
   let selectedQuality=quality.value
   const initialCar=Math.max(0,specs.findIndex(spec=>spec.id===requested))
@@ -284,13 +297,13 @@ async function main() {
     const previousCaption=caption.textContent
     caption.textContent='Loading sky'
     try{
-      await view.changeSky(sky.value==='overcast')
+      await view.changeSky(sky.value as 'day'|'sunset'|'night')
       dirty=true
       settle=12
     }catch(error){
-      sky.value='sunset'
+      sky.value='day'
       console.error(error)
-      status.textContent='Overcast sky unavailable. Sunset is still ready.'
+      status.textContent='This sky is unavailable. Clear day is still ready.'
     }finally{
       caption.textContent=previousCaption
       quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
@@ -423,7 +436,7 @@ async function main() {
       document.querySelector('#mode')!.textContent='PAUSED'
       const s=current.player.s
       document.querySelector('#location')!.lastChild!.textContent=
-        ' '+districtName(s)
+        ' '+districtName(s,current.player.route)
     }
     drive.blur()
     dirty=true
@@ -493,13 +506,13 @@ async function main() {
     },
     audioTrack:()=>audio.capture(),
     currentClip:()=>audio.currentClip(),
-    async inspect(s:number,cam:number){
+    async inspect(s:number,cam:number,route=0){
       if(playing)throw Error('Pause before inspecting a location')
       menu.hidden=true
       // A pending menu redraw would overwrite the fixed camera at the next RAF.
       dirty=false
       view.light.invalidate()
-      const frame=previewFrame(s)
+      const frame=previewFrame(s,route)
       for(let i=0;i<12;i++){
         const time=await new Promise<number>(done=>requestAnimationFrame(done))
         view.render(frame,cam,time,+fov.value)

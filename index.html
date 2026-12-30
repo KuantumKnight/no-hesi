@@ -7,11 +7,11 @@
   <title>No Hesi — Free Drive</title>
   <link rel="icon" href="/mark.svg">
   <link rel="preload" as="font" href="/fonts/title.ttf" type="font/ttf" crossorigin>
-  <link rel="preload" as="image" href="/north-quay.jpg">
+  <link rel="preload" as="image" href="/meridian.jpg">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body class="loading">
-  <canvas id="road" aria-label="Port Meridian highway driving simulator"></canvas>
+  <canvas id="road" aria-label="Meridian Coast highway driving game"></canvas>
   <div id="style" aria-hidden="true" hidden><div><b></b><i></i></div><u></u><p></p></div>
   <div id="turn" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M11 3 2 12l9 9v-5h11V8H11Z"/></svg><svg class="beam" viewBox="0 0 24 24"><path d="M13 4c6 0 9 4 9 8s-3 8-9 8c-2-5-2-11 0-16ZM2 6h8M2 10h7M2 14h7M2 18h8"/></svg><svg viewBox="0 0 24 24"><path d="m13 3 9 9-9 9v-5H2V8h11Z"/></svg></div>
   <main id="menu">
@@ -22,7 +22,7 @@
     <section>
       <div class="mode"><span></span> <b id="mode">FREE DRIVE</b></div>
       <h1>No Hesi</h1>
-      <p id="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>Port Meridian <i></i> North Quay</p>
+      <p id="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>Meridian Coast <i></i> Pacific Expressway</p>
       <div class="actions">
         <button type="button" id="drive" disabled><span>Loading road</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
         <button type="button" id="config" class="icon" aria-expanded="false" title="Driving settings" aria-label="Driving settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
@@ -55,11 +55,12 @@
         </button>
         <input id="brakePower" type="range" min="1" max="2" step="0.1" value="1">
       </div>
+      <label>Start at<select id="place"></select></label>
       <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · Z / X</option></select></label>
       <label>Graphics<select id="quality" disabled><option value="high">High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
       <label>Resolution<select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
       <label>Sun shadows<input id="sunShadows" type="checkbox" checked></label>
-      <label>Sky<select id="sky" disabled><option value="sunset">Sunset</option><option value="overcast">Overcast</option></select></label>
+      <label>Sky<select id="sky" disabled><option value="day">Clear day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
       <label>Volume<input id="volume" type="range" min="0" max="100" value="72"></label>
       <label>Field of view<input id="fov" type="range" min="46" max="83" value="64"></label>
       <label>Close-pass score<input id="scoring" type="checkbox" checked></label>

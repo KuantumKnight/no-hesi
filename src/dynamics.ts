@@ -326,10 +326,13 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     for (const wheel of car.wheels) wheel.speed = wheel.angle = 0
   }
   for(let i=0;i<4;i++)p.tread[i]=car.wheels[i].speed
-  const ds = (p.speed * c - car.lateral * s) * DT / (1 + p.d * path.curvature)
+  // Real metres along the centerline, then stations. A branch packs more of
+  // the first into each of the second.
+  const travel = (p.speed * c - car.lateral * s) * DT / (1 + p.d * path.curvature)
+  const ds = travel / path.scale
   p.s += ds
   p.d -= (p.speed * s + car.lateral * c) * DT
-  p.yaw += car.spin * DT - ds * path.curvature
+  p.yaw += car.spin * DT - travel * path.curvature
   if (p.yaw > Math.PI) p.yaw -= Math.PI * 2
   if (p.yaw < -Math.PI) p.yaw += Math.PI * 2
 }

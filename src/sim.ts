@@ -1,5 +1,5 @@
 import { advance, clamp, DT, specs, newCar, type Car } from './dynamics.ts'
-import { distance, LANES, LENGTH, road, wrap } from './road.ts'
+import { apart, distance, EDGE, follow, fork, LANES, LENGTH, rightEdge, road, ROUTES, transfer, wrap } from './road.ts'
 import { temperaments, variety } from './temperament.ts'
 import type { CarPose, Player, TickInput, TrafficPose, Frame } from './types.ts'
 
@@ -26,6 +26,10 @@ const commuters = [
 const fastModels = [9,10]
 const fastSignalTicks=42
 const raceBraking=9.6
+
+// Traffic lives within 3.5 km of the player. A car that falls out of one end
+// comes back in at the other, far beyond sight.
+export const BUBBLE = 7000
 
 interface Traffic extends TrafficPose {
   dir: number
@@ -55,7 +59,7 @@ function populate(seed: number) {
     let racePack=0
     for (let lane = 0; lane < 3; lane++) {
       const count = [70, 80, 90][lane]
-      const gap = LENGTH / count
+      const gap = BUBBLE / count
       let fastSlot = 0
       for (let i = 0; i < count; i++) {
         if(i%10===0){
@@ -75,7 +79,7 @@ function populate(seed: number) {
             s = [46, 82, 20][lane]
             speed = [31, 22, 19][lane]
           }
-          if (i === count - 1) s = LENGTH - [14, 55, 34][lane]
+          if (i === count - 1) s = BUBBLE - [14, 55, 34][lane]
           if (i === 1) s = [151, 147, 116][lane]
         }
         const pace=i===fastSlot ? random() : 0
@@ -83,7 +87,7 @@ function populate(seed: number) {
         // Enter a moving pack below free-flow speed, with room to brake.
         if(highSpeed)speed+=13
         cars.push({
-          id: cars.length + 1, model, highSpeed, dir, lane, s, d: dir * LANES[lane],
+          id: cars.length + 1, model, highSpeed, dir, lane, s: s > BUBBLE/2 ? wrap(s - BUBBLE) : s, route: 0, d: dir * LANES[lane],
           speed, cruise, yaw: dir < 0 ? Math.PI : 0, brake: 0, drift: 0, accel: 0,
           wait: highSpeed ? random()*.55 : 3 + random() * 12,
           signal: 0, signalTicks: 0
@@ -98,7 +102,7 @@ function populate(seed: number) {
 function flash(cars: Traffic[], p: Player) {
   let nearest: Traffic | undefined, gap = 140
   for (const a of cars) {
-    if (a.dir < 0 || Math.abs(a.d - p.d) > 2) continue
+    if (a.dir < 0 || Math.abs(apart(p.s, p, a)) > 2) continue
     const ds = distance(a.s, p.s)
     if (ds > 0 && ds < gap) {
       gap = ds
@@ -126,7 +130,7 @@ function plan(cars: Traffic[], player: Player) {
   // A driver in the middle of a lane change is unpredictable. Hold still for them.
   const steady=LANES.findIndex(d=>Math.abs(player.d-d)<1)
   const pace=player.speed*Math.cos(player.yaw)
-  const gap = [0,0,0], lead = [0,0,0], beside = [false,false,false], racing = [false,false,false], clear = [true,true,true], tight = [true,true,true]
+  const gap = [0,0,0], lead = [0,0,0], flank = [false,false,false], racing = [false,false,false], clear = [true,true,true], tight = [true,true,true]
   for (const a of cars) {
     // Reserve both lanes until the lane change is complete.
     const fast=a.highSpeed
@@ -137,10 +141,11 @@ function plan(cars: Traffic[], player: Player) {
     racing.fill(false)
     clear.fill(true)
     tight.fill(true)
-    beside.fill(false)
+    flank.fill(false)
     const length=trafficModels[a.model].length
     const lane = a.lane
     let yielding = false, courtesy = false
+    const split = a.dir > 0 ? fork(a.s) : null
     // The driver has noticed the flash and is looking for a way out.
     const asked = !!a.aside && a.aside < 5
     let manners = false, behindRacer = false
@@ -150,18 +155,24 @@ function plan(cars: Traffic[], player: Player) {
       const other = b ?? player
       const ds = distance(other.s, a.s) * a.dir
       if (Math.abs(ds)>look) return
+      // Side by side at an exit or merge, compare the two roads in one frame.
+      // Before a merge, plan for the lane the other car is about to be in.
+      const beside = (other.route ?? 0) === (a.route ?? 0) || (split?.merging && split.offset < 34 && other.d <= EDGE[1])
+        ? other.d : a.d + apart(a.s, a, other)
+      if (!Number.isFinite(beside)) return
+      const parallel = (other.route ?? 0) === (a.route ?? 0)
       const room = Math.abs(ds)-length*.5-(b?trafficModels[b.model].length*.5:specs[player.model].halfLength)
       const speed = b ? b.speed : player.speed * Math.cos(player.yaw)
       // Give commuters enough time to signal and clear a closing racer.
-      if (!fast && b?.highSpeed && b.lane===lane && ds<0 && room<Math.max(145,(b.cruise-a.speed)*11)) yielding=behindRacer=true
+      if (!fast && parallel && b?.highSpeed && b.lane===lane && ds<0 && room<Math.max(145,(b.cruise-a.speed)*11)) yielding=behindRacer=true
       // Drop back in line for a quicker commuter waiting behind.
-      if (!fast && b && !b.highSpeed && b.lane===lane && ds<0 && room<75 && b.cruise>a.cruise+1.5) manners=true
+      if (!fast && parallel && b && !b.highSpeed && b.lane===lane && ds<0 && room<75 && b.cruise>a.cruise+1.5) manners=true
       // Let a faster player through too. Move while there is still plenty of
       // room, or not at all, so nobody swerves into the line they are taking.
-      if (!b && !fast && ds<0 && steady===lane && pace>a.speed+4 && room>32+(pace-a.speed)*1.1 && room<60+(pace-a.speed)*7) yielding=courtesy=true
-      if (b && !b.highSpeed && Math.abs(ds)<24) beside[b.lane]=true
+      if (!b && parallel && !fast && ds<0 && steady===lane && pace>a.speed+4 && room>32+(pace-a.speed)*1.1 && room<60+(pace-a.speed)*7) yielding=courtesy=true
+      if (b && parallel && !b.highSpeed && Math.abs(ds)<24) flank[b.lane]=true
       for (let j = 0; j < 3; j++) {
-        if (b?.lane !== j && Math.abs(other.d - a.dir * LANES[j]) > 2.45) continue
+        if (!(parallel && b?.lane === j) && Math.abs(beside - a.dir * LANES[j]) > 2.45) continue
         if (ds > 0 && room < gap[j]) {
           gap[j] = room
           lead[j] = speed
@@ -200,7 +211,7 @@ function plan(cars: Traffic[], player: Player) {
     const passes = (j: number) => clear[j] && (j>0 || mood.farLeft) && gap[j]>gap[lane]+12 &&
       (gap[j]>a.speed*4 || lead[j]>lead[lane]+1.5)
     const closing = gap[lane] < a.speed * mood.look && lead[lane] < a.cruise - mood.urge
-    if ((a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2) {
+    if ((a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2 && !split) {
       if(asked && (tight[lane+1] || tight[lane-1])){
         a.lane+=tight[lane+1]?1:-1
       }else if(fast && closing){
@@ -235,10 +246,15 @@ function plan(cars: Traffic[], player: Player) {
     // Three abreast is a wall. Ahead of the player the left lane pulls on and
     // the right lane eases off until there is a way through.
     let target = a.cruise
-    if (!fast && ahead>12 && ahead<320 && beside[(lane+1)%3] && beside[(lane+2)%3])
+    if (!fast && ahead>12 && ahead<320 && flank[(lane+1)%3] && flank[(lane+2)%3])
       target *= [1.3,1.06,.84][lane]
     else if (!fast && courtesy && !a.signal) target = Math.max(target,Math.min(pace,a.cruise*(asked?1.32:1.22)))
     if (merging) target = Math.min(target,pace-2)
+    // Slow for a bend before reaching it. Racers carry more speed through.
+    for (const reach of [0, 70]) {
+      const {curvature} = road(a.s + reach*a.dir, 0, a.route)
+      target = Math.min(target, Math.sqrt((fast ? 11 : 6) / Math.max(1e-5, Math.abs(curvature))))
+    }
     // Opening a gap is a lift of the throttle, never a stab of the brakes.
     let accel = fast ? target - a.speed : Math.max(target - a.speed, -1)
     for (let j = 0; j < 3; j++) {
@@ -271,6 +287,37 @@ function plan(cars: Traffic[], player: Player) {
 export const signalDelay=(a:{highSpeed:boolean,hurry?:boolean,model:number})=>
   a.highSpeed || a.hurry ? fastSignalTicks : temperaments[a.model].signal
 
+// Some drivers in the right-hand lanes take the exit. Both roads coincide where
+// a branch starts and ends, so changing over there never moves the car.
+function steer(a: Traffic, before: number) {
+  for (let i = 0; i < ROUTES.length; i++) {
+    const {from, to} = ROUTES[i]
+    if (before < from && a.s >= from && a.s < from + 60) {
+      if (!a.route && a.lane > 0 && (a.id*7 + i*3) % 5 < 2) a.route = i + 1
+    } else if (a.route === i + 1 && (a.s >= to || a.s < from)) a.route = 0
+  }
+}
+
+function recycle(cars: Traffic[], p: Player) {
+  for (const a of cars) {
+    const ds = distance(a.s, p.s)
+    if (Math.abs(ds) <= BUBBLE/2) continue
+    const s = wrap(a.s - Math.sign(ds)*BUBBLE)
+    const inside = a.dir > 0 ? ROUTES.findIndex(r => s > r.from + 400 && s < r.to - 400) : -1
+    // Keep most of the company on whichever road the player chose.
+    const route = inside >= 0 && a.id % 10 < (p.route === inside+1 ? 7 : 3) ? inside + 1 : 0
+    // Slide along to a free space instead of landing on somebody.
+    for (let shift = 0; shift < 400; shift += 36) {
+      const spot = wrap(s + Math.sign(ds)*shift)
+      if (cars.some(b => b !== a && b.dir === a.dir && (b.route ?? 0) === route && Math.abs(b.d - a.d) < 2.6
+        && Math.abs(distance(b.s, spot)) < 34)) continue
+      a.s = spot
+      a.route = route
+      break
+    }
+  }
+}
+
 function move(a: Traffic) {
   a.wait -= DT
   if (a.aside) a.aside = Math.max(0, a.aside - DT)
@@ -279,7 +326,9 @@ function move(a: Traffic) {
     if (!a.askedFor) a.asked = 0
   }
   a.speed = Math.max(0, a.speed + a.accel * DT)
-  a.s = wrap(a.s + a.speed * a.dir * DT)
+  const before = a.s
+  a.s = wrap(a.s + a.speed * a.dir * DT / (a.route ? road(a.s, 0, a.route).scale : 1))
+  if (a.dir > 0) steer(a, before)
   const offset=LANES[a.lane] * a.dir - a.d
   // Signal before leaving the lane. The planner reserves the new lane during this interval.
   const mood=temperaments[a.model]
@@ -336,7 +385,7 @@ function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth
 
 function collide(car: Car, other: Traffic) {
   const p = car.pose
-  const dx = distance(p.s, other.s), dy = other.d - p.d
+  const dx = distance(p.s, other.s), dy = apart(p.s, p, other)
   if (Math.abs(dx) > 6.4 || Math.abs(dy) > 6.4) return
   const a = Math.cos(p.yaw), b = Math.sin(p.yaw)
   const c = Math.cos(other.yaw), d = Math.sin(other.yaw)
@@ -368,7 +417,7 @@ export function slipstream(p: CarPose, cars: readonly (CarPose & {dir:number})[]
   let draft = 0
   for (const a of cars) {
     if (a.dir < 0 || a.speed < 12) continue
-    const side = Math.abs(a.d - p.d)
+    const side = Math.abs(apart(p.s, p, a))
     if (side > 2.4) continue
     const { length, width } = trafficModels[a.model]
     const gap = distance(a.s, p.s) - length * .5 - specs[p.model].halfLength
@@ -381,13 +430,23 @@ export function slipstream(p: CarPose, cars: readonly (CarPose & {dir:number})[]
   return draft
 }
 
+const NOSE_AT = 14.6
 function barriers(car: Car) {
   const p = car.pose
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
   const { halfLength, halfWidth } = specs[p.model]
   const extent = Math.abs(s) * halfLength + Math.abs(c) * halfWidth
-  const side = p.d < 8.2 ? -1 : 1
-  const depth = extent - (side < 0 ? p.d - 1 : 15.4 - p.d)
+  let left: number = EDGE[0], right = rightEdge(p.s, p.route)
+  // Past the split a crash barrier divides the pavement. Take the nearer side.
+  const split = fork(p.s)
+  if (split && split.offset >= NOSE_AT) {
+    if (!p.route && p.d > EDGE[1] + (split.offset - EDGE[1] + EDGE[0])*.5 && p.d < split.offset + EDGE[1] + 1)
+      Object.assign(p, transfer(p, 0, split.route))
+    left = EDGE[0]
+    right = EDGE[1]
+  }
+  const side = p.d < (left + right)*.5 ? -1 : 1
+  const depth = extent - (side < 0 ? p.d - left : right - p.d)
   if (depth > 0) {
     const arm = -side * (clamp(s * 12, -1, 1) * halfLength * c - clamp(c * 12, -1, 1) * halfWidth * s)
     impulse(car, 0, side, arm, -side * extent, depth)
@@ -424,13 +483,17 @@ export function createSim(seed = 1) {
       if (input.flash && !p.flash) flash(cars, p)
       p.flash = !!input.flash
       if (tick % 12 === 0) plan(cars, p)
-      advance(car, input, road(p.s), slipstream(p, cars))
+      advance(car, input, road(p.s, 0, p.route), slipstream(p, cars))
       for (const a of cars) {
         move(a)
         if (a.dir > 0) collide(car, a)
       }
       barriers(car)
       p.s = wrap(p.s)
+      const route = p.route ?? 0, next = follow(p.s, p.d, route).route
+      if (next !== route) Object.assign(p, fork(p.s) ? transfer(p, route, next) : {route: next})
+      p.route = next
+      if (tick % 60 === 0) recycle(cars, p)
       tick++
     },
     read(): Frame {
@@ -438,8 +501,8 @@ export function createSim(seed = 1) {
       for (const a of cars) {
         const ds = distance(a.s, car.pose.s)
         if (ds > 640 || ds < -230) continue
-        const { id, model, highSpeed, s, d, speed, yaw, brake, signal, signalTicks } = a
-        traffic.push({ id, model, highSpeed, s, d, speed, yaw, brake, signal, signalTicks })
+        const { id, model, highSpeed, s, d, route, speed, yaw, brake, signal, signalTicks } = a
+        traffic.push({ id, model, highSpeed, s, d, route, speed, yaw, brake, signal, signalTicks })
       }
       const {pose} = car
       return { tick, player: { ...pose, tread:pose.tread.slice(), wheelSlip:pose.wheelSlip.slice() }, traffic }
@@ -460,13 +523,26 @@ export function createSim(seed = 1) {
       car.grab??=0
       for(const wheel of car.wheels)wheel.angle??=0
     },
+    // Move the whole scene to another place, traffic included.
+    travel(s: number, route = 0) {
+      const from = car.pose.s
+      for (const a of cars) {
+        a.s = wrap(a.s + s - from)
+        a.route = a.dir > 0 && route && a.id % 10 < 7 ? follow(a.s, a.d, route).route : 0
+      }
+      car = newCar(wrap(s), LANES[1], undefined, car.pose.model)
+      car.pose.route = follow(s, LANES[1], route).route
+      car.pose.resetTick = tick
+    },
     reset() {
       for (let i = 0; i < LENGTH; i += 10) {
         const s = wrap(car.pose.s + i)
         for (const lane of [1, 2, 0]) {
-          if (cars.some(a => a.dir > 0 && (a.lane === lane || Math.abs(a.d - LANES[lane]) < 2.6)
+          if (cars.some(a => a.dir > 0 && (a.route ?? 0) === (car.pose.route ?? 0) && (a.lane === lane || Math.abs(a.d - LANES[lane]) < 2.6)
             && Math.abs(distance(a.s, s) - 10) < 31)) continue
+          const {route} = car.pose
           car = newCar(s, LANES[lane], undefined, car.pose.model)
+          car.pose.route = follow(s, LANES[lane], route ?? 0).route
           car.pose.resetTick=tick+1
           return
         }

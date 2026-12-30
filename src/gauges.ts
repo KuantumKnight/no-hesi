@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { CROSSINGS, districtName, LENGTH, road, shoreline, wrap } from './road.ts'
+import { BRIDGES, districtName, LENGTH, road, ROUTES, wrap } from './road.ts'
 import { instruments } from './instruments.ts'
 import type { Player } from './types.ts'
 
@@ -31,44 +31,25 @@ export function dashboard(model:number) {
   // Build the map once in world coordinates. Apply the vehicle transform
   // to the display so the coastline and overpasses stay registered to the road.
   const quays = new Path2D(), streets = new Path2D(), route = new Path2D()
-  const point = (path:Path2D,s:number,d:number,start=false) => {
-    const v=road(s,d)
+  const point = (path:Path2D,s:number,d:number,start=false,branch=0) => {
+    const v=road(s,d,branch)
     if(start)path.moveTo(v.x,v.z)
     else path.lineTo(v.x,v.z)
   }
-  for(let block=0;block<LENGTH/500;block++) {
-    const start=block*500
-    for(const side of [-1,1]){
-      const {distance,port,city}=shoreline(block,side)
-      for(let i=0;i<=500;i+=25) point(quays,start+i,distance*side,i===0)
-      for(let i=500;i>=0;i-=25) point(quays,start+i,(side<0?890:510)*side)
-      quays.closePath()
-      const step=port?125:city?100:250
-      for(let d=distance+65;d<500;d+=step) {
-        for(let i=0;i<=500;i+=25)point(streets,start+i,d*side,i===0)
-      }
-      for(let i=0;i<500;i+=step){
-        point(streets,start+i,(distance+65)*side,true)
-        point(streets,start+i,510*side)
-      }
-    }
-  }
-  for(const s of CROSSINGS){
-    point(streets,s,-110,true)
-    point(streets,s,110)
-  }
+  for(const {from,to} of BRIDGES)for(let s=from;s<=to;s+=20)point(quays,s,0,s===from)
+  for(const [i,alt] of ROUTES.entries())for(let s=alt.from;s<=alt.to;s+=15)point(streets,s,8,s===alt.from,i+1)
   for(let s=0;s<=LENGTH;s+=15) point(route,s,0,s===0)
   route.closePath()
 
   function navigation(p: Player) {
-    const here = road(p.s, p.d)
+    const here = road(p.s, p.d, p.route)
     const sin = Math.sin(here.yaw), cos = Math.cos(here.yaw)
     c.save()
     c.scale(1, .455)
     c.beginPath()
     c.rect(0, 0, 512, 282)
     c.clip()
-    c.fillStyle = '#12374a'
+    c.fillStyle = '#1b2a33'
     c.fillRect(0, 0, 512, 282)
     c.save()
     const center=model===1?166:250
@@ -76,11 +57,15 @@ export function dashboard(model:number) {
     c.scale(.39,.39)
     c.transform(-cos,-sin,sin,-cos,0,0)
     c.translate(-here.x,-here.z)
-    c.fillStyle='#1c2b3c'
-    c.fill(quays)
-    c.lineWidth=8
-    c.strokeStyle='#304156'
-    c.stroke(streets)
+    // Water shows as a wide pale band under each bridge.
+    c.lineWidth=420
+    c.strokeStyle='#12405c'
+    c.stroke(quays)
+    for (const [color, size] of [['#46566a',52], ['#0e1724',44], ['#c9d3dd',9]] as const) {
+      c.strokeStyle = color
+      c.lineWidth = size
+      c.stroke(streets)
+    }
     for (const [color, size] of [['#526377',66], ['#0e1724',57], [accent,15]] as const) {
       c.strokeStyle = color
       c.lineWidth = size
@@ -89,10 +74,10 @@ export function dashboard(model:number) {
     c.restore()
     c.fillStyle='#245089'
     c.fillRect(25,88,72,42)
-    label('A6',61,107,27)
+    label('33',61,107,27)
     c.fillStyle = '#09131f'
     c.fillRect(0,0,512,44)
-    label(districtName(p.s), 132, 20, 24)
+    label(districtName(p.s, p.route), 132, 20, 24)
     const s = wrap(p.s)
     label(`${(s/1000).toFixed(1)} km`, 442, 20, 23, accent)
     if(model===1){

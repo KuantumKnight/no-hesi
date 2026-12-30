@@ -15,13 +15,13 @@ const catalog=[
   await load('horizon'),
   ...await load('commuters'),
   ...players,
+  ...await load('map'),
   ...port.map(p=>({...p,file:p.file.replace('public/',''),modifications:'Used in the port texture atlas.'})),
   ...surface.map(({creator,...e})=>({...e,title:e.file.split('/')[1],author:creator,licenseUrl:cc0})),
   ...['title','sans'].map((id,i)=>({file:'fonts/'+id+'.ttf',title:i?'Barlow SemiBold':'Barlow Condensed ExtraBold Italic',author:'The Barlow Project Authors',
     source:'https://github.com/jpt/barlow',url:'https://raw.githubusercontent.com/google/fonts/main/ofl/'+(i?'barlow/Barlow-SemiBold.ttf':'barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf'),
     license:'SIL OFL 1.1',licenseUrl:'/fonts/OFL-'+id+'.txt',modifications:'Original font file.'})),
-  {file:'north-quay.jpg',title:'North Quay opening frame',author:'Sarvesh M with vehicle models credited above',source:players[0].source,license:'See individual model credits',modifications:'In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.'},
-  {file:'rail-bridge.glb',title:'Port Meridian rail truss',author:'Sarvesh M',source:'assets/rail-bridge.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
+  {file:'meridian.jpg',title:'Pacific Expressway opening frame',author:'Sarvesh M with vehicle models credited above',source:players[0].source,license:'See individual model credits',modifications:'In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.'},
   {file:'ventilation.glb',title:'Tunnel jet fan',author:'Sarvesh M',source:'assets/ventilation.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
   {file:'davit.glb',title:'Median luminaire',author:'Sarvesh M',source:'assets/double-davit.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'}
 ]

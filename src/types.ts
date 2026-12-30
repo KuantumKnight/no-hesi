@@ -26,6 +26,7 @@ export interface CarPose {
   model: number
   s: number
   d: number
+  route?: number // 0 or missing on the loop, n on branch n
   speed: number
   yaw: number // heading relative to the road, positive left, add PI when travelling against the route
   brake: number

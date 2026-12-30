@@ -1,0 +1,239 @@
+import * as T from 'three/webgpu'
+import {Fn,attribute,cameraPosition,float,int,max,mix,mrt,normalize,positionWorld,smoothstep,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
+import type {Sky} from './suns.ts'
+
+// Matches scripts/terrain.py. Columns run west to east and rows south to north,
+// while world X points west.
+export const GRID=2048,CELL=7
+const EAST=200,NORTH=600,LOW=-60,HIGH=1500
+const column=(x:number)=>(-x-EAST)/CELL+GRID/2-.5, row=(z:number)=>(z-NORTH)/CELL+GRID/2-.5
+
+export interface Terrain {
+  heights:Float32Array
+  height(x:number,z:number):number
+  ground:Uint8ClampedArray // snow, forest, rock, unused
+  extra:Uint8ClampedArray // urban, moisture, beach, unused
+  light:Uint8ClampedArray // sky, day sun, sunset sun, unused
+  sample(data:Uint8ClampedArray,channel:number,x:number,z:number):number
+  maps:{ground:T.Texture,light:T.Texture,extra:T.Texture,shape:T.DataTexture,height:T.DataTexture}
+}
+
+async function pixels(url:string){
+  const response=await fetch(url)
+  if(!response.ok)throw Error('Map file unavailable: '+url)
+  const bitmap=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none'})
+  const c=new OffscreenCanvas(bitmap.width,bitmap.height).getContext('2d',{willReadFrequently:true})!
+  c.drawImage(bitmap,0,0)
+  bitmap.close()
+  return c.getImageData(0,0,c.canvas.width,c.canvas.height)
+}
+function plain(image:ImageData){
+  const map=new T.DataTexture(new Uint8Array(image.data.buffer),image.width,image.height)
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.magFilter=T.LinearFilter
+  map.anisotropy=4
+  map.needsUpdate=true
+  return map
+}
+
+export async function loadTerrain():Promise<Terrain> {
+  const [packed,ground,light,extra]=await Promise.all([
+    fetch('/map/height.bin').then(async r=>{
+      if(!r.ok)throw Error('Map heights unavailable')
+      const bytes=new Uint8Array(await r.arrayBuffer())
+      // Some hosts decode gzip themselves. Look at the data, not the name.
+      if(bytes[0]!==0x1f || bytes[1]!==0x8b)return bytes
+      return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+    }),pixels('/map/ground.webp'),pixels('/map/light.webp'),pixels('/map/extra.webp')
+  ])
+  const heights=new Float32Array(GRID*GRID),count=GRID*GRID
+  for(let j=0,i=0;j<GRID;j++)for(let k=0,sum=0;k<GRID;k++,i++){
+    sum=(sum+packed[i]+(packed[count+i]<<8))&65535
+    heights[i]=LOW+sum/65535*(HIGH-LOW)
+  }
+  // Normals in red and green, height near the waterline in blue.
+  const shape=new Uint8Array(count*4)
+  for(let j=0,i=0;j<GRID;j++)for(let k=0;k<GRID;k++,i++){
+    const e=heights[i+(k<GRID-1?1:0)]-heights[i-(k?1:0)],n=heights[i+(j<GRID-1?GRID:0)]-heights[i-(j?GRID:0)]
+    const l=1/Math.hypot(e,n,2*CELL)
+    shape[i*4]=(e*l*.5+.5)*255 // world X points west, so the slope keeps its sign
+    shape[i*4+1]=(-n*l*.5+.5)*255
+    shape[i*4+2]=Math.max(0,Math.min(255,(heights[i]+24)*8.5))
+    shape[i*4+3]=255
+  }
+  const relief=new T.DataTexture(shape,GRID,GRID)
+  relief.generateMipmaps=true
+  relief.minFilter=T.LinearMipmapLinearFilter
+  relief.magFilter=T.LinearFilter
+  relief.anisotropy=4
+  relief.needsUpdate=true
+  const height=new T.DataTexture(heights,GRID,GRID,T.RedFormat,T.FloatType)
+  height.needsUpdate=true
+  function at(x:number,z:number){
+    const c=Math.max(0,Math.min(GRID-1.001,column(x))),r=Math.max(0,Math.min(GRID-1.001,row(z)))
+    const i=Math.floor(c),j=Math.floor(r),u=c-i,v=r-j,k=j*GRID+i
+    return (heights[k]*(1-u)+heights[k+1]*u)*(1-v)+(heights[k+GRID]*(1-u)+heights[k+GRID+1]*u)*v
+  }
+  function sample(data:Uint8ClampedArray,channel:number,x:number,z:number){
+    const i=Math.round(Math.max(0,Math.min(GRID-1,column(x)))),j=Math.round(Math.max(0,Math.min(GRID-1,row(z))))
+    return data[(j*GRID+i)*4+channel]/255
+  }
+  return {heights,height:at,sample,ground:ground.data,extra:extra.data,light:light.data,
+    maps:{ground:plain(ground),light:plain(light),extra:plain(extra),shape:relief,height}}
+}
+
+// Which baked sun shadow applies, shared by everything that stands outdoors.
+export const sunMix=uniform(new T.Vector2(1,0))
+export function setSun(sky:Sky){sunMix.value.set(sky==='day'?1:0,sky==='sunset'?1:0)}
+const world=positionWorld.xz
+export const mapUV=(p:typeof world)=>vec2(p.x.negate().sub(EAST),p.y.sub(NORTH)).div(CELL*GRID).add(.5)
+// Distant mountains shade whole valleys, far outside the live shadow map.
+export function mountainShade(terrain:Terrain){
+  const baked=texture(terrain.maps.light,mapUV(world))
+  const sun=mix(float(1),baked.g.mul(sunMix.x).add(baked.b.mul(sunMix.y)),sunMix.x.add(sunMix.y))
+  return {sun,sky:baked.r}
+}
+
+async function layers(url:string,color:boolean){
+  const image=await pixels(url),size=image.width
+  const map=new T.DataArrayTexture(new Uint8Array(image.data.buffer),size,size,image.height/size)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.magFilter=T.LinearFilter
+  map.anisotropy=color?8:4
+  if(color)map.colorSpace=T.SRGBColorSpace
+  map.needsUpdate=true
+  return map
+}
+
+// Quadtree over the height map. One 64 by 64 patch is drawn once per node, and
+// its vertices read their height on the GPU, so the whole map is a single draw.
+const PATCH=64
+export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:boolean){
+  const [colors,details]=await Promise.all([layers('/map/ground-color.webp',true),layers('/map/ground-detail.webp',false)])
+  const geometry=new T.InstancedBufferGeometry(),grid:number[]=[],index:number[]=[],span=PATCH+3
+  for(let j=-1;j<=PATCH+1;j++)for(let i=-1;i<=PATCH+1;i++)
+    grid.push(Math.max(0,Math.min(PATCH,i)),Math.max(0,Math.min(PATCH,j)),i<0||j<0||i>PATCH||j>PATCH?1:0)
+  for(let j=0;j<span-1;j++)for(let i=0;i<span-1;i++){
+    const a=j*span+i
+    index.push(a,a+1,a+span,a+1,a+span+1,a+span)
+  }
+  geometry.setAttribute('position',new T.Float32BufferAttribute(grid,3))
+  geometry.setIndex(index)
+  const nodes=new T.InstancedBufferAttribute(new Float32Array(256*3),3)
+  nodes.setUsage(T.DynamicDrawUsage)
+  geometry.setAttribute('node',nodes)
+  geometry.instanceCount=0
+
+  const material=new T.MeshStandardNodeMaterial()
+  const node=attribute('node','vec3'),cell=node.xy.add(attribute('position','vec3').xy.mul(node.z)).min(GRID-1)
+  const lift=texture(terrain.maps.height,cell.add(.5).div(GRID)).level(int(0)).r
+  const skirt=attribute('position','vec3').z.mul(node.z).mul(5)
+  material.positionNode=vec3(cell.x.sub(GRID/2-.5).mul(CELL).add(EAST).negate(),lift.sub(skirt),cell.y.sub(GRID/2-.5).mul(CELL).add(NORTH))
+
+  const at=mapUV(world),classes=texture(terrain.maps.ground,at),extra=texture(terrain.maps.extra,at)
+  const slope=texture(terrain.maps.shape,at).rg.mul(2).sub(1)
+  const up=slope.dot(slope).oneMinus().max(.02).sqrt(),flat=vec3(slope.x,up,slope.y)
+  const range=varying(positionWorld.distance(cameraPosition))
+  const far=smoothstep(60,420,range)
+  // Each layer mixes a close and a wide tiling, which hides the repetition.
+  const pick=(map:T.DataArrayTexture,uv:T.Node<'vec2'>,layer:number)=>texture(map,uv).depth(int(layer))
+  const both=(map:T.DataArrayTexture,layer:number,near:number,wide:number)=>
+    mix(pick(map,vec2(world.div(near)),layer),pick(map,vec2(world.yx.div(wide)),layer),far.mul(.7).add(.18))
+  const rockUV=(size:number)=>{
+    // Project onto the steeper side so strata run level across a cliff.
+    const side=smoothstep(.35,.65,slope.x.abs().div(slope.x.abs().add(slope.y.abs()).add(.001)))
+    return {a:vec2(positionWorld.x.div(size),positionWorld.y.div(size)),b:vec2(positionWorld.z.div(size),positionWorld.y.div(size)),side}
+  }
+  const cliff=(map:T.DataArrayTexture)=>{
+    const n=rockUV(9),w=rockUV(47)
+    const close=mix(pick(map,n.a,2),pick(map,n.b,2),n.side)
+    return mix(close,mix(pick(map,w.a,2),pick(map,w.b,2),w.side),far.mul(.65).add(.2))
+  }
+  const broad=pick(details,vec2(world.div(260)),3).b
+  const grass=both(colors,0,7,58).rgb.mul(vec3(.66,.93,.5)).mul(broad.mul(.7).add(.55))
+  const floor=both(colors,1,4,37).rgb.mul(vec3(.72,.82,.6))
+  const scree=both(colors,3,8,66).rgb.mul(.92)
+  const sand=both(colors,5,5,40).rgb
+  const steep=smoothstep(.86,.62,up),bare=max(classes.b,steep)
+  // Pull the scanned sandstone towards the grey granite of this coast.
+  const scanned=mix(scree,cliff(colors).rgb,smoothstep(.9,.7,up))
+  const stone=mix(vec3(scanned.dot(vec3(.3,.55,.15))),scanned,.3).mul(vec3(1.22,1.2,1.2))
+  let ground=mix(grass,floor,classes.g.mul(.75))
+  ground=mix(ground,stone,smoothstep(.25,.72,bare.add(broad.sub(.5).mul(.5))))
+  ground=mix(ground,sand,extra.b)
+  ground=mix(ground,vec3(.105,.106,.108).mul(broad.mul(.5).add(.75)).mul(pick(colors,vec2(world.div(5)),5).g.mul(.8).add(.6)),extra.r.mul(steep.oneMinus()))
+  // Snow settles in the hollows first and slides off steep faces.
+  const relief=both(details,4,6,44),hollow=pick(details,vec2(world.div(11)),2).b
+  const snow=smoothstep(.32,.62,classes.r.add(hollow.sub(.55).mul(.55)).sub(steep.mul(.5)))
+  const white=both(colors,4,6,44).rgb.mul(1.25).min(1).mul(vec3(.93,.965,1.02))
+  const wet=extra.g.mul(.55)
+  material.colorNode=mix(ground.mul(wet.oneMinus()),white,snow)
+  const bump=mix(mix(both(details,0,7,58),cliff(details),smoothstep(.35,.7,bare)),relief,snow)
+  material.roughnessNode=mix(bump.b.mul(.35).add(.62),float(.52),snow).sub(wet.mul(.5)).clamp(.2,1)
+  const tilt=bump.rg.mul(2).sub(1).mul(economy?.6:mix(float(1),float(.55),far))
+  // Rotate the detail into the slope well enough for a height field.
+  material.normalNode=transformNormalToView(normalize(vec3(flat.x.sub(tilt.x),flat.y,flat.z.add(tilt.y))))
+  const shade=mountainShade(terrain)
+  material.aoNode=shade.sky.mul(.75).add(.25)
+  material.receivedShadowNode=Fn(([live]:[T.Node<'float'>])=>float(live).mul(shade.sun)) as unknown as typeof material.receivedShadowNode
+  material.envMapIntensity=.9
+  const mesh=new T.Mesh(geometry,material)
+  mesh.frustumCulled=false
+  mesh.receiveShadow=true
+  mesh.renderOrder=1
+  mesh.matrixAutoUpdate=false
+  scene.add(mesh)
+
+  // Height bounds per node, from the finest patches up.
+  const LEVELS=Math.log2(GRID/PATCH)+1
+  const bounds=Array.from({length:LEVELS},(_,l)=>new Float32Array((GRID/PATCH>>l)**2*2))
+  for(let l=0;l<LEVELS;l++){
+    const n=GRID/PATCH>>l
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      let lo=Infinity,hi=-Infinity
+      if(!l)for(let y=0;y<=PATCH;y+=2)for(let x=0;x<=PATCH;x+=2){
+        const h=terrain.heights[Math.min(GRID-1,j*PATCH+y)*GRID+Math.min(GRID-1,i*PATCH+x)]
+        lo=Math.min(lo,h);hi=Math.max(hi,h)
+      }else for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]]){
+        const k=((j*2+y)*n*2+i*2+x)*2
+        lo=Math.min(lo,bounds[l-1][k]);hi=Math.max(hi,bounds[l-1][k+1])
+      }
+      bounds[l].set([lo,hi],(j*n+i)*2)
+    }
+  }
+  const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.Box3(),eye=new T.Vector3()
+  const detail=economy?1.15:1.6
+  let count=0
+  function visit(level:number,i:number,j:number,limit:number){
+    const n=GRID/PATCH>>level,size=PATCH<<level,k=(j*n+i)*2,m=size*CELL
+    const west=(i*size-GRID/2+.5)*CELL+EAST,south=(j*size-GRID/2+.5)*CELL+NORTH
+    box.min.set(-west-m,bounds[level][k],south)
+    box.max.set(-west,bounds[level][k+1],south+m)
+    if(box.max.y<-14)return // sea floor too deep to see
+    const range=box.distanceToPoint(eye)
+    if(range>limit || !frustum.intersectsBox(box))return
+    if(level && range<m*detail){
+      for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]])visit(level-1,i*2+x,j*2+y,limit)
+      return
+    }
+    if(count<nodes.count)nodes.setXYZ(count++,i*size,j*size,1<<level)
+  }
+  function select(camera:T.PerspectiveCamera){
+    camera.updateMatrixWorld()
+    eye.setFromMatrixPosition(camera.matrixWorld)
+    matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(matrix,camera.coordinateSystem,camera.reversedDepth)
+    count=0
+    visit(LEVELS-1,0,0,camera.far)
+    geometry.instanceCount=count
+    mesh.visible=count>0
+    nodes.clearUpdateRanges()
+    nodes.addUpdateRange(0,count*3)
+    nodes.needsUpdate=true
+  }
+  return {select,mesh,get patches(){return count}}
+}
+export const quiet=mrt({normalRough:vec4(0)})

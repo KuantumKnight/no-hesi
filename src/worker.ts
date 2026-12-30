@@ -37,6 +37,10 @@ function pump(){
 let timer: ReturnType<typeof setTimeout>
 onmessage = ({data})=>{
   if(!playing && data.tape)tape=data.tape
+  if(data.travel){
+    sim.travel(data.travel.s,data.travel.route)
+    if(!playing)publish()
+  }
   if(data.input) input=data.input
   if(data.model !== undefined) model=data.model
   if(data.reset) reset=true

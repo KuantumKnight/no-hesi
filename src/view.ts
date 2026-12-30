@@ -6,7 +6,12 @@ import { optics } from './optics.ts'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { createVehicles } from './vehicles.ts'
 import { createHighway } from './highway.ts'
-import { createPort } from './port.ts'
+import {createLandscape,loadTerrain,setSun} from './landscape.ts'
+import {createWater} from './water.ts'
+import {createForest} from './forest.ts'
+import {createSnowfall} from './snowfall.ts'
+import {createCity} from './city.ts'
+import {SUNS,type Sky} from './suns.ts'
 import {distance,road} from './road.ts'
 import type { Frame } from './types.ts'
 
@@ -15,7 +20,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const integrated=params.get('gpu')==='integrated'
   const requestedShadows=params.get('shadowQuality')
   const shadowQuality:ShadowQuality=requestedShadows==='fine'||requestedShadows==='performance'?requestedShadows:'auto'
-  const renderer=new T.WebGPURenderer({canvas, powerPreference:integrated?'low-power':'high-performance',antialias:true})
+  const renderer=new T.WebGPURenderer({canvas, powerPreference:integrated?'low-power':'high-performance',antialias:true,reversedDepthBuffer:true})
   await renderer.init()
   const backend='isWebGPUBackend' in renderer.backend?'WebGPU':'WebGL2'
   const device=(renderer.backend as {device?:GPUDevice}).device
@@ -25,16 +30,20 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.03
   const scene=new T.Scene()
-  const camera=new T.PerspectiveCamera(64,1,.04,2600)
+  const camera=new T.PerspectiveCamera(64,1,.06,18000)
   // Small reflectors and distant glints sit on layer 3. The mirrors skip them.
   camera.layers.enable(3)
   const world=new T.Object3D()
   scene.add(world)
   const compressed=!!economy && backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
     params.get('blocks')!=='off'
-  const [vehicles,highway,port,hdr]=await Promise.all([
-    createVehicles(scene,compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined),createHighway(world,compressed),createPort(world),new HDRLoader().loadAsync('/surface/sky.hdr')
+  const terrain=await loadTerrain()
+  const [vehicles,highway,landscape,water,forest,city,hdr]=await Promise.all([
+    createVehicles(scene,compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined),
+    createHighway(world,terrain,compressed),createLandscape(world,terrain,!!economy),createWater(world,terrain,!!economy),
+    createForest(world,terrain,!!economy),createCity(world,terrain,!!economy),new HDRLoader().loadAsync('/map/sky-day.hdr')
   ])
+  const snowfall=createSnowfall(scene,!!economy)
   // Static transforms are fixed in road coordinates. Block visibility,
   // material uniforms and the water's instance buffers still update normally.
   world.updateMatrixWorld(true)
@@ -45,39 +54,37 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     node.matrixAutoUpdate=false
     node.matrixWorldAutoUpdate=false
   })
-  // Use only the sky in the shore-facing part of this panorama. Its buildings
-  // otherwise hang above the simulated skyline and appear in car reflections.
-  function fitSky(map:T.Texture,overcast:boolean) {
-  const {data,width,height}=map.image as {data:Uint16Array,width:number,height:number}
-  const pixels=data.slice()
-  for(let i=0;i<width;i++){
-    const u=i/width
-    const ramp=T.MathUtils.smoothstep(u,.39,.49)*(1-T.MathUtils.smoothstep(u,.79,.91))
-    // The cliffside panorama has trees above its photographic horizon.
-    // Fit the lower edge of the clouds to the virtual shoreline.
-    const horizon=overcast
-      ? .307+.146*Math.sin(2*Math.PI*(u-.068))-.005*Math.cos(6*Math.PI*u)
-      : .38+.112*ramp-.067*Math.exp(-((u-.23)**2)/.002)
-    for(let j=0;j<height*.6;j++) {
-      const y=j/height
-      const row=overcast
-        ? Math.floor(height*(y<.5?y*2*horizon:horizon+(y-.5)*.14))
-        : Math.floor(height*(y-(.5-horizon)*T.MathUtils.smoothstep(y,.16,.5)))
-      const dst=4*(j*width+i), src=4*(row*width+i)
-      for(let c=0;c<3;c++) data[dst+c]=pixels[src+c]
+  // Turn each panorama until its own sun stands where the key light comes from.
+  function facing(map:T.DataTexture,sky:Sky){
+    const {data,width,height}=map.image as unknown as {data:Uint16Array,width:number,height:number}
+    let best=-1,column=0
+    for(let j=0;j<height*.52;j+=2)for(let i=0;i<width;i+=2){
+      const k=(j*width+i)*4,v=T.DataUtils.fromHalfFloat(data[k])+T.DataUtils.fromHalfFloat(data[k+1])
+      if(v>best){best=v;column=i}
     }
+    // A long exposure picks up town glow. Turn it back into a deep blue night.
+    if(sky==='night')for(let k=0;k<data.length;k+=4){
+      const v=T.DataUtils.fromHalfFloat(data[k])*.3+T.DataUtils.fromHalfFloat(data[k+1])*.4+T.DataUtils.fromHalfFloat(data[k+2])*.3
+      const star=v*.5/(1+v*.42)
+      data[k]=T.DataUtils.toHalfFloat(star*.42)
+      data[k+1]=T.DataUtils.toHalfFloat(star*.62)
+      data[k+2]=T.DataUtils.toHalfFloat(star*1.15)
+    }
+    // Keep the sun's own disc from being counted twice, by the light and here.
+    const cap=T.DataUtils.toHalfFloat(sky==='night'?6:22)
+    for(let k=0;k<data.length;k++)if(data[k]>cap && (k&3)!==3)data[k]=cap
+    map.mapping=T.EquirectangularReflectionMapping
+    map.needsUpdate=true
+    const [x,,z]=SUNS[sky]
+    return (column/width-.5)*Math.PI*2-Math.atan2(z,x)
   }
-  map.mapping=T.EquirectangularReflectionMapping
-  map.needsUpdate=true
-  }
-  fitSky(hdr,false)
-  scene.backgroundRotation.y=scene.environmentRotation.y=-.70
+  const turns={day:facing(hdr as T.DataTexture,'day')} as Record<Sky,number>
   // Keep the filtered lighting environment. For the visible sky use the
   // source panorama directly, avoiding a second, 1024px half-float cubemap.
-  const rotation=uniform(new T.Matrix4().makeRotationFromEuler(scene.backgroundRotation).transpose())
+  const rotation=uniform(new T.Matrix4())
   const directionUV=equirectUV(rotation.mul(vec4(positionWorldDirection,0)).xyz.normalize())
-  const sky=texture(hdr,directionUV,0)
-  const skyIntensity=uniform(.38)
+  const skyTexture=texture(hdr,directionUV,0)
+  const skyIntensity=uniform(1)
   if(economy){
     // The panorama is the last opaque draw. Its depth test rejects pixels
     // under the dash, road, enclosed tunnel, traffic and port.
@@ -85,7 +92,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const direction=modelViewMatrix.mul(vec4(positionLocal,0))
     const clip=cameraProjectionMatrix.mul(vec4(direction.xyz,1))
     material.vertexNode=vec4(clip.xy,clip.w,clip.w)
-    material.colorNode=sky.mul(skyIntensity)
+    material.colorNode=skyTexture.mul(skyIntensity)
     material.side=T.BackSide
     material.depthWrite=false
     material.fog=false
@@ -94,39 +101,42 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     dome.frustumCulled=false
     scene.add(dome)
   }
-  function environment(map:T.DataTexture){
-    scene.environment=map
-    if(economy){
-      sky.value=map
-      skyIntensity.value=cloudy?.177:.38
-    }else scene.background=map
-  }
-  scene.backgroundIntensity=.38
-  scene.environmentIntensity=.095
-  const fog=new T.FogExp2(0x7d8297,.00174)
+  const fog=new T.FogExp2(0xb4cbdd,.00007)
   scene.fog=fog
   const light=daylight(renderer,scene,!!economy,vehicles.prepareShadows,shadowQuality)
-  // Partially occlude the broad sunset lobe in the wet asphalt under a
-  // blocker. Direct illumination already uses the same depth comparison.
-  highway.pavement.aoNode=float(light.visibility as unknown as T.Node<'float'>).mul(.39).add(.61)
-  let cloudMap:T.DataTexture|undefined,cloudy=false
-  environment(hdr)
-  async function changeSky(overcast:boolean) {
-    if(overcast && !cloudMap){
-      const map=await new HDRLoader().loadAsync('/surface/overcast.hdr')
-      fitSky(map,true)
-      cloudMap=map
+  const skies={day:hdr} as Record<Sky,T.DataTexture>
+  // Backdrop strength, haze color and thickness, lamps, road moisture.
+  const moods={day:[1,0xb4cbdd,.00007,0,0],sunset:[.42,0xa9826f,.00009,.35,.16],night:[.075,0x0a1120,.00012,1,.3]} as const
+  let sky:Sky='day'
+  async function changeSky(next:Sky) {
+    if(!skies[next]){
+      const map=await new HDRLoader().loadAsync('/map/sky-'+next+'.hdr') as T.DataTexture
+      turns[next]=facing(map,next)
+      skies[next]=map
     }
-    cloudy=overcast
-    environment(cloudy?cloudMap!:hdr)
-    scene.backgroundIntensity=cloudy?.177:.38
-    fog.color.set(cloudy?0x8799ae:0x7d8297)
-    fog.density=cloudy?.00235:.00174
-    light.invalidate()
+    sky=next
+    const [strength,haze,thickness,lamps,damp]=moods[sky]
+    scene.environment=skies[sky]
+    scene.backgroundRotation.y=scene.environmentRotation.y=turns[sky]
+    rotation.value.makeRotationFromEuler(scene.backgroundRotation).transpose()
+    if(economy){
+      skyTexture.value=skies[sky]
+      skyIntensity.value=strength
+    }else scene.background=skies[sky]
+    scene.backgroundIntensity=strength
+    fog.color.set(haze)
+    fog.density=thickness
+    setSun(sky)
+    light.setSky(sky)
+    water.setSky(sky)
+    highway.setNight(lamps,damp)
+    city.setNight(lamps)
+    forest.setGlow(sky==='day'?.16:sky==='sunset'?.09:0)
+    snowfall.setGlow(sky==='day'?1:sky==='sunset'?.75:.3)
     lastMirror=-1000
     lastMode=-1
   }
-  const rear=new T.PerspectiveCamera(31,4,.15,400)
+  const rear=new T.PerspectiveCamera(31,4,.15,2600)
   // All three mirror UV crops fit this subrectangle. Keep the original
   // texel density while omitting the unused outer rows and columns.
   rear.setViewOffset(768,192,96,28,576,136)
@@ -143,7 +153,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     lastMode=-1
     lastMirror=-1000
   }
-  const direction=new T.Vector3()
+  const direction=new T.Vector3(),velocity=new T.Vector3()
+  let shadeNow=1
   const timer=new T.GPUTimer(renderer)
   let lastProbe=-Infinity,pendingProbe=false,freshGPU:number|undefined
   let probeSupported=!!device?.features.has('timestamp-query')
@@ -197,10 +208,17 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     if(probe){timer.begin();lastProbe=now;pendingProbe=true}
     const {player,eye}=vehicles.drivers[p.model]
     const instruments=vehicles.update(frame,mode,t)
-    port.update(p.s,t)
     player.updateMatrixWorld()
-    highway.update(p,player.matrixWorld,cloudy)
-    light.update(frame,cloudy)
+    highway.update(p,player.matrixWorld,player.position)
+    // Load forests ahead of a jump or a menu, then a stand at a time.
+    const jumped=Math.abs(distance(p.s,lastS))>60 || intro
+    forest.update(player.position.x,player.position.z,jumped?60:1)
+    const sunlit=sky==='night'?1:terrain.sample(terrain.light,sky==='day'?1:2,player.position.x,player.position.z)
+    shadeNow=jumped?sunlit:shadeNow+(sunlit-shadeNow)*.06
+    light.update(frame,shadeNow)
+    const here=road(p.s,0,p.route)
+    velocity.set(Math.sin(here.yaw+p.yaw),0,Math.cos(here.yaw+p.yaw)).multiplyScalar(p.speed)
+    snowfall.update(here.snow,player.matrixWorld,velocity,t)
     const shake=p.impact*Math.sin(58*t)
     const rush=motion && !intro?6*T.MathUtils.smoothstep(Math.abs(p.speed),28,78)+kick*2.4:0
     kick=kick<.01?0:kick*Math.exp(-Math.min(100,Math.max(0,now-previousTime))/130)
@@ -215,7 +233,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     // The eye leads a corner and the chase arm trails it. Measure the actual
     // chassis rotation so countersteering or turning at rest cannot jerk the view.
     const dt=Math.min(.1,Math.max(0,(now-previousTime)/1000))
-    const heading=road(p.s).yaw+p.yaw
+    const heading=here.yaw+p.yaw
     const delta=heading-lastHeading
     const rotated=Math.atan2(Math.sin(delta),Math.cos(delta))
     const decay=Math.exp(-dt/.135)
@@ -255,6 +273,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
         rear.quaternion.copy(player.quaternion)
         player.visible=false
         vehicles.prepare(frame,rear,mode,t,mirror.height,true)
+        landscape.select(rear)
         renderer.setRenderTarget(mirror)
         renderer.render(scene,rear)
         renderer.setRenderTarget(null)
@@ -279,6 +298,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     }
     light.capture()
     vehicles.prepare(frame,camera,mode,t,targetHeight)
+    landscape.select(camera)
+    water.update(camera.position,t)
+    city.update(t)
     if(quality==='high'){
       advanced??=optics(renderer,scene,camera)
       advanced.render(mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)
@@ -294,5 +316,6 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     },()=>{pendingProbe=false;probeSupported=false})
     return (now===lastMirror?1:0) | (instruments?2:0)
   }
-  return {scene,render,resize,light,timing,dimensions,targets:()=>quality==='high'?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setMotion,pulse,setWarming:vehicles.setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  await changeSky('day')
+  return {scene,terrain,render,resize,light,timing,dimensions,targets:()=>quality==='high'?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setMotion,pulse,setWarming:vehicles.setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

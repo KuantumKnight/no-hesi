@@ -94,7 +94,7 @@ export function createSkidMarks(scene:T.Scene){
       count--
     }
     const start=(head+count)%capacity
-    let added=0, curvature:number|undefined
+    let added=0, here:ReturnType<typeof road>|undefined
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
     for(let i=0;i<4;i++){
       const trail=trails[i]
@@ -106,8 +106,8 @@ export function createSkidMarks(scene:T.Scene){
       const hub=wheels[i].position
       const forward=hub.z*c-hub.x*s
       const d=p.d-hub.x*c-hub.z*s
-      curvature??=road(p.s).curvature
-      const at=road(p.s+forward/(1+d*curvature),d)
+      here??=road(p.s,0,p.route)
+      const at=road(p.s+forward/(1+d*here.curvature)/here.scale,d,p.route)
       const x=at.x,y=at.y+.008,z=at.z
       const vx=x-trail.x,vz=z-trail.z
       const length=Math.hypot(vx,vz)
