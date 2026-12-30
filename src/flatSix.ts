@@ -9,7 +9,7 @@ export function flatSix(player:T.Group){
   const wheels=['FL','FR','RL','RR'].map(side=>player.getObjectByName('Wheel_'+side)!)
   const calipers=['FL','FR'].map(side=>player.getObjectByName('Brake_'+side)!)
   const steering=player.getObjectByName('Steering_Wheel')!
-  steering.position.y+=.006
+  steering.position.y+=.014
   // Centre instrument sits just ahead of the original unlit analog tachometer.
   const gauge=new T.Mesh(new T.CircleGeometry(.055,64),screens.material)
   gauge.position.set(.34,.850,.431)

@@ -28,6 +28,20 @@ Use the arrows below the car to browse and the swatches to change paint. Each ca
 
 There are 432 ordinary drivers and 48 fast drivers. The Aventador and E46 drivers look for passes earlier, take smaller gaps and accelerate harder. The other nine models yield when they can. The mix is seeded across both carriageways. How many fast drivers you see depends on traffic and your speed.
 
+### Cockpit instruments
+
+The digital speedometer reads road speed in km/h, including in reverse. Each tachometer follows engine RPM through downshifts and wheel slip. The automatic gearbox shows its current gear and switches to **R** in reverse.
+
+| Car | Where to look |
+| --- | --- |
+| M4 Winged | Twin analog dials, digital speed and a yellow gear number below the shift lights. The lights fill from both ends as revs climb. |
+| M4 Competition | Speed on the left, gear on the right and a counterclockwise rev scale. The navigation screen also shows RPM. |
+| RX-8 | Digital speed inside the 10,000 RPM dial, gear in the right pod and a red RPM display above the vents. |
+| GR Supra | Speed to the left of the rev arc and gear in the middle. The red sector continues beyond 7,000 to accommodate the game's 7,400 RPM tune. |
+| 911 | Speed and gear inside the blue tachometer. The side screens estimate acceleration from chassis motion and power from the torque curve and throttle. |
+
+The displays are drawn in code to fit the existing 3D models. The race trim, metric scales and shift cues follow the game tunes and reference interiors. The RX-8's fuel and temperature needles remain part of its original artwork.
+
 Choose **Start drive** once the cockpit is ready. The gear selector is automatic. A press of roughly two thirds of a second on a steering key moves about one lane at the initial speed. Release early, allow for steering return and watch the mirrors. Steering assistance follows the road tangent at speed. It does not target a lane center.
 
 | Action | Keyboard | Standard gamepad |
@@ -66,6 +80,7 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/intel-views.mjs after before` | Compare ten deterministic Intel views with an existing `before` set |
 | `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations |
 | `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
+| `node scripts/clusters.mjs` | Check all five cockpit displays against the dev server at idle, speed, shifts, limiter and reverse |
 | `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
 | `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
 | `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |
