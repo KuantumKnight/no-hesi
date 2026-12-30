@@ -325,6 +325,6 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
       light.position.set(path.x,path.y+(bridge?8.36:12.6),path.z)
     })
     for(const section of sections) section.group.visible=Math.abs(distance(section.s,p.s)) < 1100
-    surface.update(vehicle)
+    surface.update(vehicle,p.flash)
   }}
 }

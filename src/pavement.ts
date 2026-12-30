@@ -35,7 +35,7 @@ export async function pavement(compressed=false) {
   const base = texture(asphalt,u).rgb
   const grain = texture(roughness,u).r
   const patches = texture(roughness,vec2(d.mul(.116),s.mul(.037))).r
-  const rider = uniform(new T.Vector4())
+  const rider = uniform(new T.Vector4()), beam = uniform(0)
   const wet = attribute('wet','float')
   const marks = abs(d)
   const dash = min(abs(marks.sub(5.45)),abs(marks.sub(9.15)))
@@ -80,6 +80,9 @@ export async function pavement(compressed=false) {
   const side = abs(offset.dot(vec2(rider.w.negate(),rider.z)))
   const low = smoothstep(2.2,7,forward).mul(smoothstep(68,12,forward))
     .mul(smoothstep(1,.13,side.div(max(1,forward.mul(.21).add(1.65)))))
+  // A headlight flash throws a longer, narrower pool down the lane.
+  const high = smoothstep(6,20,forward).mul(smoothstep(150,40,forward))
+    .mul(smoothstep(1,.2,side.div(max(1,forward.mul(.05).add(2.2))))).mul(beam)
   const under = smoothstep(TUNNEL[0],TUNNEL[0]+15,s).mul(smoothstep(TUNNEL[1],TUNNEL[1]-15,s))
   let hot = cos(s.sub(OUTDOOR_LAMPS.anchor).mul(Math.PI*2/OUTDOOR_LAMPS.spacing)).mul(.5).add(.5).pow(2)
   for(const [from,to] of missingOutdoorPoolIntervals)
@@ -90,8 +93,11 @@ export async function pavement(compressed=false) {
   const lamp = mix(hot.mul(smoothstep(17,3,marks)),strip.mul(cross),under)
   const pool = vec3(1,.695,.403).mul(lamp).mul(mix(.29,.92,under))
   const bounce = mix(tarmac.mul(1.1),paint.mul(.82),stripe)
-  mat.emissiveNode=bounce.mul(pool.add(vec3(.84,.923,1).mul(low.mul(mix(1.18,1.93,under)))))
+  mat.emissiveNode=bounce.mul(pool.add(vec3(.84,.923,1).mul(low.mul(mix(1.18,1.93,under)).add(high.mul(2.6)))))
   // Wall panel baking needs a drawable image. Only its baked output is uploaded.
   const panel=concrete instanceof T.CompressedTexture?await loader.loadAsync('/surface/concrete_diff_2k.jpg'):concrete
-  return { mat,barrier,bridgeMaterial,panel, update:(vehicle: T.Matrix4) => rider.value.set(...headlightBasis(vehicle.elements)) }
+  return { mat,barrier,bridgeMaterial,panel, update:(vehicle: T.Matrix4,flash=false) => {
+    rider.value.set(...headlightBasis(vehicle.elements))
+    beam.value=flash?1:0
+  } }
 }

@@ -139,7 +139,19 @@ async function mixer(ctx:AudioContext) {
       tone.stop(t+.36)
     }
   }
-  return {volume,recordings,accent,update(frame:Frame,inside:boolean,preview:boolean) {
+  // The relay click of an indicator, a little higher on than off.
+  function tick(on:boolean){
+    const t=ctx.currentTime,tone=ctx.createOscillator(),level=ctx.createGain()
+    tone.type='square'
+    tone.frequency.setValueAtTime(on?1850:1380,t)
+    tone.frequency.exponentialRampToValueAtTime(on?700:520,t+.012)
+    level.gain.setValueAtTime(.022,t)
+    level.gain.exponentialRampToValueAtTime(.0001,t+.022)
+    tone.connect(level).connect(compressor)
+    tone.start(t)
+    tone.stop(t+.03)
+  }
+  return {volume,recordings,accent,tick,update(frame:Frame,inside:boolean,preview:boolean) {
     const p=frame.player,t=ctx.currentTime
     if(t-lastTime<.012)return
     lastTime=t
@@ -234,5 +246,6 @@ export class DriveAudio {
   }
   update(frame:Frame,cockpit:boolean){this.mix?.update(frame,cockpit,this.preview)}
   accent(side:number,strength:number,combo:number){this.mix?.accent(side,strength,combo)}
+  tick(on:boolean){this.mix?.tick(on)}
   state(){return this.mix?this.ctx?.state:'loading'}
 }

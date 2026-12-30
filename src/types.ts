@@ -4,7 +4,10 @@ export interface DriverInput {
   laneChangeSensitivity?: number // 1 is the base response, also used by tapes without this field
   throttle: number
   brake: number
+  brakePower?: number // 1 to 2 times the car's standard braking. Missing means 1
   handbrake: boolean
+  signal?: number // Blinkers: -1 left, 1 right, 2 hazards
+  flash?: boolean // High beams held. Each new press asks the car ahead to move
   analog: boolean
   manual?: boolean // Hold the selected gear. Missing in older tapes, which stay automatic
   shift?: number // One-tick paddle request, +1 up or -1 down. Used only with manual
@@ -45,6 +48,9 @@ export interface Player extends CarPose {
   pitch: number // nose up
   roll: number // left side up
   slip: number
+  signal?: number
+  signalTicks?: number // since the blinkers were switched on
+  flash?: boolean
   draft?: number // 0 in clean air, towards 1 close behind another vehicle
   impact: number
 }

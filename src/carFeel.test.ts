@@ -236,3 +236,66 @@ test('three cars abreast ahead of the player open a gap without braking',()=>{
   assert(Math.max(...s)-Math.min(...s)>22)
   assert(!braked)
 })
+
+test('brake power shortens stops smoothly up to 2x, stays controllable and defaults to standard',()=>{
+  for(const model of specs.keys())for(const wet of [0,.8]){
+    const stop=(brakePower?:number,steer=0)=>{
+      const car=newCar(0,7.3,150/3.6,model)
+      let peakYaw=0
+      for(let i=0;i<1400 && car.pose.speed>0;i++){
+        advance(car,{...coast,brake:1,brakePower,steer},{...flat,wet})
+        peakYaw=Math.max(peakYaw,Math.abs(car.pose.yaw))
+      }
+      assert.equal(car.pose.speed,0)
+      return {metres:car.pose.s,peakYaw}
+    }
+    const base=stop().metres
+    assert.equal(stop(1).metres,base)
+    let last=base
+    for(const power of [1.25,1.5,1.75,2]){
+      const {metres,peakYaw}=stop(power)
+      assert(metres<last-1)
+      assert(peakYaw<.02,'Pulled to one side')
+      last=metres
+    }
+    assert(last>base*.45 && last<base*.6)
+    assert.equal(stop(9).metres,last)
+    // No spin when braking hard with some lock on.
+    const car=newCar(0,7.3,150/3.6,model)
+    for(let i=0;i<90;i++)advance(car,{...coast,brake:1,brakePower:2,steer:i<40?1:0},{...flat,wet})
+    assert(Math.abs(car.pose.yaw)<.5 && Math.abs(car.lateral)<4)
+  }
+})
+
+test('flashing asks the car ahead to move, some drivers need asking twice, and nobody moves into danger',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  const npc=(over:object)=>({...scene.cars[0],dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],s:1050,yaw:0,wait:0,signal:0,signalTicks:0,drift:0,accel:0,speed:28,cruise:28,...over})
+  const run=(cars:object[],flashes:number,ticks=360)=>{
+    sim.restore({tick:0,car:newCar(1000,LANES[0],28),cars:cars as typeof scene.cars})
+    for(let i=0;i<ticks;i++)sim.step({...coast,throttle:.12,flash:i%60<10 && i<flashes*60,tick:sim.tick+1})
+    return sim.snapshot().cars[0]
+  }
+  assert.equal(run([npc({})],0).lane,0)
+  assert.equal(run([npc({})],1).lane,1)
+  const g63=7
+  assert.equal(run([npc({model:g63})],1).lane,0)
+  assert.equal(run([npc({model:g63})],2).lane,1)
+  // A truck alongside: stay put rather than side-swipe it.
+  assert.equal(run([npc({}),npc({id:2,s:1051,lane:1,d:LANES[1],model:4})],1,150).lane,0)
+})
+
+test('commuters stay in lane on a clear road and pass only a slower car',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  for(let model=0;model<9;model++){
+    const npc=(over:object)=>({...scene.cars[0],dir:1,model,highSpeed:false,lane:1,d:LANES[1],s:3000,yaw:0,wait:0,signal:0,signalTicks:0,drift:0,accel:0,speed:28,cruise:28,...over})
+    const settle=(cars:object[])=>{
+      sim.restore({tick:0,car:newCar(0,LANES[1],20),cars:cars as typeof scene.cars})
+      for(let i=0;i<1500;i++)sim.step({...coast,throttle:.1,tick:sim.tick+1})
+      return sim.snapshot().cars[0].lane
+    }
+    assert.equal(settle([npc({})]),1)
+    assert.equal(settle([npc({}),npc({id:2,s:3060,speed:30,cruise:30,model:0})]),1)
+    // The truck never uses the fast lane, so it stays behind.
+    assert.equal(settle([npc({}),npc({id:2,s:3060,speed:18,cruise:18,model:4,wait:99})]),model===4?1:0)
+  }
+})

@@ -6,6 +6,7 @@ import {createView} from './view.ts'
 import {distance,wrap,districtName,TUNNEL} from './road.ts'
 import {jointsCrossed} from './roadFeel.ts'
 import {createHud} from './hud.ts'
+import {lit} from './signals.ts'
 import type {Frame, DriverInput} from './types.ts'
 
 const menu = document.querySelector('main')!
@@ -21,7 +22,7 @@ const config = document.querySelector('#config')!
 const test = new URLSearchParams(location.search).has('test')
 const audio = new DriveAudio()
 const keys = new Set<string>()
-let laneChangeSensitivity=1, manual=false
+let laneChangeSensitivity=1, brakePower=1, manual=false, signal=0, signalFrom=0
 const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
 let current:Frame, previous:Frame, at=0
 worker.onmessage = ({data}) => {
@@ -73,6 +74,9 @@ function controls(pad:Gamepad|null|undefined):DriverInput {
     brake:button('KeyS','ArrowDown') || pad?.buttons[6]?.value || 0,
     steer:digital||stick,
     laneChangeSensitivity,
+    brakePower,
+    signal,
+    flash:keys.has('KeyF')||!!pad?.buttons[12]?.pressed,
     handbrake:keys.has('Space')||!!pad?.buttons[0]?.pressed,
     analog:!digital && !!stick,
     manual
@@ -321,6 +325,23 @@ async function main() {
   function recall(key:string){
     try{return localStorage.getItem('no-hesi.'+key)}catch{return null}
   }
+  const brakes=document.querySelector<HTMLInputElement>('#brakePower')!
+  const brakeReadout=document.querySelector<HTMLOutputElement>('#brakeValue')!
+  const savedBrakes=Number(recall('brakePower'))
+  if(savedBrakes>=+brakes.min && savedBrakes<=+brakes.max)brakes.valueAsNumber=savedBrakes
+  function updateBrakes(){
+    brakePower=brakes.valueAsNumber
+    brakeReadout.value=brakePower.toFixed(1)+'×'
+    brakes.setAttribute('aria-valuetext',brakePower.toFixed(1)+' times')
+  }
+  updateBrakes()
+  brakes.oninput=updateBrakes
+  brakes.onchange=()=>remember('brakePower',brakes.value)
+  document.querySelector<HTMLButtonElement>('#resetBrakes')!.onclick=()=>{
+    brakes.value=brakes.defaultValue
+    updateBrakes()
+    remember('brakePower',brakes.value)
+  }
   const gearbox=document.querySelector<HTMLSelectElement>('#gearbox')!
   if(recall('gearbox')==='manual')gearbox.value='manual'
   manual=gearbox.value==='manual'
@@ -345,6 +366,30 @@ async function main() {
     hud.setEnabled(scoring.checked)
     remember('scoring',scoring.checked?'on':'off')
   }
+  // Press again to cancel. A turn signal also cancels once the lane change is done.
+  function indicate(side:number){
+    if(!playing)return
+    signal=signal===side?0:side
+    signalFrom=current.player.d
+  }
+  const [leftArrow,beamLight,rightArrow]=document.querySelectorAll('#turn svg')
+  let arrowState=0,beamState=false
+  function showSignals(){
+    const p=current.player
+    if(Math.abs(signal)===1 && (p.d-signalFrom)*signal>2.7 && Math.abs(p.yaw)<.035)signal=0
+    if(!!p.flash!==beamState){
+      beamState=!!p.flash
+      beamLight.classList.toggle('on',beamState)
+    }
+    const [left,right]=lit(p.signal,p.signalTicks)
+    const next=+left+2*+right
+    if(next===arrowState)return
+    // Silent when the driver cancels, a click for every flash in between.
+    if(next || p.signal)audio.tick(!!next)
+    arrowState=next
+    leftArrow.classList.toggle('on',left)
+    rightArrow.classList.toggle('on',right)
+  }
   function paddle(shift:number){if(playing && manual)worker.postMessage({shift})}
   volume.oninput=()=>audio.setVolume(+volume.value/100)
   fov.oninput=()=>dirty=true
@@ -368,6 +413,7 @@ async function main() {
     controller.sample(0,0)
     menu.hidden=active
     hud.setVisible(active)
+    document.querySelector<HTMLElement>('#turn')!.hidden=!active
     if(!active)hud.checkpoint()
     showSettings(false)
     if(active)void audio.start().catch(e=>{console.error(e);status.textContent="Sound unavailable. Reload to retry."})
@@ -388,7 +434,8 @@ async function main() {
     const input=controls(pad)
     if(!lastInput || input.steer!==lastInput.steer || input.laneChangeSensitivity!==lastInput.laneChangeSensitivity ||
         input.throttle!==lastInput.throttle || input.brake!==lastInput.brake ||
-        input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog || input.manual!==lastInput.manual){
+        input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog || input.manual!==lastInput.manual ||
+        input.brakePower!==lastInput.brakePower || input.signal!==lastInput.signal || input.flash!==lastInput.flash){
       lastInput=input
       worker.postMessage({input})
     }
@@ -418,6 +465,9 @@ async function main() {
       choice.dispatchEvent(new Event('change'))
     }
     if(e.code==='KeyR')worker.postMessage({reset:true})
+    if(e.code==='Comma')indicate(-1)
+    if(e.code==='Period')indicate(1)
+    if(e.code==='KeyH')indicate(2)
     if(e.code==='KeyX')paddle(1)
     if(e.code==='KeyZ')paddle(-1)
   })
@@ -467,6 +517,9 @@ async function main() {
       if(down & (1<<2))worker.postMessage({reset:true})
       if(down & (1<<5))paddle(1)
       if(down & (1<<4))paddle(-1)
+      if(down & (1<<14))indicate(-1)
+      if(down & (1<<15))indicate(1)
+      if(down & (1<<13))indicate(2)
     }
     if(current && (playing||dirty)){
       const t0=performance.now()
@@ -475,6 +528,7 @@ async function main() {
       const frame=playing&&current.player.model===selectedCar?interpolated(now):{...current,player:{...current.player,model:selectedCar}}
       if(playing){
         audio.update(frame,mode===0)
+        showSignals()
         // Score the worker's own frames. Presented poses are interpolated.
         for(const {kind,combo,side} of hud.update(current,now)){
           if(kind==='pass')continue

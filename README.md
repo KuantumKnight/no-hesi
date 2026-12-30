@@ -48,6 +48,8 @@ The displays are drawn in code to fit the existing 3D models. The race trim, met
 
 Open **Driving settings** and adjust **Lane change sensitivity** from 50% to 250%. The reset arrow selects the new default of 175%. At the starting speed, try a 0.4-second key press for about one lane. Holding the key clears a lane in under a second. Higher settings need shorter taps. Your browser keeps your previous setting across all five cars when local storage is available.
 
+**Brake power** goes from 1× to 2×. At 2× the cars stop in roughly half the distance. It is also saved in your browser.
+
 Choose **Start drive** once the cockpit is ready. The gearbox is automatic by default. Select 100% sensitivity for the gentlest standard response. Release early, allow for steering return and watch the mirrors. A held key or stick deflection keeps turning. On release, the wheel unwinds and the car settles toward the road heading without selecting a lane.
 
 | Action | Keyboard | Standard gamepad |
@@ -57,6 +59,9 @@ Choose **Start drive** once the cockpit is ready. The gearbox is automatic by de
 | Steer | A / D or ← / → | Left stick |
 | Hold to look in the cockpit | Q / E or drag with the mouse | Right stick |
 | Rear handbrake | Space | A |
+| Signal left / right, press again to cancel | , / . | D-pad left / right |
+| Hazard lights | H | D-pad down |
+| Flash headlights | F | D-pad up |
 | Shift down / up with the manual gearbox | Z / X | LB / RB |
 | Cockpit, chase, hood | C | Y |
 | Reposition in a clear lane | R | X |
@@ -66,6 +71,10 @@ Choose **Start drive** once the cockpit is ready. The gearbox is automatic by de
 Press **C** once for the chase view. Brake with **S** to see the rear lamps brighten. At speed, hold **Space** briefly while turning to see the sliding tires leave marks. Each tire leaves its own trail, which fades as you drive.
 
 Choose **Manual** under Driving settings to hold gears yourself. The engine bounces off its limiter, and a downshift that would over-rev is refused. The car returns to first at a stop. Close behind another vehicle, its slipstream reduces drag.
+
+**Flash your headlights** at a slower car in your lane and it will look for a safe way out. Most drivers need one flash. The delivery van and the G 63 need two. Indicate, and a driver beside you leaves a space.
+
+Traffic drivers have their own habits. The Prius saves fuel, the 190 E and trucks keep right, the Focus is nervous, and the E30, Passat and G 63 press on. Everyone moves over for a racer when there is room.
 
 **Close-pass score** rewards tight, clean overtakes above 97 km/h. Close, razor-close and threaded passes raise a multiplier up to ×10, which lasts five seconds. Touching anything ends the run. Records stay in your browser.
 

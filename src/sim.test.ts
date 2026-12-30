@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createSim, trafficModels } from './sim.ts'
+import { createSim, signalDelay, trafficModels } from './sim.ts'
 import { advance, newCar, specs } from './dynamics.ts'
 import { distance, LANES, LENGTH, road } from './road.ts'
 import type { DriverInput } from './types.ts'
@@ -373,15 +373,16 @@ test('a driver reserves the destination and signals before the lane change start
       origin=car.d
       assert.equal(Math.abs(direction),1)
     }
+    const delay=signalDelay(sim.snapshot().cars.find(c=>c.id===car.id)!)
     if(car.signalTicks===0){
-      assert.ok(phase>(car.highSpeed?42:90))
+      assert.ok(phase>delay)
       assert.ok((car.d-origin)*direction>3.4)
       return
     }
     assert.equal(car.signal,direction)
     assert.equal(car.signalTicks,++phase)
-    if(phase<=(car.highSpeed?42:90))assert.ok(Math.abs(car.d-origin)<.01)
-    if(phase===160)assert.ok((car.d-origin)*direction>.4)
+    if(phase<=delay)assert.ok(Math.abs(car.d-origin)<.01)
+    if(phase===delay+70)assert.ok((car.d-origin)*direction>.4)
   }
   assert.fail('No complete signalled lane change')
 })

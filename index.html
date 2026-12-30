@@ -13,6 +13,7 @@
 <body class="loading">
   <canvas id="road" aria-label="Port Meridian highway driving simulator"></canvas>
   <div id="style" aria-hidden="true" hidden><div><b></b><i></i></div><u></u><p></p></div>
+  <div id="turn" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M11 3 2 12l9 9v-5h11V8H11Z"/></svg><svg class="beam" viewBox="0 0 24 24"><path d="M13 4c6 0 9 4 9 8s-3 8-9 8c-2-5-2-11 0-16ZM2 6h8M2 10h7M2 14h7M2 18h8"/></svg><svg viewBox="0 0 24 24"><path d="m13 3 9 9-9 9v-5H2V8h11Z"/></svg></div>
   <main id="menu">
     <header>
       <div class="brand"><img src="/mark.svg" alt=""> NO HESI</div>
@@ -46,6 +47,14 @@
         </button>
         <input id="laneChangeSensitivity" type="range" min="50" max="250" step="5" value="175">
       </div>
+      <div id="brakeControl">
+        <label for="brakePower">Brake power</label>
+        <output id="brakeValue" for="brakePower">1.0×</output>
+        <button type="button" id="resetBrakes" title="Reset to 1×" aria-label="Reset brake power to 1 times">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 2 8"/></svg>
+        </button>
+        <input id="brakePower" type="range" min="1" max="2" step="0.1" value="1">
+      </div>
       <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · Z / X</option></select></label>
       <label>Graphics<select id="quality" disabled><option value="high">High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
       <label>Resolution<select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
@@ -61,6 +70,9 @@
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</div>
       <div><kbd>Q</kbd><kbd>E</kbd> Look</div>
       <div><kbd>Space</kbd> Handbrake</div>
+      <div><kbd>,</kbd><kbd>.</kbd> Signal</div>
+      <div><kbd>H</kbd> Hazards</div>
+      <div><kbd>F</kbd> Flash</div>
       <div><kbd>C</kbd> Camera</div>
       <div><kbd>R</kbd> Reset</div>
       <div><kbd>Esc</kbd> Pause</div>

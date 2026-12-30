@@ -226,6 +226,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
   const {MASS,INERTIA,FRONT,REAR,WHEELBASE,CG,TRACK,aero,drag,grip:rubber,
     frontDrive,wheelResponse,brakeFront,brakeRear,rollGain,pitchGain,rollFront,aeroFront,traction} = specs[p.model]
   const { pull, brake } = drivetrain(car, input)
+  const brakePower = clamp(input.brakePower ?? 1, 1, 2)
   steering(car, input, path)
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
   const speed = p.speed
@@ -265,13 +266,16 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     const brakingSlip = -ratio * Math.sign(vx)
     wheel.abs = approach(wheel.abs, brake && Math.abs(vx) > 2 && brakingSlip > .13 ? .1 : 1,
       brakingSlip > .13 ? 27 : 8)
-    const brakeForce = locked ? 11500 : brake * (front ? brakeFront : brakeRear) * wheel.abs
+    const brakeForce = locked ? 11500 : brake * (front ? brakeFront : brakeRear) * brakePower * wheel.abs
     // Reserve grip for cornering before a driven wheel spins up. Without
     // this the high-output rear-drive tunes fishtail through a normal pass.
     // The carcass has to roll before it deflects, so the slip angle lags the hub.
     wheel.angle += (Math.atan2(vy, denom) - wheel.angle) * (1 - Math.exp(-denom * DT / RELAXATION[front ? 0 : 1]))
     const fy = -load * (front ? FRONT_STIFFNESS : REAR_STIFFNESS) * wheel.angle
-    const along = pull > 0 && (front ? frontDrive : 1 - frontDrive) ? traction : 1
+    // Standard brakes already reach the tires' limit. Extra power also raises
+    // grip along the tread, at the same slip, so ABS works as before.
+    const bite = brake && !locked ? 1 + (brakePower - 1) * Math.min(1, brake * 2) : 1
+    const along = bite * (pull > 0 && (front ? frontDrive : 1 - frontDrive) ? traction : 1)
     const capacity = Math.max(peak*.36,peak*.96*along-Math.abs(fy)*.59)
     const transferForce = (front ? frontBias : rearBias) * Math.sign(y)
     const drive = clamp(pull * (front ? frontDrive : 1 - frontDrive) * .5 - transferForce,-capacity,capacity)
@@ -282,7 +286,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
       long = (lo + hi) / 2
       const next = free - WHEEL_K * long
       wheel.speed = next - clamp(next, -WHEEL_K * brakeForce, WHEEL_K * brakeForce)
-      const fx = load * 17 * (wheel.speed - vx) / denom
+      const fx = load * 17 * bite * (wheel.speed - vx) / denom
       const demand = Math.sqrt((fx / along) ** 2 + (fy / SIDE_GRIP) ** 2) / peak
       const scale = demand < 3 ? 1 - demand / 3 + demand ** 2 / 27 : 1 / demand
       lat = fy * scale

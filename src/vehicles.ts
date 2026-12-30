@@ -17,6 +17,8 @@ import { specs, wheelAngle } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
 import { createRoadFeel } from './roadFeel.ts'
 import { mergeParts } from './mergeParts.ts'
+import { blinking, lit, playerSignals } from './signals.ts'
+import { hidesRearWheels, poseWheel } from './wheelPose.ts'
 import type { CarPose, Frame } from './types.ts'
 
 const models=trafficModels.map(m=>m.id)
@@ -84,7 +86,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   }
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
   const packTrafficShadows=trafficShadows(scene,horizon,traffic,refinedCasters)
-  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,setGloss:(on:boolean)=>void}
+  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,setGloss:(on:boolean)=>void,signals:ReturnType<typeof playerSignals>}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
   let active:Rig|undefined
@@ -130,9 +132,10 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
         mesh.receiveShadow=!!mat.isMeshStandardMaterial && !mat.userData.window &&
           !/light|lamp|mirror|lens|reflector/i.test(mat.name) && (mat.userData.interior || mat.emissive.getHex()===0)
       })
+      const signals=playerSignals(car.player,index)
       mergeParts(car.player)
       const updateShadows=playerShadows(model,car.wheels,car.radii)
-      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint)}
+      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
       cache.set(name,rig)
     }
     rig.setGloss(!compact)
@@ -260,25 +263,34 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     if(!motion || mode===-1)feel.reset()
     const {FRONT,WHEELBASE}=specs[p.model]
     const {heave,pitch:bump}=motion && mode!==-1?feel.update(p.s,p.d,dt,FRONT,WHEELBASE):still
-    const pitch=p.pitch+bump
+    // Boosted brakes load the nose harder than the springs could travel. Firm up
+    // the visible dive past the standard range to keep the bumper off the road.
+    const dive=p.pitch<-.05?-.05+(p.pitch+.05)*.25:p.pitch
+    const pitch=dive+bump
     player.position.y+=heave
     player.rotateX(-pitch)
     player.rotateZ(p.roll)
     steering.rotation.z = -p.steer*specs[p.model].steeringRatio
+    // Hidden wheels keep moving, so their shadows and skid marks stay right.
+    const bareRear=hidesRearWheels(p.model,mode)
     for(const [i,hub] of calipers.entries()){
-      hub.visible=!cockpit && mode!==2
+      hub.visible=!cockpit && mode!==2 && !(bareRear && i>1)
       hub.rotation.y=wheelAngle(p.steer,i,p.model)
       hub.position.y=radii[i]-hub.position.x*p.roll-hub.position.z*pitch-heave
     }
     for (const [i,wheel] of wheels.entries()) {
-      wheel.visible=!cockpit && mode!==2
+      wheel.visible=!cockpit && mode!==2 && !(bareRear && i>1)
       spin[i]=(spin[i]+p.tread[i]*dt/radii[i])%(2*Math.PI)
       const {x,z} = wheel.position
       wheel.position.y = radii[i] - x*p.roll - z*pitch - heave
-      wheel.rotation.set(spin[i],i<2?calipers[i].rotation.y:0,0,'YXZ')
+      const steer=i<2?calipers[i].rotation.y:0
+      poseWheel(wheel.quaternion,p.model,i,spin[i],steer)
+      wheel.userData.steer=steer
     }
     drivers[p.model].shade.update(p.s)
     setBrake(p.brake)
+    const [left,right]=lit(p.signal,p.signalTicks)
+    drivers[p.model].signals(left,right,!cockpit,warming)
     for(const glass of windows)glass.visible=!cockpit
     screens.material.visible=cockpit || p.model===4
     drivers[p.model].mirror.visible=cockpit
@@ -300,7 +312,8 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     if(!rear && mode!==0){
       const path=road(p.s,p.d)
       pose(p,path)
-      effects(p,0,time,path.wet,camera)
+      const [left,right]=lit(p.signal,p.signalTicks)
+      effects(p,0,time,path.wet,camera,left && right?2:+left-+right)
       plates.add(p,drivers[p.model].player.matrixWorld,bridgeShadeGain(p.s))
     }else if(rear){
       // Keep the player's body, lamps, plate and shadow out of the rear pass,
@@ -322,7 +335,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       bounds.radius=range<80?20:6.6
       if(!frustum.intersectsSphere(bounds)) continue
       transform.matrix.copy(matrix)
-      const signal=car.signalTicks%80<40?-car.signal:0
+      const signal=blinking(car.signalTicks)?-car.signal:0
       const view=effects(car,range,time,path.wet,camera,signal,!rear || range<70)
       bounds.radius=car.model===4?4.45:3.35
       if(!frustum.intersectsSphere(bounds))continue

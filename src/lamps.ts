@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { attribute, mix, smoothstep, texture, vec3, vec4, mrt, positionWorld } from 'three/tsl'
+import { attribute, float, mix, smoothstep, step, texture, vec3, vec4, mrt, positionWorld } from 'three/tsl'
 
 // Original red lens meshes, in player garage order. The Competition has
 // separate factory LED pipes. The other three cars need a light guide
@@ -121,6 +121,15 @@ const frontLens=[
   [514,842,405,706], [318,782,498,679]
 ]
 
+// Indicator window in each rear lens, as fractions from the inner to the outer
+// edge and from top to bottom. It sits clear of the stop and running lamps.
+// The Aventador uses solid cells, split where its outer Y-shaped lamp begins.
+const amberLens:([number,number,number,number]|null)[]=[
+  [.72,.97,.3,.76], [.68,.95,.26,.78], [.28,.86,.5,.7], [.2,.62,.42,.62], [.67,.84,.26,.76],
+  [.5,.97,.1,.42], [.6,.9,.42,.82], [.7,.93,.2,.8], [.75,.97,.16,.84], null, [.3,.9,.1,.38]
+]
+const AVENTADOR_SPLIT=.7
+
 function lensAtlas() {
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=512
@@ -214,6 +223,35 @@ function lensAtlas() {
   ring.addColorStop(1,'#0500ff')
   c.fillStyle=ring
   c.fillRect(-64,-64,128,128)
+  c.setTransform(.5,0,0,.5,0,0)
+  // The Aventador's two shades: stop lamp, then stop lamp with an indicator.
+  c.fillStyle='#c9ff00'
+  c.fillRect(768,768,256,128)
+  // E30 bumper lamp. Its round headlights stay out of it.
+  c.fillStyle='#0f0000'
+  c.fillRect(512,896,128,128)
+  // Blue now carries the indicator window alone. Clear the old tint first.
+  c.globalCompositeOperation='multiply'
+  c.fillStyle='#ffff00'
+  c.fillRect(0,0,1024,1024)
+  c.globalCompositeOperation='lighter'
+  c.fillStyle='#0000ff'
+  for(const [id,box] of amberLens.entries())if(box){
+    const [left,right,top,bottom]=box
+    c.fillRect((id%2)*512+left*512,(id>>1)*128+top*128,(right-left)*512,(bottom-top)*128)
+  }
+  // Shared front lens: a strip around the outer corner, beside the projectors.
+  c.fillRect(512+.75*512,640+.1*128,.21*512,.8*128)
+  c.fillRect(896,768,128,128)
+  c.fillRect(512,896,128,128)
+  // G 63: the ring around the headlight changes color, the projector stays on.
+  c.strokeStyle='#0000ff'
+  c.lineWidth=8
+  c.translate(256,960)
+  c.scale(4,1)
+  c.beginPath()
+  c.arc(0,0,55,0,Math.PI*2)
+  c.stroke()
   const map=new T.CanvasTexture(canvas)
   map.flipY=false
   return map
@@ -222,14 +260,19 @@ function lensAtlas() {
 export function trafficLights(){
   const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide})
   const state=attribute('lampState','vec3'), lens=attribute('lens','vec4')
-  const power=texture(lensAtlas(),lens.xy).rg
+  const power=texture(lensAtlas(),lens.xy).rgb
   const red=power.r.mul(.69).add(power.g.mul(state.x).mul(1.95)).add(.041)
   // Keep front/rear classification independent of filtering at atlas edges.
   const lamp=mix(vec3(1,.001,.006).mul(red),vec3(2.2,2.65,3.15).mul(power.r),lens.w)
-  const signal=smoothstep(.51,.62,lens.z.mul(state.y))
+  // Near lenses use their own indicator window. Beyond about 200 m the lamp is
+  // a few pixels wide, so the outer part of the solid lens stands in for it.
+  const same=lens.z.mul(state.y), window=power.b.mul(step(.05,same))
+  const signal=window.max(smoothstep(.6,.72,same))
+  // An unlit rear indicator is amber plastic, not a dead patch of red.
+  const resting=mix(lamp,vec3(.2,.052,.003),power.b.mul(.85).mul(float(1).sub(lens.w)))
   // A far-side emitter must stay dark through gaps in a simplified body.
   const facing=smoothstep(-.45,.1,state.z.mul(lens.w.mul(2).sub(1)))
-  mat.colorNode=mix(lamp,vec3(4.5,.84,.01),signal).mul(facing)
+  mat.colorNode=mix(resting,vec3(4.5,.95,.012),signal).mul(facing)
   return mat
 }
 
@@ -238,18 +281,24 @@ export function fitLenses(g:T.BufferGeometry,model:number,level:number,capacity:
   const lens=new T.BufferAttribute(new Int16Array(pos.count*4),4,true)
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i)
+    // Below .6 the side only selects a window. Far lenses store a true position.
+    const side=Math.sign(x)*.4
     lens.setW(i,z>0?1:0)
     if(z<0 && Math.abs(x)<.274 && y>.8)lens.setXYZ(i,.3125,.8125,0)
     else if(z<0 && y<(model===7?.65:.5))lens.setXYZ(i,.1875,.8125,0)
-    else if(z>0 && y<.46)lens.setXYZ(i,.5625,.8125,0)
-    else if(level===2)lens.setXYZ(i,z>0?.4375:.6875,.8125,x)
-    else if(z<0 && model===9)lens.setXYZ(i,.0625,.8125,x)
+    else if(z>0 && y<.46)lens.setXYZ(i,.5625,model===5?.9375:.8125,model===5?side:0)
+    else if(level===2){
+      const [left,right]=z>0?frontLens[model]:rearLens[model]
+      const across=T.MathUtils.clamp((Math.abs(x)*1000-left)/(right-left),.05,1)
+      lens.setXYZ(i,z>0?.4375:.6875,.8125,Math.sign(x)*across)
+    }
+    else if(z<0 && model===9)lens.setXYZ(i,Math.abs(x)>AVENTADOR_SPLIT?.9375:.8125,.8125,side)
     else if(z>0 && (model===5 || model===7)){
       const a=Math.abs(x)
       const dx=(a-(model===7?.632:a>.5?.591:.414))/(model===7?.109:.068)
       const dy=(y-(model===7?.894:.603))/(model===7?.109:.068)
       lens.setXYZ(i,.25+.25*T.MathUtils.clamp(dx,-.99,.99),
-        .9375+.0625*T.MathUtils.clamp(dy,-.97,.97),x)
+        .9375+.0625*T.MathUtils.clamp(dy,-.97,.97),model===7?side:0)
     }
     else{
       const [left,right,bottom,top]=z>0?frontLens[model]:rearLens[model]
@@ -257,8 +306,8 @@ export function fitLenses(g:T.BufferGeometry,model:number,level:number,capacity:
       const u=T.MathUtils.clamp((Math.abs(x)*1000-left)/(right-left),.01,.99)
       const v=T.MathUtils.clamp((top-y*1000)/(top-bottom),.03,.97)
       // The truck stacks its projector pair vertically.
-      if(z>0 && model===4)lens.setXYZ(i,(1+v)*.5,(5+u)*.125,x)
-      else lens.setXYZ(i,((id%2)+u)*.5,((id>>1)+v)*.125,x)
+      if(z>0 && model===4)lens.setXYZ(i,(1+v)*.5,(5+u)*.125,side)
+      else lens.setXYZ(i,((id%2)+u)*.5,((id>>1)+v)*.125,side)
     }
   }
   g.setAttribute('lens',lens)
@@ -369,11 +418,16 @@ export function lightEffects(batch:Batch){
     const facing=T.MathUtils.smoothstep(face,.25,.96)
     const direction=front?1:-1
     for(let side=-1;side<=1;side+=2){
-      const turning=side===signal
-      const tint=turning?amber:front?white:red
-      const strength=turning?.43:front?.24:brake?.38:.068
+      // Two on one car means hazards. The blinker adds to the lamp beside it.
+      const turning=side===signal || signal===2
+      const tint=front?white:red
+      const strength=front?.24:brake?.38:.068
       local.makeScale(direction*w,h,1).setPosition(side*x,y,z).premultiply(body)
       add(glow,tint,strength*facing)
+      if(turning){
+        local.makeScale(direction*w*.62,h,1).setPosition(side*(x+w*.12),y,z).premultiply(body)
+        add(glow,amber,.4*facing)
+      }
       if(wet<.07 || range>85)continue
       // The eye-to-virtual-lamp ray meets the wet road at this fraction.
       const dx=eye.x-side*x,dz=eye.z-z
@@ -385,7 +439,9 @@ export function lightEffects(batch:Batch){
       const c=dz/length,s=dx/length
       local.set(width*c,0,span*s,side*x+t*dx, 0,1,0,.013, -width*s,0,span*c,z+t*dz, 0,0,0,1)
         .premultiply(ground)
-      add(road,tint,strength*wet*wet*facing*(1-T.MathUtils.smoothstep(range,40,85))*2.6)
+      const shine=wet*wet*facing*(1-T.MathUtils.smoothstep(range,40,85))*2.6
+      add(road,tint,strength*shine)
+      if(turning)add(road,amber,.3*shine)
     }
     return view
   }
