@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu'
+import { distance } from './road.ts'
+import type { CarPose } from './types.ts'
 
 // The imported shells and all horizon parts share one vehicle-space origin.
 // Keep just positions and indices. On player cars, cluster the original
@@ -53,17 +55,56 @@ function caster<M extends T.Mesh>(mesh:M){
   return mesh
 }
 
-export function trafficShadows(scene:T.Scene,horizon:T.Group,models:number) {
+// The horizon assets use ten-sided wheels and ~1.6k triangles per vehicle.
+// Reuse the ~5.6k-triangle mid-distance visual mesh (tyres included in trim)
+// for four nearby sun silhouettes. Never draw both LODs for the same car.
+const DETAIL_RADIUS=28, DETAIL_BUDGET=4
+
+export function trafficShadows(scene:T.Scene,horizon:T.Group,sources:T.Group[],allowDetail:boolean) {
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
-  return Array.from({length:models},(_,i)=>{
-    // Horizon trim already contains four capped tyres. Its visible LOD
-    // instance list is camera-dependent, so pack our own transforms.
-    const parts=['paint','trim'].map(key=>(horizon.getObjectByName(i+'_'+key) as T.Mesh).geometry)
-    const mesh=caster(new T.InstancedMesh(silhouette(parts,false),material,256))
+  function batch(source:T.Group,prefix:string,capacity:number){
+    const parts=['paint','trim'].map(key=>(source.getObjectByName(prefix+key) as T.Mesh).geometry)
+    const mesh=caster(new T.InstancedMesh(silhouette(parts,false),material,capacity))
+    mesh.count=0
     mesh.visible=false
     scene.add(mesh)
     return mesh
-  })
+  }
+  const coarse=sources.map((_,i)=>batch(horizon,i+'_',256))
+  // Build outside the frame loop; unrefined profiles never allocate the detailed meshes.
+  const detail=allowDetail?sources.map(source=>batch(source,'far_',DETAIL_BUDGET)):null
+  const batches=detail?[...coarse,...detail]:coarse
+  const nearest:number[]=[], ranges:number[]=[]
+  return (player:CarPose,cars:CarPose[],reach:number,refined:boolean,pose:(car:CarPose)=>T.Matrix4)=>{
+    nearest.length=ranges.length=0
+    if(refined && detail)for(const car of cars){
+      const ds=distance(car.s,player.s),dd=car.d-player.d
+      const r2=ds*ds+dd*dd
+      if(r2>DETAIL_RADIUS**2 || Math.abs(ds)>reach)continue
+      // Bounded nearest-first list; stable IDs break equal-distance ties.
+      let i=0
+      while(i<ranges.length && (ranges[i]<r2 || (ranges[i]===r2 && nearest[i]<car.id)))i++
+      if(i>=DETAIL_BUDGET)continue
+      const last=Math.min(nearest.length,DETAIL_BUDGET-1)
+      for(let j=last;j>i;j--){nearest[j]=nearest[j-1];ranges[j]=ranges[j-1]}
+      nearest[i]=car.id;ranges[i]=r2
+    }
+    for(const mesh of batches)mesh.count=0
+    // Off-camera traffic can cast onto the visible road. Select by world
+    // distance, never by a color camera's frustum, frame size or mirror LOD.
+    for(const car of cars){
+      if(Math.abs(distance(car.s,player.s))>reach)continue
+      const mesh=(detail && nearest.includes(car.id)?detail:coarse)[car.model]
+      mesh.setMatrixAt(mesh.count++,pose(car))
+    }
+    for(const mesh of batches){
+      mesh.visible=mesh.count>0
+      if(!mesh.visible)continue
+      mesh.instanceMatrix.clearUpdateRanges()
+      mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+      mesh.instanceMatrix.needsUpdate=true
+    }
+  }
 }
 
 export function playerShadows(player:T.Group,wheels:T.Object3D[],radii:number[]){
