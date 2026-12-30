@@ -1,3 +1,4 @@
+import {createResolution} from './resolution.ts'
 import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
 import {createView} from './view.ts'
@@ -37,14 +38,17 @@ worker.onerror=e=>fail(e.message)
 const blendedTraffic:Frame['traffic']=[]
 function interpolated(now:number) {
   if(!previous || previous.tick>=current.tick) return current
-  const blend=Math.min(1,Math.max(0,(now+performance.timeOrigin-at)*.12))
+  // The worker can publish several simulation steps at once. Present one
+  // tick behind its timeline, even after several ticks of catch-up.
+  const steps=current.tick-previous.tick
+  const blend=Math.min(1,Math.max(0,1+((now+performance.timeOrigin-at)*.12-1)/steps))
   if(blend===1)return current
   const p=current.player,q=previous.player
   if(p.model!==q.model || Math.abs(distance(p.s,q.s))>5) return current
   const mix=(a:number,b:number)=>a+(b-a)*blend
-  const player={...p,s:wrap(q.s+distance(p.s,q.s)*blend),d:mix(q.d,p.d),
+  const player={...p,s:wrap(q.s+distance(p.s,q.s)*blend),d:mix(q.d,p.d),steer:mix(q.steer,p.steer),
     yaw:Math.abs(q.yaw-p.yaw)<3?mix(q.yaw,p.yaw):p.yaw,pitch:mix(q.pitch,p.pitch),roll:mix(q.roll,p.roll)}
-  const time=(blend-1)/120
+  const time=steps*(blend-1)/120
   for(let i=0;i<current.traffic.length;i++){
     const car=current.traffic[i]
     const pose=blendedTraffic[i]??={...car}
@@ -112,16 +116,47 @@ async function main() {
     mode=(mode+1)%3
     centerLook()
   }
+  const controller=createResolution()
+  const resolution=document.querySelector<HTMLSelectElement>('#resolution')!
+  const shadows=document.querySelector<HTMLInputElement>('#sunShadows')!
+  const params=new URLSearchParams(location.search)
+  if(params.get('resolution')==='fixed')resolution.value='fixed'
+  if(params.get('shadows')==='off')shadows.checked=false
+  view.light.setEnabled(shadows.checked)
+  const changes:{tick:number,scale:number,width:number,height:number}[]=[]
+  let cpuMs=0,applied=1
+  function updateGraphics(){
+    const {width,height,scale}=view.dimensions()
+    graphics.textContent=device+' · '+width+' × '+height+(scale===1?'':' · '+Math.round(scale*100)+'%')
+  }
+  function adapt(scale:number){
+    if(applied===scale)return
+    view.resolution(scale)
+    applied=scale
+    updateGraphics()
+    if(test)changes.push({tick:current.tick,...view.dimensions()})
+  }
   let padButtons=0, lastFeedback=0
   let lastInput:DriverInput|undefined, settle=12
   function resize(){
     view.resize(quality.value)
-    graphics.textContent=device+' · '+canvas.width+' × '+canvas.height
+    controller.reset()
+    applied=1
+    last=cpuMs=0
+    resolution.disabled=quality.value==='native'
+    resolution.closest('label')!.hidden=resolution.disabled
+    updateGraphics()
     dirty=true
     settle=12
   }
   resize()
   window.addEventListener('resize',resize)
+  resolution.onchange=resize
+  shadows.onchange=()=>{
+    view.light.setEnabled(shadows.checked)
+    dirty=true
+    settle=12
+  }
   const sky=document.querySelector<HTMLSelectElement>('#sky')!
   const prev=document.querySelector<HTMLButtonElement>('#prev')!
   const next=document.querySelector<HTMLButtonElement>('#next')!
@@ -244,6 +279,8 @@ async function main() {
     started=true
     keys.clear()
     centerLook()
+    last=0
+    controller.sample(0,0)
     menu.hidden=active
     showSettings(false)
     if(active)void audio.start().catch(e=>{console.error(e);status.textContent="Sound unavailable. Reload to retry."})
@@ -285,6 +322,11 @@ async function main() {
   document.addEventListener('visibilitychange',()=>{if(document.hidden)enter(false)})
   if(test)Object.assign(window,{driveTest:{ms,cpu,passes,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
     adapter:view.adapter && {vendor,architecture:view.adapter.architecture,fallback:view.adapter.isFallbackAdapter},
+    resolution:()=>({...view.dimensions(),targets:view.targets(),changes,shadowPasses:view.light.passes,shadowMap:view.light.size}),
+    setScale(value:number){
+      if(playing || value<.75 || value>1 || !Number.isFinite(value))throw RangeError('Invalid test resolution')
+      adapt(value)
+    },
     state:()=>({frame:current,mode,playing,audio:audio.state(),calls:view.renderer.info.render.drawCalls,triangles:view.renderer.info.render.triangles}),
     clear(){ms.length=cpu.length=passes.length=view.gpu.length=0},
     prepareAudio:()=>audio.start(),
@@ -296,6 +338,9 @@ async function main() {
     async inspect(s:number,cam:number){
       if(playing)throw Error('Pause before inspecting a location')
       menu.hidden=true
+      // A pending menu redraw would overwrite the fixed camera at the next RAF.
+      dirty=false
+      view.light.invalidate()
       const frame=previewFrame(s)
       for(let i=0;i<12;i++){
         const time=await new Promise<number>(done=>requestAnimationFrame(done))
@@ -314,7 +359,9 @@ async function main() {
       if(down & (1<<2))worker.postMessage({reset:true})
     }
     if(current && (playing||dirty)){
-      const t0=test?performance.now():0
+      const t0=performance.now()
+      const adaptive=playing && resolution.value==='auto' && !resolution.disabled
+      if(adaptive && last)adapt(controller.sample(now-last,cpuMs,view.timing()))
       const frame=playing&&current.player.model===selectedCar?interpolated(now):{...current,player:{...current.player,model:selectedCar}}
       if(playing){
         audio.update(frame,mode===0)
@@ -348,8 +395,9 @@ async function main() {
       const glance=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*.87
       const horizontal=playing&&mode===0?glance+lookX+axis(2)*1.62:0
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
-      const mask=view.render(frame,playing?mode:-1,now,+fov.value,horizontal,vertical)
-      if(test && playing){cpu.push(performance.now()-t0);passes.push(mask)}
+      const mask=view.render(frame,playing?mode:-1,now,+fov.value,horizontal,vertical,adaptive)
+      cpuMs=performance.now()-t0
+      if(test && playing){cpu.push(cpuMs);passes.push(mask)}
       if(!started) {
         if(settle<=1 && !warmedMenu){
           warmedMenu=true

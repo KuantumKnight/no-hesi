@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { LENGTH, road, shoreline } from './road.ts'
+import { fullAtlasVSpan, officeFacadeVSpan, type FaceVSpan } from './officeFacade.ts'
 
 type Point = [number, number, number]
 const tile = 512
@@ -166,7 +167,7 @@ class Batch {
     this.s=sin(this.origin.yaw+turn)
   }
 
-  quad(a:Point,b:Point,c:Point,d:Point,tint:number,cell=0,light=1,shade=1) {
+  quad(a:Point,b:Point,c:Point,d:Point,tint:number,cell=0,light=1,shade=1,vSpan:FaceVSpan=fullAtlasVSpan) {
     const i=this.vertices.length/3
     const {r,g,b:blue}=this.color.setHex(tint).multiplyScalar(light)
     for(const [x,y,z] of [a,b,c,d]) {
@@ -176,17 +177,21 @@ class Batch {
     }
     this.indices.push(i,i+1,i+2,i,i+2,i+3)
     const u=cell%4*.25, v=1-Math.floor(cell/4)*.25
-    this.uvs.push(u+.004,v-.246,u+.246,v-.246,u+.246,v-.004,u+.004,v-.004)
+    const [top,bottom]=vSpan
+    this.uvs.push(u+.004,v-bottom,u+.246,v-bottom,u+.246,v-top,u+.004,v-top)
   }
 
   box(x:number,y:number,z:number,w:number,h:number,l:number,tint:number,cell=0,light=1) {
     const a=x-w/2,b=x+w/2,p=y-h/2,q=y+h/2,j=z-l/2,k=z+l/2
     const shade=cell===0?.87:.57
-    this.quad([b,p,j],[a,p,j],[a,q,j],[b,q,j],tint,cell,light*.76,shade)
-    this.quad([a,p,k],[b,p,k],[b,q,k],[a,q,k],tint,cell,light*.92,shade)
+    // Office windows (cells 4–8) should stay roughly one storey high. Warehouses,
+    // containers and every other atlas cell keep their original full-cell UVs.
+    const vSpan=cell>=4 && cell<=8?officeFacadeVSpan(h):fullAtlasVSpan
+    this.quad([b,p,j],[a,p,j],[a,q,j],[b,q,j],tint,cell,light*.76,shade,vSpan)
+    this.quad([a,p,k],[b,p,k],[b,q,k],[a,q,k],tint,cell,light*.92,shade,vSpan)
     const side=cell===3?10:cell
-    this.quad([a,p,j],[a,p,k],[a,q,k],[a,q,j],tint,side,light*.64,shade)
-    this.quad([b,p,k],[b,p,j],[b,q,j],[b,q,k],tint,side,light,shade)
+    this.quad([a,p,j],[a,p,k],[a,q,k],[a,q,j],tint,side,light*.64,shade,vSpan)
+    this.quad([b,p,k],[b,p,j],[b,q,j],[b,q,k],tint,side,light,shade,vSpan)
     this.quad([a,q,j],[a,q,k],[b,q,k],[b,q,j],tint,cell===3?1:0,light*1.15)
     if(p>2) this.quad([a,p,k],[a,p,j],[b,p,j],[b,p,k],tint,0,light*.27)
   }

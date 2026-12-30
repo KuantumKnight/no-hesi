@@ -60,12 +60,16 @@ Press **C** once for the chase view. Brake with **S** to see the rear lamps brig
 
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
-- **High** targets a maximum of 2.30 million pixels and runs temporal reconstruction, ambient occlusion, screen-space reflections and motion blur.
+- **High** targets a maximum of 2.30 million pixels and runs temporal upscaling, ambient occlusion, screen-space reflections and motion blur.
 - **Balanced** targets 1.60 million pixels with the forward renderer and antialiasing.
 - **Performance** targets 1.02 million pixels with 4× MSAA, shared mirrors and the optimized 911. This is the initial preset for the integrated Intel GPU tested here. Balanced and High retain the full player model.
 - **Native** renders at the viewport's physical resolution up to the device limit. It uses the same optimized car, lighting and mirror cadence as Performance. [Start in Native with the 911](http://127.0.0.1:4173/?gpu=integrated&car=911&quality=native).
 
 The caps on the other presets are pixel budgets. Actual dimensions follow the viewport aspect ratio and device pixel ratio. If the GPU reads Intel and you want the highest fidelity, use the Windows launcher. Browsers can disregard GPU preference hints.
+
+**Resolution** defaults to **Adaptive · 60 FPS** on Performance, Balanced and High. The renderer starts at the preset budget and can lower each dimension in 6.25% steps, down to 75%, during sustained load. It restores resolution as headroom returns. The target does not cap frame rate. High reconstructs a full-size image from a smaller scene, while the forward presets scale the canvas. The settings panel reports the current scene dimensions. Choose **Fixed** to keep the preset budget, or **Native** to keep the physical viewport.
+
+The **Sun shadows** option moves the shadow map with the car through the open sections of the loop. Toggle it in Driving settings. The sun fades at the tunnel portals, where the overhead fixtures take over. [Compare the old and current rail crossing](docs/lighting-comparison.jpg), with the current view below.
 
 ## Verify and extend
 
@@ -84,8 +88,9 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
 | `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
 | `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |
+| `node scripts/lighting.mjs` | Compare sun on and off, check tunnel isolation and step through five scales. Set `HIGH=1` for the full temporal reconstruction checks |
 | `node scripts/lights.mjs` | Capture all sixteen cars before and during braking against the production preview. Check the left, center and right lamps |
-| `npm run bench` | Timed driving with frame and GPU measurements against the production preview |
+| `npm run bench` | Timed driving on the production preview. Set `CAR=911` and `TAPE=1` for repeatable controls, or `FIXED=1` to lock resolution |
 | `node scripts/lap.mjs` | Run an entire loop with a headless test driver. Set `MODEL` to 0 through 4 in garage order |
 | `node scripts/telemetry.mjs` | Record 120 Hz level-surface acceleration and braking traces |
 | `npm run record` | Record a scripted pass with tick-indexed controls and the in-game mix against the production preview |

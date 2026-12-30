@@ -1,3 +1,4 @@
+import {capturePlan} from './drive-inputs.mjs'
 import {specs} from '../src/dynamics.ts'
 import {chromium} from 'playwright'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
@@ -6,8 +7,10 @@ const integrated=process.env.DEFAULT_GPU==='1'
 const timestampQueries=process.env.TIMESTAMPS!=='0'
 const headless=process.env.HEADED!=='1'
 const browser=await chromium.launch({channel:'chrome',headless,args:integrated?[]:['--force-high-performance-gpu']})
-const width=1920,height=1200
-const seconds=Number(process.env.SECONDS||30)
+const width=Number(process.env.WIDTH||1920),height=Number(process.env.HEIGHT||1200)
+const fixed=process.env.FIXED==='1',noShadows=process.env.SHADOWS==='0'
+const tape=process.env.TAPE==='1'
+const seconds=tape?12:Number(process.env.SECONDS||30)
 const errors=[]
 const profile=process.env.QUALITY||'high'
 const car=process.env.CAR||'wing'
@@ -43,7 +46,8 @@ try {
   const session=await browser.newBrowserCDPSession()
   const {gpu}=await session.send('SystemInfo.getInfo')
   const start=Date.now()
-  await page.goto(origin+(timestampQueries?'/?test':'/?test=frames')+(car?'&car='+car:'')+(profile==='native'?'&quality=native':''))
+  await page.goto(origin+(timestampQueries?'/?test':'/?test=frames')+(car?'&car='+car:'')+(profile==='native'?'&quality=native':'')+
+    (fixed?'&resolution=fixed':'')+(noShadows?'&shadows=off':''))
   await page.waitForFunction(()=>!document.querySelector('#drive').disabled || document.querySelector('#status').textContent,{},{timeout:65000})
   if(await page.locator('#drive').isDisabled())throw Error(JSON.stringify({errors,surfaceSet,error:await page.locator('#status').textContent()}))
   const readyMs=Date.now()-start
@@ -62,38 +66,52 @@ try {
   })
   if(variant)assert.equal(surfaceSet.length,5)
   const button=await page.locator('#drive')
+  if(tape){
+    assert(car==='wing'||car==='911','Tape only available for the winged M4 or 911')
+    await page.evaluate(inputs=>driveTest.queueTape(600,inputs),capturePlan(car==='911').inputs)
+  }
   await button.click()
   await page.waitForFunction(()=>driveTest.state().audio==='running')
-  await page.waitForTimeout(3200)
-  const result=await page.evaluate(async seconds=>{
+  if(tape)await page.waitForFunction(()=>driveTest.state().frame.tick>=600)
+  else await page.waitForTimeout(3200)
+  const result=await page.evaluate(async ({seconds,tape})=>{
     const {ms,cpu,passes,gpu,state,backend}=window.driveTest
     window.driveTest.clear()
     const start=state().frame
-    const log=[],stalls=[]
+    const initial=structuredClone(driveTest.resolution())
+    const log=[],stalls=[],longTasks=[]
+    const observer=new PerformanceObserver(list=>{
+      for(const task of list.getEntries())longTasks.push({t:+((task.startTime-t0)/1000).toFixed(3),ms:+task.duration.toFixed(1)})
+    })
+    if(PerformanceObserver.supportedEntryTypes.includes('longtask'))observer.observe({type:'longtask'})
     let impactCount=0,prevImpact=0
     const t0=performance.now()
     let last=0
     let w=false,a=false,d=false
     function key(code,isDown){window.dispatchEvent(new KeyboardEvent(isDown?'keydown':'keyup',{code}))}
-    while(performance.now()-t0<seconds*1000){
-      await new Promise(requestAnimationFrame)
+    while(tape?state().frame.tick<600+seconds*120:performance.now()-t0<seconds*1000){
+      const raf=await new Promise(requestAnimationFrame)
       const {player:p}=state().frame
       const t=(performance.now()-t0)/1000
-      if(ms.at(-1)>33.34)stalls.push({t:+t.toFixed(2),s:+p.s.toFixed(1),ms:+ms.at(-1).toFixed(1)})
-      const throttle=p.speed<40 && t%6<4.9
-      if(w!==throttle)key('KeyW',w=throttle)
-      const left=t%10>2.0&&t%10<2.64&&p.d>3.2
-      const right=t%10>6.25&&t%10<6.92&&p.d<10.9
-      if(left!==a)key('KeyA',a=left)
-      if(right!==d)key('KeyD',d=right)
+      if(ms.at(-1)>33.34)stalls.push({t:+t.toFixed(2),s:+p.s.toFixed(1),ms:+ms.at(-1).toFixed(1),
+        callbackMs:+(performance.now()-raf).toFixed(1),lastSubmitMs:+cpu.at(-2)?.toFixed(1),scale:driveTest.resolution().scale})
+      if(!tape){
+        const throttle=p.speed<40 && t%6<4.9
+        if(w!==throttle)key('KeyW',w=throttle)
+        const left=t%10>2.0&&t%10<2.64&&p.d>3.2
+        const right=t%10>6.25&&t%10<6.92&&p.d<10.9
+        if(left!==a)key('KeyA',a=left)
+        if(right!==d)key('KeyD',d=right)
+      }
       if(p.impact>prevImpact+.1)impactCount++
       prevImpact=p.impact
       if(t-last>.25){log.push([+t.toFixed(2),+p.s.toFixed(2),+p.d.toFixed(2),+(p.speed*3.6).toFixed(1),p.gear]);last=t}
     }
+    observer.disconnect()
     const {player,tick}=state().frame
     const canvas=document.querySelector('#road')
-    return {pixels:[canvas.width,canvas.height],last:player,ticks:tick-start.tick,impactCount,log,ms,cpu,passes,gpu,backend,stalls}
-  },seconds)
+    return {startTick:start.tick,endTick:tick,pixels:[canvas.width,canvas.height],initial,resolution:driveTest.resolution(),last:player,ticks:tick-start.tick,impactCount,log,ms,cpu,passes,gpu,backend,stalls,longTasks}
+  },{seconds,tape})
   const {ms,cpu,passes,gpu:gpuMs,log,...run}=result
   // GPU work is submitted asynchronously. Inspect more than one following
   // interval before attributing spikes to a mirror or instrument update.
@@ -114,21 +132,30 @@ try {
     }
   }
   const report={
-    captured:new Date().toISOString(),browser:browser.version(),origin,profile,seconds,readyMs,headless,timestampQueries,
+    captured:new Date().toISOString(),browser:browser.version(),origin,profile,seconds,tape,readyMs,headless,timestampQueries,fixed,noShadows,
     viewport:[width,height],initialProfile,adapter,glRenderer:gpu.auxAttributes.glRenderer,webgpu:gpu.featureStatus.webgpu,
     surfaces:variant?{variant,files:surfaceSet.slice(0,5),bytes:surfaceSet.slice(0,5).reduce((sum,q)=>sum+q.bytes,0)}:undefined,
-    run,cadence,averageFps:1000/frame.mean,frameMs:frame,over16_7ms:ms.filter(v=>v>16.7).length,
+    run,cadence,averageFps:1000/frame.mean,frameMs:frame,over20ms:ms.filter(v=>v>20).length,over16_7ms:ms.filter(v=>v>16.7).length,
     cpuSubmitMs:stats(cpu),gpuMs:gpuMs.length?stats(gpuMs):null,errors
   }
   console.log(JSON.stringify({...report,run:{...run,stalls:run.stalls.length}},null,2))
   if(profile==='native')assert.deepEqual(run.pixels,[width,height])
-  if(profile==='low')assert.deepEqual(run.pixels,[1280,800])
+  const {resolution:r}=run
+  if(profile==='low'&&width===1920&&height===1200)assert.deepEqual([r.targetWidth,r.targetHeight],[1280,800])
+  if(profile==='native'||fixed)assert.equal(r.scale,1)
+  assert.ok(r.scale>=.75&&r.scale<=1)
+  assert.deepEqual(run.pixels,profile==='high'?[r.targetWidth,r.targetHeight]:[r.width,r.height])
+  const shadowPasses=r.shadowPasses-run.initial.shadowPasses
+  if(noShadows)assert.equal(shadowPasses,0)
+  else assert(shadowPasses>0 && shadowPasses<=frame.n+1,'Unexpected shadow pass count '+shadowPasses)
+  if(profile==='high')assert.deepEqual(r.targets,{scene:[r.width,r.height],color:[r.width,r.height],history:run.pixels})
   assert.equal(run.last.model,model)
-  const name='artifacts/'+adapter.vendor+'-'+profile+(timestampQueries?'':'-frames')+(variant?'-'+variant:'')+(car?'-'+car:'')
+  const name='artifacts/'+adapter.vendor+'-'+profile+(timestampQueries?'':'-frames')+(variant?'-'+variant:'')+(car?'-'+car:'')+(fixed?'-fixed':'')+(noShadows?'-unshaded':'')
   await mkdir('artifacts',{recursive:true})
   await writeFile(name+'.json',JSON.stringify(report,null,2)+'\n')
   await writeFile(name+'.csv','seconds,s,d,kmh,gear\n'+log.map(x=>x.join(',')).join('\n')+'\n')
   assert(!errors.length)
   assert(Number.isFinite(run.last.speed) && run.ticks>seconds*110)
+  if(tape)assert.equal(run.impactCount,0)
   if(!integrated)assert.equal(adapter.vendor,'nvidia')
 }finally{await browser.close()}

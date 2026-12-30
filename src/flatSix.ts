@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {dashboard} from './gauges.ts'
 import {stopLens} from './lamps.ts'
+import {exteriorPlateMaterial} from './bridgeShade.ts'
 
 // Rig for n.brizitskaya's 911, transformed to local metres by scripts/flat-six.mjs.
 export function flatSix(player:T.Group){
@@ -40,7 +41,7 @@ export function flatSix(player:T.Group){
           uv.setXY(i,.502+(.259-pos.getX(i))*.952,.253+(.603-pos.getY(i))*1.04)
         }
         g.setAttribute('uv',uv)
-        mesh.material=screens.material
+        mesh.material=exteriorPlateMaterial(screens.material)
         break
       }
       case 'monitor':{

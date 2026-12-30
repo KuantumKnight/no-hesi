@@ -48,9 +48,10 @@ main:has(#drive:disabled) #garage{pointer-events:none;opacity:.55}
 .loading #garage,main:has(#settings:not([hidden])) #garage{display:none}
 aside{position:absolute;max-height:74vh;overflow:auto;bottom:17%;left:min(46vw,750px);background:#09121cea;backdrop-filter:blur(24px);border:1px solid #fff3;min-width:300px;padding:25px 26px;border-radius:9px}
 h2{font-size:22px;margin:0 0 20px;font-weight:400}
-label{gap:32px;margin-top:18px}
+label{gap:26px;margin-top:13px}
 select{background:#202c39;padding:6px 9px;border-radius:4px}
 input{accent-color:#ff6835;width:130px}
+input[type=checkbox]{width:18px;height:18px;cursor:pointer}
 #graphics{font-size:14px;color:#c2c8ce;margin:-12px 0 20px}
 #credits{font-size:14px;color:#c2c8ce;margin-top:23px}
 footer{flex-wrap:wrap;gap:16px 30px;color:#cdd4d8;font-size:14px}

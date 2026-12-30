@@ -2,6 +2,48 @@
 
 Captured 2026-12-30 on the project laptop. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
 
+## Adaptive resolution, frame pacing and daylight
+
+The [run summaries](lighting-performance.json) cover the Porsche 911 cockpit in headless Chrome 159.0.8154.113 at 1920 × 1200, with WebGPU, live audio, sunset and moving shadows. Timing uses browser frame intervals. The display's physical presentation interval can differ. The average is 1,000 divided by the mean interval in milliseconds. The 95th and 99th percentiles describe the slower end of the frame distribution.
+
+### Normal driving
+
+These runs used 30 seconds of keyboard input following 3.2 seconds of warm-up. Both runs stayed at full preset resolution. There were two contacts in each run. The view measured GPU work periodically in the background. The browser reported no main-thread long tasks in the timed windows.
+
+| GPU and preset | Scene | FPS | Median ms | p95 ms | p99 ms | Max ms | Over 20 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Intel Xe-LPG Performance | 1280 × 800 | 88.7 | 12.4 | 20.8 | 24.9 | 33.4 | 157 / 2662 |
+| RTX 5070 Laptop High | 1920 × 1200 | 97.1 | 8.4 | 12.6 | 16.6 | 45.8 | 3 / 2913 |
+
+The Intel run had 480 mirror refreshes, only two coinciding with a gauge upload. The 18-second pre-change drive had 44 overlaps among 292 mirror refreshes. Its Intel p99 was 29.1 ms, and it averaged 83.9 FPS. The prior RTX run averaged 106.4 FPS with a 12.5 ms p95. Their duration, driver path and contact counts differed from the current runs. These figures provide context for the cost of the extra lighting work. The remaining Intel slow frames rule out a locked 60 FPS claim.
+
+GPU timings came from **separate 12-second runs** with per-frame timestamp queries. Intel GPU p50 / p95 were 9.83 / 12.98 ms, with an 82.90 ms GPU maximum and a 104.5 ms browser frame. RTX GPU p50 / p95 were 10.29 / 13.96 ms with a 17.04 ms GPU maximum, but the longest browser frame was 395.8 ms. Neither long browser gap repeated in the 30-second runs. The data do not establish a cause.
+
+### Repeatable stress test
+
+The comparison runs used the [same 911 input tape](../scripts/drive-inputs.mjs) beginning at simulation tick 600, with the camera held in the cockpit. The measurement ends on the frame that reaches tick 2040. The actual first and last observed ticks are in the JSON. The controller can react during the five seconds before measurement. Each row is one run on Intel. Changes are relative to the preset's pixel budget. The High output remains 1920 × 1200.
+
+| Preset | Mode | Final scene | FPS | Median ms | p95 ms | p99 ms | Max ms | Over 20 ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Balanced | Fixed | 1600 × 1000 | 64.8 | 16.6 | 25.0 | 29.2 | 33.4 | 107 / 778 |
+| Balanced | Adaptive | 1500 × 938 | 68.7 | 12.6 | 24.9 | 29.2 | 41.6 | 74 / 824 |
+| High | Fixed | 1920 × 1200 | 31.2 | 33.3 | 37.5 | 37.5 | 37.6 | 373 / 374 |
+| High | Adaptive | 1440 × 900 | 42.4 | 25.0 | 29.2 | 29.4 | 41.6 | 457 / 509 |
+| Performance | Adaptive, sun shadows off | 1280 × 800 | 94.2 | 8.4 | 20.8 | 20.9 | 29.2 | 100 / 1129 |
+| Performance | Adaptive | 1280 × 800 | 87.1 | 12.4 | 20.8 | 25.0 | 37.6 | 84 / 1044 |
+
+The Balanced run stepped down one level, retried full resolution, then returned to 93.75%. Frames over 20 ms fell from 13.8% to 9.0%, while p95 changed little. High on Intel reached the 75% floor during warm-up. That reduced p95 by 8.3 ms, but the full postprocessing stack still exceeded the 60 Hz budget. Keep Performance as the Intel default. In that preset the enabled depth pass cost about 0.86 ms in mean browser frame interval in this pair. It kept the same p95. The off run counted zero new sun passes and the on run counted 1,042. The toggle retains the visibility shader and depth allocation. Run-to-run variation and browser scheduling contribute to all these deltas.
+
+### Visual checks and reproduction
+
+The [before and after capture](lighting-comparison.jpg) shows the North Quay rail crossing at 555 m. The lower frame includes the truss, railing and road shadows. Reviewing all 13 locations revealed a brighter sun stripe at the start and the new shadows at the crossing. Similarity with the previous images was 0.93956 at the start, 0.938816 at the crossing and 0.941758 in the tunnel. After reviewing these differences, the new captures replaced the three references. All three repeated at SSIM 1.0 with the original 0.94 acceptance threshold.
+
+The lighting check captured eight stationary cameras with the sun map enabled and disabled. On Performance the enclosed road produced identical pixels. On High, temporal jitter changes pixels even in a parked view. Both paths checked for one real depth pass per newly selected outdoor view across twelve parked frames, zero in the tunnel and zero while disabled. The script also inspected actual input and history sizes at 100%, 93.75%, 87.5%, 81.25%, 75% and back to 100%. In High at the floor the color and scene buffers were 960 × 600 with 1280 × 800 history and output. Brake lamp comparisons covered all 16 models on Intel.
+
+Run `npm run build` and `npm run preview -- --port 4173` first. In a second PowerShell session, set `$env:CAR='911'`, `$env:TIMESTAMPS='0'` and `$env:SECONDS='30'`. Set `$env:DEFAULT_GPU='1'` and `$env:QUALITY='low'` for Intel Performance or use `'0'` and `'high'` for NVIDIA High, then run `npm run bench`. The test fails if the selected high-performance browser does not use NVIDIA on this workstation. Check the recorded adapter when using the default GPU. Set `$env:TAPE='1'` for the 12-second comparison and run once with `$env:FIXED='1'` and once with `$env:FIXED='0'`. Use `$env:SHADOWS='0'` to disable the sun pass. Full GPU timing uses `$env:TIMESTAMPS='1'`. Change the preset with `QUALITY` and use `medium` for Balanced.
+
+Run `node scripts/lighting.mjs` on the default adapter and repeat with `$env:HIGH='1'` for High. Use `$env:ORIGIN='http://127.0.0.1:4173'` with `node scripts/locations.mjs` and `node scripts/check.mjs` to check the production build. The latter covers camera modes, Native, fixed and adaptive switching, shadow toggling, reset, pause and resume. The [recording](../artifacts/No-Hesi-911.mp4) uses a fixed buffer and the same steering inputs. The final 12.13-second video reached 176.9 km/h with zero contacts. Its 60 FPS encode repeats some of the 473 source frames. The longest source frame gap was 59 ms. All 39 automated tests passed.
+
 ## Five-car garage and 11 traffic models
 
 The [measurement data](fleet-performance.json) covers the local production build in headless Chrome 159.0.8154.113. The timed runs used the cockpit, sunset, live audio and a 1920 × 1200 viewport. Performance rendered at 1280 × 800 on Intel Xe-LPG. High rendered at 1920 × 1200 on the RTX 5070 Laptop GPU. The following 20-second tests omit GPU timestamps. Frame intervals are in ms. Scripted steering and throttle produced three to four contacts per run.
