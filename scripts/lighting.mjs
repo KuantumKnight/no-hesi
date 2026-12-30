@@ -1,0 +1,83 @@
+// Stationary camera comparisons keep sky, models and sun strength constant.
+// Use Performance for pixel-stable comparisons. High jitters its input.
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {mkdir,writeFile} from 'node:fs/promises'
+const high=process.env.HIGH==='1'
+const origin=process.env.ORIGIN??'http://127.0.0.1:4173'
+const browser=await chromium.launch({channel:'chrome',headless:true,args:high?['--force-high-performance-gpu']:[]})
+try{
+  const folder='artifacts/lighting-'+(high?'high':'low')
+  await mkdir(folder,{recursive:true})
+  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,270))})
+  await page.goto(origin+'/?test=frames')
+  await page.waitForFunction(()=>!document.querySelector('#drive').disabled,null,{timeout:75000})
+  const actual=await page.locator('#quality').inputValue()
+  const preset=high?'high':'low'
+  if(actual!==preset){
+    await page.click('#config')
+    await page.selectOption('#quality',preset)
+    await page.waitForFunction(()=>!document.querySelector('#drive').disabled)
+    await page.click('#config')
+  }
+  await page.click('#config')
+  await page.screenshot({path:folder+'/settings.jpg',quality:92})
+  await page.click('#config')
+  const info=()=>page.evaluate(()=>driveTest.resolution())
+  const inspect=async(station,camera,on,scale=1)=>{
+    await page.evaluate(async({station,camera,on,scale})=>{
+      const cb=document.querySelector('#sunShadows')
+      if(cb.checked!==on)cb.click()
+      driveTest.setScale(scale)
+      await driveTest.inspect(station,camera)
+    },{station,camera,on,scale})
+    return page.screenshot({path:folder+'/'+station+'-'+(on?'on':'off')+'-'+scale+'.png'})
+  }
+  const report={adapter:await page.evaluate(()=>driveTest.adapter),initial:await info(),pairs:[],sizes:[]}
+  for(const [s,c] of [[0,-1],[32,0],[155,2],[603,1],[1725,1],[2360,0],[3490,1],[4930,1]]){
+    const start=(await info()).shadowPasses
+    const off=await inspect(s,c,false)
+    assert.equal((await info()).shadowPasses,start)
+    const frames=[off,await inspect(s,c,true)]
+    assert.equal((await info()).shadowPasses-start,s===2360?0:1,'Expected a single map for the parked camera at '+s)
+    const delta=await page.evaluate(async data=>{
+      const ctx=new OffscreenCanvas(1280,800).getContext('2d',{willReadFrequently:true})
+      const [off,on]=await Promise.all(data.map(async url=>{
+        const img=new Image()
+        img.src='data:image/png;base64,'+url
+        await img.decode()
+        ctx.drawImage(img,0,0)
+        return ctx.getImageData(0,0,1280,800).data
+      }))
+      let dark=0,bright=0,max=0
+      for(let j=0;j<off.length;j+=4){
+        const diff=(off[j]+off[j+1]+off[j+2]-on[j]-on[j+1]-on[j+2])/3
+        if(diff>5)dark++
+        if(diff< -5)bright++
+        max=Math.max(max,diff)
+      }
+      return {dark,bright,max}
+    },frames.map(b=>b.toString('base64')))
+    report.pairs.push({s,...delta})
+    console.log(s,delta)
+  }
+  for(const scale of [1,.9375,.875,.8125,.75,1]){
+    await inspect(615,0,true,scale)
+    const {width,height,targets}=await info()
+    assert.equal(width,1280*scale)
+    assert.equal(height,800*scale)
+    const buffer=await page.evaluate(()=>[document.querySelector('canvas').width,document.querySelector('canvas').height])
+    assert.deepEqual(buffer,high?[1280,800]:[width,height])
+    if(high)assert.deepEqual(targets,{scene:[width,height],color:[width,height],history:buffer})
+    report.sizes.push({scale,width,height,buffer,targets})
+  }
+  assert.equal(errors.length,0,errors[0])
+  await writeFile(folder+'/checks.json',JSON.stringify(report,null,2)+'\n')
+  if(!high){
+    assert.equal(report.pairs.find(p=>p.s===2360).dark,0,'Sun affects enclosed road')
+  }
+  assert(report.pairs.filter(p=>p.dark>5000 && p.dark>p.bright*3).length>=6,'No visible projected shadows')
+}finally{await browser.close()}

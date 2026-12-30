@@ -69,7 +69,7 @@ test('each portal uses both fixture types, without a pop at the portal or a slot
     }
   }
   for(const s of [1418,3318,5018])
-    assert.equal(localLamps(s).get(s)?.gain,0)
+    assert.equal(localLamps(s).get(s)?.gain??0,0)
 })
 
 test('regular rows retain the original three-lamp intensity profile, even across the lap seam',()=>{
@@ -82,6 +82,21 @@ test('regular rows retain the original three-lamp intensity profile, even across
       const lamp=local.get(station)!
       assert.equal(lamp.inside,inside)
       assert.ok(Math.abs(lamp.gain-(1-t*t*(3-2*t)))<1e-12)
+    }
+  }
+})
+
+test('main branch crossing lamps survive the shared fixture row without restoring omitted masts',()=>{
+  for(const crossing of CROSSINGS){
+    const active=new Map<number,{bridge:boolean,gain:number}>()
+    forEachLocalLamp(crossing,(_,station,_inside,gain,bridge)=>active.set(station,{bridge,gain}))
+    assert.deepEqual(active.get(crossing),{bridge:true,gain:1})
+    for(const [station,lamp] of active)if(lamp.gain>0 && !lamp.bridge)
+      assert.ok(lampInstalled(station,false))
+    for(let s=crossing-35;s<=crossing+35;s+=.25){
+      const a=localLamps(s-.0001),b=localLamps(s+.0001)
+      for(const station of new Set([...a.keys(),...b.keys()]))
+        assert.ok(Math.abs((a.get(station)?.gain??0)-(b.get(station)?.gain??0))<.00005)
     }
   }
 })

@@ -37,14 +37,16 @@ export function lampInstalled(s:number,inside:boolean){
   return (inside?tunnel:outdoor).has(wrap(s))
 }
 
-// Keep missing outdoor poles as dark slots instead of stretching nearby lights
-// over an overpass. Inside the tunnel its actual fixtures replace the pole row.
+// Only actual fixtures participate in the local row. The new main branch
+// installs separate lights under crossings, so include those in the same
+// continuous slot handoff rather than resurrecting skipped outdoor masts.
 const localRow=[
-  ...outdoorGrid.filter(s=>s<TUNNEL[0] || s>=TUNNEL[1]).map(s=>({s,inside:false,lit:outdoor.has(s)})),
-  ...tunnelLampStations.map(s=>({s,inside:true,lit:true})),
+  ...outdoorLampStations.map(s=>({s,inside:false,bridge:false})),
+  ...tunnelLampStations.map(s=>({s,inside:true,bridge:false})),
+  ...CROSSINGS.map(s=>({s,inside:false,bridge:true})),
 ].sort((a,b)=>a.s-b.s)
 
-export function forEachLocalLamp(s:number,visit:(slot:number,station:number,inside:boolean,gain:number)=>void){
+export function forEachLocalLamp(s:number,visit:(slot:number,station:number,inside:boolean,gain:number,bridge:boolean)=>void){
   const count=localRow.length, first=localRow[0].s
   const position=first+wrap(s-first)
   let left=0, right=count
@@ -60,6 +62,6 @@ export function forEachLocalLamp(s:number,visit:(slot:number,station:number,insi
   for(let slot=0;slot<3;slot++){
     const j=nearest+slot-1, lamp=localRow[(j+count)%count]
     const fade=Math.min(1,Math.max(0,(1.5-Math.abs(index-j))/.65))
-    visit(slot,lamp.s,lamp.inside,lamp.lit ? fade*fade*(3-2*fade) : 0)
+    visit(slot,lamp.s,lamp.inside,fade*fade*(3-2*fade),lamp.bridge)
   }
 }

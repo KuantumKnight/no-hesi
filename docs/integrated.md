@@ -1,5 +1,7 @@
 # Integrated graphics • December 30, 2026
 
+For the current adaptive resolution and sun shadow results, see [the measurement record](measurement.md). The comparison runs below predate that change.
+
 Choose **Play No Hesi - Integrated.cmd** to start an isolated Chrome window on the test laptop. The launcher leaves the OS graphics settings alone. Performance starts automatically and Native is available under Driving settings. The graphics line shows the renderer, adapter and actual canvas dimensions. Browser GPU preferences are hints. Verify the adapter there.
 
 The measurements below are from the previous vehicle lineup. See the [current garage tests](measurement.md) for the five-car build.

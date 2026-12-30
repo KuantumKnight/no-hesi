@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CROSSINGS, distance, LANES, LENGTH, road, TUNNEL } from './road.ts'
 import { pavement } from './pavement.ts'
-import { outdoorLampStations, tunnelLampStations } from './roadLights.ts'
+import { forEachLocalLamp, outdoorLampStations, tunnelLampStations } from './roadLights.ts'
 import type { Player } from './types.ts'
 
 function board(title:string, sub:string, lane:string) {
@@ -116,6 +116,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     [[-15.8,-.4],[-15.8,6.9],[-14.8,7.95],[14.8,7.95],[15.8,6.9],[15.8,-.4]],
     [[-.66,0],[-.66,8],[.66,8],[.66,0]]
   ],false),surface.barrier)
+  covered.castShadow=covered.receiveShadow=true
   scene.add(covered)
   const steel=new T.MeshStandardMaterial({color:0x686f71,roughness:.52,metalness:.62})
   const enamel=wallPanels(surface.panel)
@@ -151,6 +152,10 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     for(const items of cells.values()){
       const mesh=new T.InstancedMesh(geo,mat,items.length)
       items.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
+      // Skip emissive strips, reflectors and decorative tunnel panels.
+      mesh.castShadow=mat===steel || mat===black || mat===surface.bridgeMaterial ||
+        mat===surface.barrier || geo!==unit
+      mesh.receiveShadow=mat===surface.bridgeMaterial || mat===steel
       mesh.computeBoundingSphere()
       scene.add(mesh)
     }
@@ -281,6 +286,8 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     const sign=new T.Mesh(new T.PlaneGeometry(6.94,1.85),new T.MeshBasicMaterial({map,color:new T.Color(2.2,2.2,2.2)}))
     pose(s-.39,7.5,7.37).decompose(sign.position,sign.quaternion,sign.scale)
     sign.rotateY(Math.PI)
+    sign.material.shadowSide=T.DoubleSide
+    sign.castShadow=true
     scene.add(sign)
   }
   const signMats = [
@@ -302,11 +309,27 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     const sign=new T.Mesh(new T.PlaneGeometry(11.95,3.74),signMats[i])
     pose(s-.64,7.45,7.9).decompose(sign.position,sign.quaternion,sign.scale)
     sign.rotateY(Math.PI)
+    sign.material.shadowSide=T.DoubleSide
+    sign.castShadow=true
     scene.add(sign)
     for (const d of [3.5,7.45,11.4]) box(lit,s-1.1,d,5.99,1.32,.065,.24)
   }
   for(const [mat,items] of lines) batch(unit,mat,items)
-  return { update(p:Player,vehicle:T.Matrix4) {
+  // Reuse exactly three local lights; row interpolation avoids abrupt
+  // fixture swaps at the portals and keeps absent outdoor masts dark.
+  const lights=Array.from({length:3},()=>new T.PointLight(0xffffff,0,34,2))
+  scene.add(...lights)
+  return { pavement:surface.mat, update(p:Player,vehicle:T.Matrix4,cloudy:boolean) {
+    forEachLocalLamp(p.s,(slot,station,inside,gain,bridge)=>{
+      const light=lights[slot]
+      light.color.setHex(bridge?0xffdbad:inside?0xffd5a0:0xffbb79)
+      const range=bridge?26:inside?18.75:42
+      const attenuation=1-T.MathUtils.smoothstep(Math.abs(distance(station,p.s)),.54*range,range)
+      light.intensity=(bridge?175:inside?200:cloudy?135:315)*gain*attenuation
+      if(!gain)return
+      const path=road(station,bridge?8:inside?8.1:4)
+      light.position.set(path.x,path.y+(bridge?8.36:inside?7.2:12.6),path.z)
+    })
     for(const section of sections) section.group.visible=Math.abs(distance(section.s,p.s)) < 1100
     surface.update(vehicle)
   }}

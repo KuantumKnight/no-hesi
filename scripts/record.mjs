@@ -1,3 +1,4 @@
+import {capturePlan} from './drive-inputs.mjs'
 import {chromium} from 'playwright'
 import {mkdir} from 'node:fs/promises'
 import {execFileSync} from 'node:child_process'
@@ -16,12 +17,12 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   await mkdir('artifacts',{recursive:true})
-  await page.goto((process.env.ORIGIN||'http://127.0.0.1:4173')+ (selected?'/?test=frames&car=911':'/?test'))
+  await page.goto((process.env.ORIGIN||'http://127.0.0.1:4173')+ (selected?'/?test=frames&car=911&resolution=fixed':'/?test&resolution=fixed'))
   await page.waitForFunction(()=>!document.querySelector('#drive').disabled,{},{timeout:65000})
   if(integrated)assert.equal(await page.evaluate(()=>driveTest.vendor),'intel')
   await page.evaluate(()=>driveTest.prepareAudio())
   const download=page.waitForEvent('download',{timeout:60000})
-  const run=await page.evaluate(async ({integrated,lead,selected})=>{
+  const run=await page.evaluate(async ({integrated,lead,plan})=>{
     const stream=document.querySelector('#road').captureStream(60)
     stream.addTrack(driveTest.audioTrack())
     const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9,opus',videoBitsPerSecond:16500000})
@@ -33,15 +34,7 @@ try{
     })
     // The worker commits car selection on tick 1. During a paused warm-up
     // its initial player pose still describes the winged M4.
-    const schedule=selected?[
-      [0,'W',1],[2.5,'D',1],[3.41,'D',0],[3.5,'C',1],[3.58,'C',0],
-      [5.25,'A',1],[5.4,'W',0],[5.86,'A',0],[7.58,'C',1],[7.65,'C',0],
-      [8.64,'A',1],[9.32,'A',0],[9.57,'C',1],[9.64,'C',0],[10.63,'W',1]
-    ]:[
-      [0,'W',1],[2.5,'D',1],[3.26,'D',0],[3.35,'C',1],[3.43,'C',0],
-      [5.4,'W',0],[5.46,'A',1],[6.05,'A',0],[7.58,'C',1],[7.65,'C',0],
-      [8.55,'A',1],[9.18,'A',0],[9.57,'C',1],[9.64,'C',0],[10.63,'W',1]
-    ]
+    const {schedule,inputs}=plan
     // Intel's encoder sometimes drops the initial several seconds. Warm it
     // using only the paused renderer, then start the ordinary 120 Hz drive.
     let t=0,peakKmh=0,impact=0
@@ -52,17 +45,6 @@ try{
       for(const [s,mode] of [[32,0],[248,1],[358,2],[482,0]])await driveTest.inspect(s,mode)
       while(performance.now()-startAt<previewMs)await driveTest.inspect(32,0)
     }
-    // Queue only driving inputs. Camera buttons stay in the presentation.
-    // This preserves the steering pulses when frame intervals vary.
-    const motion=schedule.filter(([,key])=>key!=='C')
-    const keys={A:0,D:0,W:0}
-    const inputs=Array.from({length:1500},(_,tick)=>{
-      while(motion.length && Math.round(motion[0][0]*120)<=tick){
-        const [,key,value]=motion.shift()
-        keys[key]=value
-      }
-      return {throttle:keys.W,steer:keys.D-keys.A,brake:0,handbrake:false,analog:false}
-    })
     driveTest.queueTape(600,inputs)
     document.querySelector('#drive').click()
     const trimSeconds=(performance.now()-startAt)/1000+5
@@ -89,7 +71,7 @@ try{
     a.click()
     return {model:driveTest.state().frame.player.model,trimSeconds,start,elapsed:t,peakKmh,impact,position:driveTest.state().frame.player.s,chunks:parts.length,frames:driveTest.ms.length,
       hitches:driveTest.ms.filter(d=>d>85).map(v=>Math.round(v)).slice(0,20)}
-  },{integrated,lead,selected})
+  },{integrated,lead,plan:capturePlan(selected)})
   await (await download).saveAs(raw)
   console.log(run)
   trim=run.trimSeconds

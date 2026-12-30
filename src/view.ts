@@ -1,12 +1,11 @@
 import * as T from 'three/webgpu'
-import { cameraProjectionMatrix,equirectUV,modelViewMatrix,positionLocal,positionWorldDirection,texture,uniform,vec4 } from 'three/tsl'
+import { cameraProjectionMatrix,equirectUV,float,modelViewMatrix,positionLocal,positionWorldDirection,texture,uniform,vec4 } from 'three/tsl'
+import {daylight} from './daylight.ts'
 import { optics } from './optics.ts'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { createVehicles } from './vehicles.ts'
 import { createHighway } from './highway.ts'
 import { createPort } from './port.ts'
-import { road, TUNNEL } from './road.ts'
-import { forEachLocalLamp } from './roadLights.ts'
 import type { Frame } from './types.ts'
 
 export async function createView(canvas:HTMLCanvasElement, test:boolean) {
@@ -33,6 +32,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   // material uniforms and the water's instance buffers still update normally.
   world.updateMatrixWorld(true)
   world.traverse(node=>{
+    // Filter receivers and decorative batches before the depth render list is built.
+    if(node.castShadow)node.layers.enable(2)
+    if(node instanceof T.Light)return
     node.matrixAutoUpdate=false
     node.matrixWorldAutoUpdate=false
   })
@@ -96,10 +98,10 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   scene.environmentIntensity=.095
   const fog=new T.FogExp2(0x7d8297,.00174)
   scene.fog=fog
-  const sun=new T.DirectionalLight(0xffd0a3,1.1)
-  sun.position.set(380,132,550)
-  const fill=new T.HemisphereLight(0xc3d9ff,0x6d5851,.75)
-  scene.add(sun,fill)
+  const light=daylight(renderer,scene,!!economy,vehicles.prepareShadows)
+  // Partially occlude the broad sunset lobe in the wet asphalt under a
+  // blocker. Direct illumination already uses the same depth comparison.
+  highway.pavement.aoNode=float(light.visibility as unknown as T.Node<'float'>).mul(.39).add(.61)
   let cloudMap:T.DataTexture|undefined,cloudy=false
   environment(hdr)
   async function changeSky(overcast:boolean) {
@@ -113,7 +115,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     scene.backgroundIntensity=cloudy?.177:.38
     fog.color.set(cloudy?0x8799ae:0x7d8297)
     fog.density=cloudy?.00235:.00174
-    sun.color.set(cloudy?0xe0ebff:0xffd0a3)
+    light.invalidate()
     lastMirror=-1000
     lastMode=-1
   }
@@ -126,6 +128,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   mirror.texture.offset.set(-96/576,-28/136)
   async function loadDriver(index:number,preset:string) {
     const car=await vehicles.loadDriver(index,preset==='low' || preset==='native')
+    light.invalidate()
     if(!car.mirror.map){
       car.mirror.map=mirror.texture
       car.mirror.needsUpdate=true
@@ -133,48 +136,57 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     lastMode=-1
     lastMirror=-1000
   }
-  const lights=[-1,0,1].map(()=>{
-    const light=new T.PointLight(0xffc182,460,34,2)
-    scene.add(light)
-    return light
-  })
-  function updateLamp(slot:number,station:number,inside:boolean,gain:number) {
-    const light=lights[slot]
-    light.intensity=(inside?175:cloudy?145:480)*gain
-    if(!gain)return
-    const path=road(station,inside?8.7:4)
-    light.position.set(path.x,path.y+(inside?7.2:12.6),path.z)
-  }
   const direction=new T.Vector3()
-  const timer=test?new T.GPUTimer(renderer):null
+  const timer=new T.GPUTimer(renderer)
+  let lastProbe=-Infinity,pendingProbe=false,freshGPU:number|undefined
+  let probeSupported=!!device?.features.has('timestamp-query')
+  function timing(){
+    const sample=freshGPU
+    freshGPU=undefined
+    return sample
+  }
   const gpu:number[]=[]
   let advanced:ReturnType<typeof optics>|undefined
   let previousTime=0, lastMode=-1, gaze=0, tilt=0, lean=0, surge=0
-  let quality='high', lastMirror=-1000
+  let quality='high', lastMirror=-1000,mirrorDue=0
+  let targetWidth=0,targetHeight=0,scale=1
+  function resolution(value:number){
+    scale=quality==='native'?1:value
+    const ratio=quality==='high'?1:scale
+    const width=Math.round(targetWidth*ratio),height=Math.round(targetHeight*ratio)
+    if(width!==canvas.width||height!==canvas.height)renderer.setSize(width,height,false)
+    freshGPU=undefined
+  }
+  function dimensions(){
+    return {scale,width:quality==='high'?Math.floor(targetWidth*scale):canvas.width,
+      height:quality==='high'?Math.floor(targetHeight*scale):canvas.height,targetWidth,targetHeight}
+  }
   function resize(preset:string) {
     quality=preset
     const w=innerWidth,h=innerHeight
     const pixels=preset==='high'?1920*1200:preset==='medium'?1600*1000:1280*800
     const limit=(device?.limits.maxTextureDimension2D??8192)/Math.max(w,h)
     const ratio=Math.min(devicePixelRatio,limit,preset==='native'?Infinity:Math.sqrt(pixels/(w*h)))
-    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
+    targetWidth=Math.max(1,Math.round(w*ratio))
+    targetHeight=Math.max(1,Math.round(h*ratio))
+    resolution(1)
+    lastMirror=-1000
+    lastMode=-1
     camera.aspect=w/h
     camera.updateProjectionMatrix()
   }
-  function render(frame:Frame,mode:number,now:number,fov:number,lookX=0,lookY=0) {
+  function render(frame:Frame,mode:number,now:number,fov:number,lookX=0,lookY=0,adaptive=false) {
     const p=frame.player, t=frame.tick/120, intro=mode===-1
-    timer?.begin()
+    // A single outstanding async query bounds probing overhead. Timestamp
+    // profiling remains opt-in per frame, separate from ordinary driving.
+    const probe=test || (adaptive && probeSupported && !pendingProbe && now-lastProbe>185)
+    if(probe){timer.begin();lastProbe=now;pendingProbe=true}
     const {player,eye}=vehicles.drivers[p.model]
     const instruments=vehicles.update(frame,mode,t)
     port.update(p.s,t)
     player.updateMatrixWorld()
-    highway.update(p,player.matrixWorld)
-    const enclosed=Math.min(1,Math.max(0,Math.min(p.s-TUNNEL[0],TUNNEL[1]-p.s)/24))
-    sun.intensity=(cloudy?.18:.49)*(1-enclosed)
-    scene.environmentIntensity=(cloudy?.186:.29)*(1-enclosed)+.035*enclosed
-    fill.intensity=(cloudy?.54:.29)*(1-enclosed)+.12*enclosed
-    renderer.toneMappingExposure=.96+enclosed*.55
-    forEachLocalLamp(p.s,updateLamp)
+    highway.update(p,player.matrixWorld,cloudy)
+    light.update(frame,cloudy)
     const shake=p.impact*Math.sin(58*t)
     const desiredFov=mode===0?fov:intro?37:mode===1?59:66
     if(camera.fov!==desiredFov) {
@@ -203,12 +215,15 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       camera.rotateX(surge*.32)
       camera.rotateY(Math.PI+p.steer*.32-gaze)
       camera.rotateX(-.113+shake*.018-tilt)
-      // Pull a rear pass slightly forward if the next frame is likely
-      // to need new instruments. Never delay a mirror beyond its old deadline.
+      // Keep a running rear-view deadline instead of accumulating an extra
+      // partial frame every refresh. Prefer a frame without a gauge upload.
       const elapsed=now-lastMirror
       const compact=quality==='low'||quality==='native'
-      const refresh=compact?60:32
-      if(elapsed>refresh || elapsed<0 || (compact && !instruments && elapsed>=53)) {
+      const period=compact?62.5:1000/30
+      const margin=Math.min(period*.21,Math.max(0,now-previousTime)*.8)
+      const invalid=elapsed<0 || elapsed>2*period
+      if(invalid || (elapsed>=period*.72 && now>=mirrorDue+(instruments?margin:-margin))) {
+        mirrorDue=(invalid?now:mirrorDue)+period
         lastMirror=now
         local(rear.position,0,eye.y,-1.95)
         rear.quaternion.copy(player.quaternion)
@@ -233,15 +248,22 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       camera.up.set(0,1,0).applyQuaternion(player.quaternion)
       camera.lookAt(direction)
     }
-    vehicles.prepare(frame,camera,mode,t,canvas.height)
+    light.capture()
+    vehicles.prepare(frame,camera,mode,t,targetHeight)
     if(quality==='high'){
       advanced??=optics(renderer,scene,camera)
-      advanced(mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0)
+      advanced.render(mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)
     }else renderer.render(scene,camera)
     lastMode=mode
     previousTime=now
-    timer?.end().then(r=>{if(r)gpu.push(r.delta)})
+    if(probe)timer.end().then(r=>{
+      pendingProbe=false
+      if(r){
+        if(test)gpu.push(r.delta)
+        if(adaptive)freshGPU=r.delta
+      }else probeSupported=false
+    },()=>{pendingProbe=false;probeSupported=false})
     return (now===lastMirror?1:0) | (instruments?2:0)
   }
-  return {render,resize,changeSky,loadDriver,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {render,resize,light,timing,dimensions,targets:()=>quality==='high'?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

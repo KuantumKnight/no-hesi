@@ -10,6 +10,7 @@ import { registerBlocks } from './blocks.ts'
 import { cabinRange } from './cabinRange.ts'
 import { driver } from './driver.ts'
 import { bindDriverShade, bridgeShadeGain } from './bridgeShade.ts'
+import { playerShadows, trafficShadows } from './vehicleShadows.ts'
 import { trafficModels } from './sim.ts'
 import { specs } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
@@ -52,7 +53,8 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
   if(compressed)registerBlocks(loader)
   const asset=async (name:string)=>(await loader.loadAsync(`${import.meta.env.BASE_URL}cars/${name}.glb`)).scene
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
-  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>}
+  const casters=trafficShadows(scene,horizon,models.length)
+  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
   let active:Rig|undefined
@@ -66,6 +68,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     rig.player.traverse(node=>{
       const mesh=node as THREE.Mesh
       if(!mesh.isMesh)return
+      if(mesh instanceof THREE.InstancedMesh)mesh.dispose()
       geometry.add(mesh.geometry)
       if(Array.isArray(mesh.material))for(const mat of mesh.material)materials.add(mat)
       else materials.add(mesh.material)
@@ -87,13 +90,18 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     if(!rig){
       const model=name.endsWith('-bc')?await asset(name).catch(()=>asset(original)):await asset(name)
       const car=index===4?flatSix(model):driver(model,index)
-      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint)}
       // Nested glTF groups reset Three's inherited group order. Give each
       // opaque draw priority so the dash can reject occluded road fragments.
-      rig.player.traverse(node=>{
-        const mesh=node as THREE.Mesh<THREE.BufferGeometry,THREE.Material>
-        if(mesh.isMesh && !mesh.material.transparent)mesh.renderOrder=-3
+      car.player.traverse(node=>{
+        const mesh=node as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>
+        if(!mesh.isMesh || mesh.material.transparent)return
+        mesh.renderOrder=-3
+        const mat=mesh.material
+        mesh.receiveShadow=!!mat.isMeshStandardMaterial && !mat.userData.window &&
+          !/light|lamp|mirror|lens|reflector/i.test(mat.name) && (mat.userData.interior || mat.emissive.getHex()===0)
       })
+      const updateShadows=playerShadows(model,car.wheels,car.radii)
+      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows}
       cache.set(name,rig)
     }
     if(rig!==active){
@@ -134,7 +142,9 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
       return (root.getObjectByName(lod+key) as THREE.Mesh).geometry
     }
     const body=batch(geometry('paint'),metal)
-    const shade=shadeBuffer(batch(geometry('trim'),trim,0,body))
+    const details=batch(geometry('trim'),trim,0,body)
+    const shade=shadeBuffer(details)
+    body.receiveShadow=details.receiveShadow=level===0
     const lights=batch(geometry('lights'),lamps,0,body)
     const state=fitLenses(lights.geometry,i,level,body.instanceMatrix.count)
     const paints=new THREE.InstancedBufferAttribute(new Float32Array(body.instanceMatrix.count*3),3)
@@ -147,6 +157,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     // Round the number of rotations per lap so wheels do not jump at s = 0.
     const rate=Math.round(LENGTH/(2*Math.PI*hubs[0][1]))*2*Math.PI/LENGTH
     const mesh=batch(wheel.geometry,tire)
+    mesh.receiveShadow=true
     return {mesh,hubs,rate,shade:shadeBuffer(mesh)}
   })
   const hubPose=new THREE.Object3D()
@@ -165,6 +176,25 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     transform.rotation.set(-Math.atan(path.grade),path.yaw,path.bank,'YXZ')
     transform.rotateY(car.yaw)
     transform.updateMatrix()
+  }
+  function prepareShadows(frame:Frame,reach:number) {
+    drivers[frame.player.model].updateShadows()
+    for(const mesh of casters)mesh.count=0
+    // Off-camera vehicles can cast into the visible corridor. Only distance
+    // to the local shadow volume matters, independently of both view passes.
+    for(const car of frame.traffic){
+      if(Math.abs(distance(car.s,frame.player.s))>reach)continue
+      pose(car,road(car.s,car.d))
+      const mesh=casters[car.model]
+      mesh.setMatrixAt(mesh.count++,transform.matrix)
+    }
+    for(const mesh of casters){
+      mesh.visible=mesh.count>0
+      if(!mesh.visible)continue
+      mesh.instanceMatrix.clearUpdateRanges()
+      mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+      mesh.instanceMatrix.needsUpdate=true
+    }
   }
   function effects(car:CarPose,range:number,time:number,wet:number,camera:THREE.Camera,signal=0) {
     spray.emit(car,transform.matrix,wet,range,time)
@@ -298,5 +328,5 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     }
   }
   function setPaint(hex:string){active!.shade.setPaint(hex)}
-  return { drivers, update, prepare, loadDriver, setPaint }
+  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint }
 }
