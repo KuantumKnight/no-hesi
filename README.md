@@ -16,6 +16,8 @@ For integrated graphics, double-click **Play No Hesi - Integrated.cmd** or run `
 
 For a fresh checkout run `npm ci`, then `npm run drive`. Alternatively run `npm run dev` and use the local URL Vite prints. A production preview can be served with `npm run build` followed by `npm run preview -- --port 4173 --strictPort`. Serve the built `dist/` at the site root over HTTPS or localhost. Opening the HTML directly from disk will break module, worker and asset loading.
 
+The default game uses the bundled audio. The [optional local exhaust preview](docs/private-audio.md) follows live RPM, throttle and gear changes with recordings you supply. No extra recordings are included.
+
 Use the arrows below the car to browse and the swatches to change paint. Each car remembers its own color until you close or reload the page. Press **Esc** to change cars mid-drive. The sliders button also opens car selection, sky and graphics settings. Cars and the overcast sky load on demand.
 
 | Car | Driving tune | Local link |
@@ -27,6 +29,22 @@ Use the arrows below the car to browse and the swatches to change paint. Each ca
 | Porsche 911 | 8-speed AWD with rearward weight distribution | [911](http://127.0.0.1:4173/?car=911) |
 
 One in 30 traffic cars is a racer. There are 16 Aventador and E46 drivers among 480 vehicles, eight on each carriageway. They accelerate into gaps, compare both passing lanes and target 209–262 km/h on open stretches. They slow for queues, and the other 464 drivers can yield. Local encounters depend on speed and traffic.
+
+### Cockpit instruments
+
+The digital speedometer reads road speed in km/h, including in reverse. Each tachometer follows engine RPM through downshifts and wheel slip. The automatic gearbox shows its current gear and switches to **R** in reverse.
+
+| Car | Where to look |
+| --- | --- |
+| M4 Winged | Twin analog dials, digital speed and a yellow gear number below the shift lights. The lights fill from both ends as revs climb. |
+| M4 Competition | Speed on the left, gear on the right and a counterclockwise rev scale. The navigation screen also shows RPM. |
+| RX-8 | Digital speed inside the 10,000 RPM dial, gear in the right pod and a red RPM display above the vents. |
+| GR Supra | Speed to the left of the rev arc and gear in the middle. The red sector continues beyond 7,000 to accommodate the game's 7,400 RPM tune. |
+| 911 | Speed and gear inside the blue tachometer. The side screens estimate acceleration from chassis motion and power from the torque curve and throttle. |
+
+The displays are drawn in code to fit the existing 3D models. The race trim, metric scales and shift cues follow the game tunes and reference interiors. The RX-8's fuel and temperature needles remain part of its original artwork.
+
+### Controls
 
 Choose **Start drive** once the cockpit is ready. The gear selector is automatic. A press of roughly two thirds of a second on a steering key moves about one lane at the initial speed. Release early, allow for steering return and watch the mirrors. A held key or stick deflection keeps turning. On release, the wheel unwinds and the car settles toward the road heading without selecting a lane.
 
@@ -70,6 +88,7 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/intel-views.mjs after before` | Compare ten deterministic Intel views with an existing `before` set |
 | `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations |
 | `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
+| `node scripts/clusters.mjs` | Check all five cockpit displays against the dev server at idle, speed, shifts, limiter and reverse |
 | `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
 | `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
 | `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |

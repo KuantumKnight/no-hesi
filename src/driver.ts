@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {dashboard} from './gauges.ts'
+import {ambientStrip,frontHoop,supraGrips,trackWheel} from './cockpit.ts'
 import {playerLights} from './lamps.ts'
 
 // Measured points on the four converted cockpits. +X is the driver's left.
@@ -96,12 +97,13 @@ export function driver(player:T.Group,model:number){
   }
   const setBrake=playerLights(player,model)
   const mirror=installMirrors(player,model)
-  function display(style:'nav'|'dial'|'cluster',x:number,y:number,z:number,width:number,height:number,pitch:number,yaw=0){
+  function display(style:'nav'|'dial'|'cluster'|'gear',x:number,y:number,z:number,width:number,height:number,pitch:number,yaw=0){
     const geometry=style==='dial'?new T.CircleGeometry(width*.5,64):new T.PlaneGeometry(width,height)
     const uv=geometry.getAttribute('uv')
     for(let i=0;i<uv.count;i++){
       const u=uv.getX(i),v=1-uv.getY(i)
       if(style==='dial')uv.setXY(i,u*.5,.25+v*.5)
+      else if(style==='gear')uv.setXY(i,.502+u*.496,.252+v*.196)
       else uv.setXY(i,.004+.992*u,(style==='nav'?.002:.752)+.246*v)
     }
     const screen=new T.Mesh(geometry,screens.material)
@@ -111,16 +113,21 @@ export function driver(player:T.Group,model:number){
     player.add(screen)
   }
   if(model===0){
-    display('cluster',.378,.904,.617,.28,.098,.302)
+    frontHoop(player)
+    trackWheel(steering)
+    display('cluster',.378,.904,.617,.284,.106,.302)
     display('nav',.005,.905,.541,.251,.091,.372,.13)
   }else if(model===1){
-    display('cluster',.372,.919,.768,.32,.103,.075)
+    ambientStrip(player)
+    display('cluster',.372,.919,.768,.326,.11,.075)
     display('nav',-.045,.909,.615,.272,.079,.414)
   }else if(model===2){
-    display('dial',-.372,.768,.502,.111,.111,.192)
+    display('dial',-.372,.768,.501,.118,.118,.192)
+    display('gear',-.461,.746,.482,.046,.019,.192,-.12)
     display('nav',0,.807,.534,.202,.028,-.065)
   }else{
-    display('cluster',.375,.757,.254,.272,.107,.223)
+    supraGrips(steering)
+    display('cluster',.375,.766,.231,.272,.115,.223)
     display('nav',0,.839,.164,.235,.105,.248)
   }
   return {player,eye,screens,mirror,paint,windows,setBrake,steering,wheels,calipers,radii}

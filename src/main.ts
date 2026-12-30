@@ -1,6 +1,7 @@
 import {createResolution} from './resolution.ts'
 import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
+import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
 import {distance,wrap,districtName,TUNNEL} from './road.ts'
 import type {Frame, DriverInput} from './types.ts'
@@ -178,7 +179,31 @@ async function main() {
   const paint=specs.map(()=>0)
   for(const [model,spec] of specs.entries())carChoice.add(new Option(spec.name,String(model)))
   let selectedCar=0
+  const preview=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('audio')==='private'
+  const choice=document.createElement('select')
+  choice.id='recording'
+  const installed=preview?await availableBanks():new Set<string>()
+  const enabled=new Set(installed)
+  if(preview){
+    const label=document.createElement('label')
+    label.append('Exhaust only',choice)
+    volume.parentElement!.before(label)
+    choice.onchange=()=>{
+      const id=specs[selectedCar].id
+      if(choice.value==='preview')enabled.add(id)
+      else enabled.delete(id)
+      audio.setPreview(enabled.has(id))
+    }
+  }
   function showCar(){
+    if(preview){
+      const id=specs[selectedCar].id
+      choice.replaceChildren(new Option('Normal game mix','shared'))
+      choice.disabled=!installed.has(id)
+      if(!choice.disabled)choice.add(new Option(id==='wing'?'Filtered engine':'Local exhaust','preview'))
+      choice.value=enabled.has(id)?'preview':'shared'
+      audio.setPreview(enabled.has(id))
+    }
     name.textContent=specs[selectedCar].name
     swatches.replaceChildren()
     for(const [i,label] of finishes[selectedCar].entries()){
@@ -326,6 +351,10 @@ async function main() {
     // Dispatch keyboard edges even if the renderer is busy between frames.
     sendInput(activePad())
     if(e.code==='KeyC')cycleView()
+    if(preview && e.code==='KeyB' && !choice.disabled){
+      choice.value=choice.value==='preview'?'shared':'preview'
+      choice.dispatchEvent(new Event('change'))
+    }
     if(e.code==='KeyR')worker.postMessage({reset:true})
   })
   window.addEventListener('keyup',e=>{
@@ -349,6 +378,7 @@ async function main() {
       worker.postMessage({tape:{first,inputs}})
     },
     audioTrack:()=>audio.capture(),
+    currentClip:()=>audio.currentClip(),
     async inspect(s:number,cam:number){
       if(playing)throw Error('Pause before inspecting a location')
       menu.hidden=true
@@ -424,4 +454,3 @@ async function main() {
   loop(performance.now())
 }
 main().catch(fail)
-
