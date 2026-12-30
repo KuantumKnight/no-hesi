@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CROSSINGS, distance, LANES, LENGTH, road, TUNNEL } from './road.ts'
 import { pavement } from './pavement.ts'
-import { forEachLocalLamp, outdoorLampStations, tunnelLampStations } from './roadLights.ts'
+import { forEachLocalPointLamp, outdoorLampStations, tunnelLampStations } from './roadLights.ts'
 import type { Player } from './types.ts'
 
 function board(title:string, sub:string, lane:string) {
@@ -315,20 +315,20 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     for (const d of [3.5,7.45,11.4]) box(lit,s-1.1,d,5.99,1.32,.065,.24)
   }
   for(const [mat,items] of lines) batch(unit,mat,items)
-  // Reuse exactly three local lights; row interpolation avoids abrupt
-  // fixture swaps at the portals and keeps absent outdoor masts dark.
+  // Reuse exactly three local lights for outdoor masts and crossings.
+  // Tunnel ceiling strips and road pools provide stationary illumination.
   const lights=Array.from({length:3},()=>new T.PointLight(0xffffff,0,34,2))
   scene.add(...lights)
   return { pavement:surface.mat, update(p:Player,vehicle:T.Matrix4,cloudy:boolean) {
-    forEachLocalLamp(p.s,(slot,station,inside,gain,bridge)=>{
+    forEachLocalPointLamp(p.s,(slot,station,_inside,gain,bridge)=>{
       const light=lights[slot]
-      light.color.setHex(bridge?0xffdbad:inside?0xffd5a0:0xffbb79)
-      const range=bridge?26:inside?18.75:42
+      if(!gain){light.intensity=0;return}
+      light.color.setHex(bridge?0xffdbad:0xffbb79)
+      const range=bridge?26:42
       const attenuation=1-T.MathUtils.smoothstep(Math.abs(distance(station,p.s)),.54*range,range)
-      light.intensity=(bridge?175:inside?200:cloudy?135:315)*gain*attenuation
-      if(!gain)return
-      const path=road(station,bridge?8:inside?8.1:4)
-      light.position.set(path.x,path.y+(bridge?8.36:inside?7.2:12.6),path.z)
+      light.intensity=(bridge?175:cloudy?135:315)*gain*attenuation
+      const path=road(station,bridge?8:4)
+      light.position.set(path.x,path.y+(bridge?8.36:12.6),path.z)
     })
     for(const section of sections) section.group.visible=Math.abs(distance(section.s,p.s)) < 1100
     surface.update(vehicle)
