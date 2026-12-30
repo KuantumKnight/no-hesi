@@ -1,0 +1,321 @@
+import {DriveAudio} from './audio.ts'
+import {createView} from './view.ts'
+import {distance,wrap,districtName,TUNNEL} from './road.ts'
+import type {Frame, DriverInput} from './types.ts'
+
+const menu = document.querySelector('main')!
+const drive = document.querySelector<HTMLButtonElement>('#drive')!
+const caption = drive.querySelector('span')!
+const status = document.querySelector('#status')!
+const carChoice = document.querySelector<HTMLSelectElement>('#car')!
+const quality = document.querySelector<HTMLSelectElement>('#quality')!
+const volume = document.querySelector<HTMLInputElement>('#volume')!
+const fov = document.querySelector<HTMLInputElement>('#fov')!
+const settings = document.querySelector<HTMLElement>('#settings')!
+const config = document.querySelector('#config')!
+const test = new URLSearchParams(location.search).has('test')
+const audio = new DriveAudio()
+const keys = new Set<string>()
+const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
+let current:Frame, previous:Frame, at=0
+worker.onmessage = ({data}) => {
+  previous=current
+  current=data.frame
+  at=data.at
+}
+function fail(e:unknown){
+  console.error(e)
+  menu.hidden=false
+  drive.disabled=true
+  document.body.classList.add('failed')
+  caption.textContent='Load failed'
+  status.textContent=String(e instanceof Error ? e.message : e)
+}
+worker.onerror=e=>fail(e.message)
+// Presentation owns this scratch space. The two worker frames stay immutable.
+const blendedTraffic:Frame['traffic']=[]
+function interpolated(now:number) {
+  if(!previous || previous.tick>=current.tick) return current
+  const blend=Math.min(1,Math.max(0,(now+performance.timeOrigin-at)*.12))
+  if(blend===1)return current
+  const p=current.player,q=previous.player
+  if(p.model!==q.model || Math.abs(distance(p.s,q.s))>5) return current
+  const mix=(a:number,b:number)=>a+(b-a)*blend
+  const player={...p,s:wrap(q.s+distance(p.s,q.s)*blend),d:mix(q.d,p.d),
+    yaw:Math.abs(q.yaw-p.yaw)<3?mix(q.yaw,p.yaw):p.yaw,pitch:mix(q.pitch,p.pitch),roll:mix(q.roll,p.roll)}
+  const time=(blend-1)/120
+  for(let i=0;i<current.traffic.length;i++){
+    const car=current.traffic[i]
+    const pose=blendedTraffic[i]??={...car}
+    Object.assign(pose,car)
+    pose.s=wrap(car.s+time*car.speed*Math.cos(car.yaw))
+  }
+  blendedTraffic.length=current.traffic.length
+  return {tick:mix(previous.tick,current.tick),player,traffic:blendedTraffic}
+}
+function activePad(){return navigator.getGamepads?.().find(g=>g?.connected)}
+function controls(pad:Gamepad|null|undefined):DriverInput {
+  const button=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
+  const axis=pad?.axes[0]??0
+  const stick=Math.sign(axis)*Math.max(0,(Math.abs(axis)-.075)/.925)
+  return {
+    throttle:button('KeyW','ArrowUp') || pad?.buttons[7]?.value || 0,
+    brake:button('KeyS','ArrowDown') || pad?.buttons[6]?.value || 0,
+    steer:button('KeyD','ArrowRight')-button('KeyA','ArrowLeft')||stick,
+    handbrake:keys.has('Space')||!!pad?.buttons[0]?.pressed,
+    analog:!!stick
+  }
+}
+
+async function main() {
+  const profileGPU=test && new URLSearchParams(location.search).get('test')!=='frames'
+  const canvas=document.querySelector('canvas')!
+  const view=await createView(canvas,profileGPU)
+  caption.textContent='Preparing cockpit'
+  const vendor=view.adapter?.vendor
+  const graphics=document.querySelector('#graphics')!
+  const device=[view.backend,vendor?.toUpperCase(),view.adapter?.architecture].filter(Boolean).join(' · ')
+  if(view.economy)quality.value='low'
+  if(new URLSearchParams(location.search).get('quality')==='native')quality.value='native'
+  function previewFrame(s:number) {
+    const frame=structuredClone(current)
+    frame.player.model=selectedCar
+    const ds=s-frame.player.s
+    frame.player.s=s
+    for(const car of frame.traffic)car.s=wrap(car.s+ds)
+    return frame
+  }
+  let mode=0, started=false, playing=false, dirty=true, last=0
+  const ms:number[]=[],cpu:number[]=[],passes:number[]=[]
+  let warmed=false, warmedMenu=false
+  // Hold and drag to glance around the cabin. Release to return to the road.
+  let pointer:number|undefined, startX=0, startY=0, lookX=0, lookY=0
+  function centerLook(){
+    pointer=undefined
+    lookX=lookY=0
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!playing||mode!==0||e.button!==0||pointer!==undefined)return
+    pointer=e.pointerId
+    startX=e.clientX
+    startY=e.clientY
+    canvas.setPointerCapture(pointer)
+  })
+  canvas.addEventListener('pointermove',e=>{
+    if(pointer!==e.pointerId)return
+    lookX=(e.clientX-startX)*3.5/innerWidth
+    lookY=(e.clientY-startY)*1.4/innerHeight
+  })
+  canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===pointer)centerLook()})
+  function cycleView() {
+    mode=(mode+1)%3
+    centerLook()
+  }
+  let padButtons=0, lastFeedback=0
+  let lastInput:DriverInput|undefined, settle=12
+  function resize(){
+    view.resize(quality.value)
+    graphics.textContent=device+' · '+canvas.width+' × '+canvas.height
+    dirty=true
+    settle=12
+  }
+  resize()
+  window.addEventListener('resize',resize)
+  const sky=document.querySelector<HTMLSelectElement>('#sky')!
+  let selectedCar=0
+  const requested=new URLSearchParams(location.search).get('car')
+  let selectedQuality=quality.value
+  const initialCar=requested==='911'?2:requested==='vela'?1:0
+  try{
+    await view.loadDriver(initialCar,selectedQuality)
+    selectedCar=initialCar
+  }catch(e){
+    if(!initialCar)throw e
+    await view.loadDriver(0,selectedQuality)
+    status.textContent='Requested car unavailable. Strata is ready.'
+  }
+  carChoice.value=String(selectedCar)
+  quality.onchange=carChoice.onchange=async()=>{
+    if(playing)return
+    const saved=caption.textContent
+    quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=true
+    caption.textContent='Loading car'
+    try{
+      await view.loadDriver(+carChoice.value,quality.value)
+      selectedQuality=quality.value
+      resize()
+      selectedCar=+carChoice.value
+      status.textContent=''
+      dirty=true
+      warmed=false
+      settle=12
+    }catch(e){
+      console.error(e)
+      carChoice.value=String(selectedCar)
+      quality.value=selectedQuality
+      status.textContent='Could not load this car. Your previous car is ready.'
+    }finally{
+      quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
+      caption.textContent=saved
+    }
+  }
+  sky.onchange=async ()=>{
+    if(playing)return
+    quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=true
+    const previousCaption=caption.textContent
+    caption.textContent='Loading sky'
+    try{
+      await view.changeSky(sky.value==='overcast')
+      dirty=true
+      settle=12
+    }catch(error){
+      sky.value='sunset'
+      console.error(error)
+      status.textContent='Overcast sky unavailable. Sunset is still ready.'
+    }finally{
+      caption.textContent=previousCaption
+      quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
+    }
+  }
+  volume.oninput=()=>audio.setVolume(+volume.value/100)
+  fov.oninput=()=>dirty=true
+  function showSettings(show:boolean) {
+    settings.hidden=!show
+    config.setAttribute('aria-expanded',String(show))
+  }
+  config.addEventListener('click',()=>showSettings(!!settings.hidden))
+  document.querySelector('#fullscreen')!.addEventListener('click',()=>{
+    if(document.fullscreenElement) void document.exitFullscreen()
+    else void document.documentElement.requestFullscreen()
+  })
+  document.querySelector('#credits')!.addEventListener('click',()=>window.open('/credits.html','_blank','noopener'))
+  function enter(active:boolean) {
+    if(drive.disabled||playing===active)return
+    playing=active
+    started=true
+    keys.clear()
+    centerLook()
+    menu.hidden=active
+    showSettings(false)
+    if(active)void audio.start().catch(e=>{console.error(e);status.textContent="Sound unavailable. Reload to retry."})
+    else {
+      audio.pause()
+      caption.textContent='Resume drive'
+      document.querySelector('#mode')!.textContent='PAUSED'
+      const s=current.player.s
+      document.querySelector('#location')!.lastChild!.textContent=
+        ' '+districtName(s)
+    }
+    drive.blur()
+    dirty=true
+    lastInput=controls(activePad())
+    worker.postMessage({playing, model:selectedCar, input:lastInput})
+  }
+  drive.onclick=()=>enter(true)
+  window.addEventListener('keydown',e=>{
+    if(e.repeat){
+      if(playing)e.preventDefault()
+      return
+    }
+    if(e.code==='Escape') {
+      if(!settings.hidden) showSettings(false)
+      else if(started) enter(!playing)
+      return
+    }
+    if(!playing) {
+      if(e.code==='Enter'&&document.activeElement===document.body)enter(true)
+      return
+    }
+    e.preventDefault()
+    keys.add(e.code)
+    if(e.code==='KeyC')cycleView()
+    if(e.code==='KeyR')worker.postMessage({reset:true})
+  })
+  window.addEventListener('keyup',e=>keys.delete(e.code))
+  window.addEventListener('blur',()=>enter(false))
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)enter(false)})
+  if(test)Object.assign(window,{driveTest:{ms,cpu,passes,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
+    adapter:view.adapter && {vendor,architecture:view.adapter.architecture,fallback:view.adapter.isFallbackAdapter},
+    state:()=>({frame:current,mode,playing,audio:audio.state(),calls:view.renderer.info.render.drawCalls,triangles:view.renderer.info.render.triangles}),
+    clear(){ms.length=cpu.length=passes.length=view.gpu.length=0},
+    prepareAudio:()=>audio.start(),
+    queueTape(first:number,inputs:DriverInput[]){
+      if(playing || first<=current.tick)throw Error('Queue future ticks while paused')
+      worker.postMessage({tape:{first,inputs}})
+    },
+    audioTrack:()=>audio.capture(),
+    async inspect(s:number,cam:number){
+      if(playing)throw Error('Pause before inspecting a location')
+      menu.hidden=true
+      const frame=previewFrame(s)
+      for(let i=0;i<12;i++){
+        const time=await new Promise<number>(done=>requestAnimationFrame(done))
+        view.render(frame,cam,time,+fov.value)
+      }
+    }
+  }})
+  function loop(now:number){
+    const pad=activePad()
+    const pressed=pad?.buttons.reduce((bits,b,i)=>bits|(Number(b.pressed)<<i),0)??0
+    const down=pressed&~padButtons
+    padButtons=pressed
+    if(down & (1<<9))enter(!playing)
+    if(playing){
+      if(down & (1<<3))cycleView()
+      if(down & (1<<2))worker.postMessage({reset:true})
+    }
+    if(current && (playing||dirty)){
+      const t0=test?performance.now():0
+      const frame=playing&&current.player.model===selectedCar?interpolated(now):{...current,player:{...current.player,model:selectedCar}}
+      if(playing){
+        audio.update(frame,mode===0)
+        const {slip,impact}=frame.player
+        if(pad?.vibrationActuator?.playEffect && now-lastFeedback>80 && (slip>.15||impact>.05)) {
+          lastFeedback=now
+          void pad.vibrationActuator.playEffect('dual-rumble',{
+            duration:95,weakMagnitude:slip*.43,strongMagnitude:impact*.8
+          }).catch(()=>{lastFeedback=now+5000})
+        }
+        const input=controls(pad)
+        if(!lastInput || input.steer!==lastInput.steer || input.throttle!==lastInput.throttle ||
+          input.brake!==lastInput.brake || input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog){
+          lastInput=input
+          worker.postMessage({input})
+        }
+        if(test && last)ms.push(now-last)
+        last=now
+      } else last=0
+      if(!warmed) {
+        // Cover both light environments and rear-camera material variants.
+        // These are presentation-only frames. The worker is still paused at tick 0.
+        view.render(previewFrame(TUNNEL[0]+160),0,now-100,+fov.value)
+        view.render(frame,0,now,+fov.value)
+        warmed=true
+      }
+      const axis=(i:number)=>{
+        const value=pad?.axes[i]??0
+        return Math.sign(value)*Math.max(0,Math.abs(value)-.12)/.88
+      }
+      const glance=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*.87
+      const horizontal=playing&&mode===0?glance+lookX+axis(2)*1.62:0
+      const vertical=playing&&mode===0?lookY+axis(3)*.42:0
+      const mask=view.render(frame,started?mode:-1,now,+fov.value,horizontal,vertical)
+      if(test && playing){cpu.push(performance.now()-t0);passes.push(mask)}
+      if(!started) {
+        if(settle<=1 && !warmedMenu){
+          warmedMenu=true
+          quality.disabled=sky.disabled=carChoice.disabled=false
+          document.body.classList.remove('loading')
+          drive.disabled=false
+          caption.textContent='Start drive'
+        }
+      }
+      dirty=settle>0
+      if(dirty)settle--
+    }
+    requestAnimationFrame(loop)
+  }
+  loop(performance.now())
+}
+main().catch(fail)
+

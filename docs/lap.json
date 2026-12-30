@@ -1,0 +1,12 @@
+{
+  "model": 0,
+  "ticks": 33132,
+  "seconds": 276.1,
+  "metres": 7025.455943641862,
+  "peakKmh": 109.67370233856762,
+  "minGap": 19.199909398055297,
+  "maxOffset": 0.1621191322279687,
+  "impact": 0,
+  "tunnel": true,
+  "uniqueIDs": 484
+}

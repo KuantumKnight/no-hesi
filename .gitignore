@@ -1,0 +1,10 @@
+node_modules/
+dist/
+3d model hunt-sarvesh/
+public/local/
+.tools/
+.playwright-mcp/
+Sculta.v*/
+artifacts/
+*.tsbuildinfo
+*.log

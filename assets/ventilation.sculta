@@ -1,0 +1,10 @@
+# Twin-direction thrust fan with inlet grille and two roof hangers.
+units("m")
+duct = pipe(.54,.48,3.35,at=(0,0,0),segs=36) | rot(90,0,0) | mat("zinc",color=(.48,.51,.52),metallic=.68,roughness=.33)
+band = pipe(.561,.53,.092,segs=36) | rot(90,0,0) | move(0,.97,0) | mirror(y) | mat("flange",color=(.27,.28,.3),metallic=.7)
+rim = pipe(.576,.48,.118,segs=36) | rot(90,0,0) | move(0,1.646,0) | mirror(y) | mat("zinc",color=(.48,.51,.52),metallic=.68)
+motor = cyl(.46,2.74,axis=y,segs=32) | mat("inlet",color=(.035,.04,.04))
+hub = cyl(.108,3,axis=y,segs=16) | mat("rotor",color=(.42,.43,.44),metallic=.64)
+grille = box(.024,.028,.79,at=(-.27,1.56,0)) | array(7,(.09,0,0)) | mirror(y) | mat("wire",color=(.25,.28,.29),metallic=.41)
+roof = box(1.38,.19,.084,at=(0,.97,.839)) | mirror(y) | mat("steel",color=(.19,.20,.21))
+supports = box(.07,.14,.86,at=(.512,.97,.38)) | mirror(x) | mirror(y) | mat("steel",color=(.19,.20,.21))

@@ -1,0 +1,209 @@
+[
+  {
+    "file": "surface/asphalt_track_diff_2k.jpg",
+    "creator": "Dimitrios Savva",
+    "source": "https://polyhaven.com/a/asphalt_track",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_diff_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Runtime tiled PBR material.",
+    "sha256": "742d1d79560bd661d5871afc857e981e25dcd563bfd24385cbd063ebcaeef06c"
+  },
+  {
+    "file": "surface/asphalt_track_nor_gl_2k.jpg",
+    "creator": "Dimitrios Savva",
+    "source": "https://polyhaven.com/a/asphalt_track",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_nor_gl_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Runtime tiled PBR material.",
+    "sha256": "d9c635867ed0e022580baac711e0dcff679f8301cd906dff162be1bfbad8cfcd"
+  },
+  {
+    "file": "surface/asphalt_track_rough_2k.jpg",
+    "creator": "Dimitrios Savva",
+    "source": "https://polyhaven.com/a/asphalt_track",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_rough_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Runtime tiled PBR material.",
+    "sha256": "b934fb6fbe05770df95fa94fee3a12d45eb121621ce96e9b262f403d49ee493e"
+  },
+  {
+    "file": "surface/concrete_diff_2k.jpg",
+    "creator": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/concrete",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete/concrete_diff_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Runtime tiled PBR material.",
+    "sha256": "92a0b37c2f64630ba776b514f3276ecbb98cd59a23dea2c7b83b3c63bc3e4f7a"
+  },
+  {
+    "file": "surface/concrete_nor_gl_2k.jpg",
+    "creator": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/concrete",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete/concrete_nor_gl_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Runtime tiled PBR material.",
+    "sha256": "74bd74e02c00565c84d89f6a73fe672ba4fe254c5b43d83eaca0eb7be5159265"
+  },
+  {
+    "file": "surface/sky.hdr",
+    "creator": "Greg Zaal",
+    "source": "https://polyhaven.com/a/the_sky_is_on_fire",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/the_sky_is_on_fire_2k.hdr",
+    "license": "CC0-1.0",
+    "modifications": "Runtime horizon remapping and PMREM filtering.",
+    "sha256": "0d6de5d26052d30546ebd291ad6e96de88c342da3e5d8aee37298e9c12647911"
+  },
+  {
+    "file": "sound/engine-500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162507/",
+    "url": "https://cdn.freesound.org/previews/162/162507_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "4ac4ffb5a886f52b59c5453df3c536c552e668e5eedcf62322906307a1c9c925"
+  },
+  {
+    "file": "sound/exhaust-500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162506/",
+    "url": "https://cdn.freesound.org/previews/162/162506_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "0789d31baf0346d092b9cfeb14392f3f4223244397c9341558eaf8b2331c3267"
+  },
+  {
+    "file": "sound/coast-500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162516/",
+    "url": "https://cdn.freesound.org/previews/162/162516_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "bbd4b58a118389a935d2ddba4fef0b66471dea2a4a1dfacaa173dd5c475ef739"
+  },
+  {
+    "file": "sound/lift-500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162515/",
+    "url": "https://cdn.freesound.org/previews/162/162515_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "8be5c5930077536a68cb07f1ed9187b0d2fefa25400c243bb091770e31eab331"
+  },
+  {
+    "file": "sound/engine-2500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162510/",
+    "url": "https://cdn.freesound.org/previews/162/162510_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "93dde0acf2bd2655f76934125f405dbe8cb07449790e6976e6a94246b4fc2d14"
+  },
+  {
+    "file": "sound/exhaust-2500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162509/",
+    "url": "https://cdn.freesound.org/previews/162/162509_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "f245d3cce212f512bb9ac88d4313a8efd4f2812f2ff6ca560c8467f82e63e1e8"
+  },
+  {
+    "file": "sound/coast-2500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162519/",
+    "url": "https://cdn.freesound.org/previews/162/162519_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "ec64dd0ec5635bc541f8135c69365bf37b93ca941d6eb0a7c34ba1fd28ec9294"
+  },
+  {
+    "file": "sound/lift-2500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162518/",
+    "url": "https://cdn.freesound.org/previews/162/162518_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "3867db5d0617a1f61f4fc533872d1d8541ce27529083aad3ecc79442ffde6e9e"
+  },
+  {
+    "file": "sound/engine-6500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162513/",
+    "url": "https://cdn.freesound.org/previews/162/162513_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "b5620e1e35cd5896155ec432488aef0e464c0af364866bed2d44a1b20931dcf1"
+  },
+  {
+    "file": "sound/exhaust-6500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162512/",
+    "url": "https://cdn.freesound.org/previews/162/162512_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "d254b85fa5176c679c99e4dcc4cffd8416f8f86d8d9b16eaeece16332899aeb1"
+  },
+  {
+    "file": "sound/coast-6500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162522/",
+    "url": "https://cdn.freesound.org/previews/162/162522_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "802ea6f02353d5ca3c2d01f39a6617b8ded7a4cd31db114816620da6532612a9"
+  },
+  {
+    "file": "sound/lift-6500.mp3",
+    "creator": "Chippy569",
+    "source": "https://freesound.org/people/Chippy569/sounds/162521/",
+    "url": "https://cdn.freesound.org/previews/162/162521_1277206-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "7a0676878730614fa27e37668cba89d8426d9a2363f1a698b7ef483bbb8283a6"
+  },
+  {
+    "file": "sound/wind.mp3",
+    "creator": "ra_gun",
+    "source": "https://freesound.org/people/ra_gun/sounds/82267/",
+    "url": "https://cdn.freesound.org/previews/82/82267_94000-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "cdba8694727f04f99a17bed92e5ee61e6d7d1d6576d57a3de5bbb9d5e0b53c2b"
+  },
+  {
+    "file": "sound/road.mp3",
+    "creator": "mhad",
+    "source": "https://freesound.org/people/mhad/sounds/390796/",
+    "url": "https://cdn.freesound.org/previews/390/390796_7336549-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "0c26de0374f4700cdca6d2ee65712ceed23394127aa0dac7a76df1ad65a9d9be"
+  },
+  {
+    "file": "sound/skid.mp3",
+    "creator": "therisingorder",
+    "source": "https://freesound.org/people/therisingorder/sounds/271337/",
+    "url": "https://cdn.freesound.org/previews/271/271337_2196252-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "ce72f0e6cf85484ced669c20f88a510a51960b9e29dfdee38dee168ea1af70f6"
+  },
+  {
+    "file": "sound/pass.mp3",
+    "creator": "colorsCrimsonTears",
+    "source": "https://freesound.org/people/colorsCrimsonTears/sounds/538687/",
+    "url": "https://cdn.freesound.org/previews/538/538687_11785387-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "32a0e1761a828a6b51844bcca4359063b2e0618ab4b41bc36af248cbd46ccc70"
+  },
+  {
+    "file": "sound/tunnel.mp3",
+    "creator": "djericmark",
+    "source": "https://freesound.org/people/djericmark/sounds/724873/",
+    "url": "https://cdn.freesound.org/previews/724/724873_8772782-hq.mp3",
+    "license": "CC0-1.0",
+    "modifications": "Public HQ MP3. Runtime trimming, looping and mixing.",
+    "sha256": "5fe2d6eaed70aa07f45365cce5e818fdd97ada725facca4fe282fecd5b278ea0"
+  }
+]

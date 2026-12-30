@@ -1,0 +1,11 @@
+{
+  "file": "cars/flat-six-lite.glb",
+  "title": "Porsche 911 with interior",
+  "author": "n.brizitskaya (https://sketchfab.com/n.brizitskaya)",
+  "source": "https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75",
+  "url": "https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75",
+  "sourceSha256": "aef53d169d8778124bafea96b0385f2228493664cc1f231f9847cb35806c989f",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "modifications": "Closed the posed door, normalized axes and wheel centers, partitioned tires, calipers, steering and rims, adapted paint, lights, mirrors and cockpit displays. Supplied locally by the project owner. For the integrated GPU version, simplified body, trim and running gear, joined compatible parts, removed unused mirror covers and plate texture, optimized vertex order and reduced selected texture resolutions."
+}

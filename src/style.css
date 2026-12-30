@@ -1,0 +1,48 @@
+@font-face{font-family:Barlow;src:url(/fonts/sans.ttf)}@font-face{font-family:Title;src:url(/fonts/title.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#141c23;color:#fafaf8;font:16px Barlow,Arial,sans-serif;overflow:hidden;user-select:none}
+[hidden]{display:none!important}
+body.loading{background:#141c23 url('/north-quay.jpg') center/cover fixed}
+.loading canvas{opacity:0}
+.failed #drive:disabled svg{display:none}
+canvas{touch-action:none;cursor:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+main{--inset:clamp(24px,5.4vw,124px);background:linear-gradient(90deg,#060b14db,#06101a88 31%,transparent 60%),linear-gradient(0deg,#060b13ca,transparent 31%,transparent 80%,#0c122038);display:flex;flex-direction:column;justify-content:space-between;padding:5.5vh var(--inset) 6.4vh}
+header,.brand,footer,footer div,.mode,.actions,button,#location,label{display:flex;align-items:center}
+header,label{justify-content:space-between}
+.brand{gap:10px;font:italic 25px Title,sans-serif;letter-spacing:.6px}
+.brand img{width:32px}svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+button,select{background:none;color:inherit;cursor:pointer;font:inherit;border:none;padding:0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:5px}
+button:disabled{cursor:progress}
+button,.icon{justify-content:center;transition:background .15s}
+.icon{height:54px;width:54px;border:1px solid #ffffff4a;background:#10172050;border-radius:5px;backdrop-filter:blur(15px)}
+.icon:hover,.icon[aria-expanded="true"]{background:#ffffff30}
+#fullscreen{width:42px;height:42px}
+section{margin-top:3vh;width:fit-content}
+.mode{font-size:13px;letter-spacing:3px;gap:14px}
+.mode b{font-weight:400}
+.mode span{display:block;width:36px;height:3px;background:#ff6231}
+h1{font:clamp(87px,min(11.75vw,23vh),236px)/.96 Title,Impact,sans-serif;letter-spacing:-.035em;margin:1.1vh 0 2.4vh -.035em;text-transform:uppercase}
+#location{gap:10px;color:#e4e9ee;font-size:clamp(15px,1.2vw,21px);margin:0}
+#location i{width:3px;height:3px;border-radius:50%;background:#bac0c6}
+#location svg{width:18px;height:18px}
+.actions{gap:10px;margin-top:5.2vh}
+#drive{height:54px;min-width:218px;padding:0 22px;justify-content:space-between;gap:34px;border-radius:5px;color:#130d08;background:#ff6537;font-size:18px}
+#drive:hover:not(:disabled){background:#ff8158}
+#drive:disabled{background:#d0d5d8}
+#drive:disabled svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#status{position:absolute;max-width:60vw;font-size:14px;color:#ffc6ad}
+aside{position:absolute;max-height:74vh;overflow:auto;bottom:17%;left:min(46vw,750px);background:#09121cea;backdrop-filter:blur(24px);border:1px solid #fff3;min-width:300px;padding:25px 26px;border-radius:9px}
+h2{font-size:22px;margin:0 0 20px;font-weight:400}
+label{gap:32px;margin-top:18px}
+select{background:#202c39;padding:6px 9px;border-radius:4px}
+input{accent-color:#ff6835;width:130px}
+#graphics{font-size:14px;color:#c2c8ce;margin:-12px 0 20px}
+#credits{font-size:14px;color:#c2c8ce;margin-top:23px}
+footer{flex-wrap:wrap;gap:16px 30px;color:#cdd4d8;font-size:14px}
+kbd{padding:4px 6px;min-width:24px;text-align:center;margin-right:4px;background:#ffffff0f;border:1px solid #ffffff45;border-radius:4px;color:#fff;font:13px Barlow,sans-serif;text-transform:uppercase}
+kbd:last-child{margin-right:9px}
+@media(max-width:800px){footer{gap:10px}aside{left:auto;right:4vw;bottom:12vh}#config{z-index:1}section{margin:0}h1{font-size:min(20vw,22vh)}main{padding:4vh 5vw}footer{font-size:12px}}
+@media(max-height:520px){footer{display:none}main{justify-content:flex-start}section{margin-top:9vh}aside{bottom:4vh}.actions{margin-top:4vh}}

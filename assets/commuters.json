@@ -1,0 +1,35 @@
+[
+  {
+    "file": "cars/e180.glb",
+    "title": "2014 Toyota Corolla E180 EU (with interior)",
+    "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
+    "author": "Armored Wave (https://sketchfab.com/armoredwave)",
+    "url": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
+    "sourceSha256": "a589c3210f64b8ee9805e6657bfff7199272544dd5d4cbf54dbdfc95d5d138ac",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets."
+  },
+  {
+    "file": "cars/passat.glb",
+    "title": "Volkswagen Passat B8",
+    "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
+    "author": "🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)",
+    "url": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
+    "sourceSha256": "4ff726d90ca7f2ab90dccc09e1de4087adde4c830d8ccf0e58dec0d49c75adc3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets."
+  },
+  {
+    "file": "cars/m4.glb",
+    "title": "BMW M4",
+    "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+    "url": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+    "sourceSha256": "60f0912819aa8b087619696fefe77317621c9e67c65c05fbc88bf277feccdff7",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "Supplied by project owner. Measured hubs, scaled to metres, baked exterior into paint and trim batches, removed cockpit and textures, separated running gear and lamps, simplified near and distant mesh sets."
+  }
+]

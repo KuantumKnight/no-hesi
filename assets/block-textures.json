@@ -1,0 +1,79 @@
+[
+  {
+    "file": "surface/bc/asphalt_track_diff_2k.dds",
+    "creator": "Dimitrios Savva",
+    "source": "https://polyhaven.com/a/asphalt_track",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_diff_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Preserved resolution, flipped vertically and encoded all mip levels in BC7 with DirectXTex.",
+    "sha256": "406259baf55041d9db5db5bdf8639578b4fd519d6e9b39c89d634d9ef9ce9d26",
+    "title": "asphalt_track_diff_2k · GPU blocks",
+    "author": "Dimitrios Savva",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceSha256": "742d1d79560bd661d5871afc857e981e25dcd563bfd24385cbd063ebcaeef06c"
+  },
+  {
+    "file": "surface/bc/asphalt_track_nor_gl_2k.dds",
+    "creator": "Dimitrios Savva",
+    "source": "https://polyhaven.com/a/asphalt_track",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_nor_gl_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Preserved resolution, flipped vertically and encoded all mip levels in BC7 with DirectXTex.",
+    "sha256": "a08f5df9fc70a2d93b0f48099d5ac85c00578d72ab9718befba41ef2081e3122",
+    "title": "asphalt_track_nor_gl_2k · GPU blocks",
+    "author": "Dimitrios Savva",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceSha256": "d9c635867ed0e022580baac711e0dcff679f8301cd906dff162be1bfbad8cfcd"
+  },
+  {
+    "file": "surface/bc/asphalt_track_rough_2k.dds",
+    "creator": "Dimitrios Savva",
+    "source": "https://polyhaven.com/a/asphalt_track",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_rough_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Preserved resolution, flipped vertically and encoded all mip levels in BC4 with DirectXTex.",
+    "sha256": "31de918bfb75cb36187057f9c6ee83fb2e23b59a83e46cafe6c304955f06758d",
+    "title": "asphalt_track_rough_2k · GPU blocks",
+    "author": "Dimitrios Savva",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceSha256": "b934fb6fbe05770df95fa94fee3a12d45eb121621ce96e9b262f403d49ee493e"
+  },
+  {
+    "file": "surface/bc/concrete_diff_2k.dds",
+    "creator": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/concrete",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete/concrete_diff_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Preserved resolution, flipped vertically and encoded all mip levels in BC7 with DirectXTex.",
+    "sha256": "4b869894d8647050ae69ebfdee7bb529d74982b752f79cbac465866ea77c2c8f",
+    "title": "concrete_diff_2k · GPU blocks",
+    "author": "Rob Tuytel",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceSha256": "92a0b37c2f64630ba776b514f3276ecbb98cd59a23dea2c7b83b3c63bc3e4f7a"
+  },
+  {
+    "file": "surface/bc/concrete_nor_gl_2k.dds",
+    "creator": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/concrete",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete/concrete_nor_gl_2k.jpg",
+    "license": "CC0-1.0",
+    "modifications": "Preserved resolution, flipped vertically and encoded all mip levels in BC7 with DirectXTex.",
+    "sha256": "f0effa3d90925b85fcd75b819960c37b74cd3d7c45f7ac3372f362a8ecde12c0",
+    "title": "concrete_nor_gl_2k · GPU blocks",
+    "author": "Rob Tuytel",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceSha256": "74bd74e02c00565c84d89f6a73fe672ba4fe254c5b43d83eaca0eb7be5159265"
+  },
+  {
+    "file": "cars/flat-six-bc.glb",
+    "title": "Porsche 911 with interior · GPU blocks",
+    "author": "n.brizitskaya (https://sketchfab.com/n.brizitskaya)",
+    "source": "https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75",
+    "url": "https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75",
+    "sourceSha256": "c821caa47cf03be8abad3e1c1238344bd5f3b28747413eacd6eeedbcb94a6d6c",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": "Closed the posed door, normalized axes and wheel centers, partitioned tires, calipers, steering and rims, adapted paint, lights, mirrors and cockpit displays. Supplied locally by the project owner. For the integrated GPU version, simplified body, trim and running gear, joined compatible parts, removed unused mirror covers and plate texture, optimized vertex order and reduced selected texture resolutions. Encoded texture mip chains with DirectXTex BC7 and embedded them with MSFT_texture_dds.",
+    "sha256": "9dcf75092efec5bc1b69c56689c483d4c2405af76c6ca8cfce7303151a6a8c5d"
+  }
+]

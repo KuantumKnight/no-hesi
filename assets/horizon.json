@@ -1,0 +1,46 @@
+{
+  "file": "cars/horizon.glb",
+  "title": "Distant traffic",
+  "author": "vinish.dev, Armored Wave (https://sketchfab.com/armoredwave), 🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069), Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+  "source": "assets/horizon.json",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "modifications": "Simplified the seven traffic exteriors and replaced detailed wheels with capped tyres. See the individual vehicle credits for the original sources.",
+  "sources": [
+    {
+      "title": "Executive Sedan",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/"
+    },
+    {
+      "title": "Hot Hatchback",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/"
+    },
+    {
+      "title": "Luxury SUV",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/"
+    },
+    {
+      "title": "Electric Fastback",
+      "author": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/"
+    },
+    {
+      "title": "2014 Toyota Corolla E180 EU (with interior)",
+      "author": "Armored Wave (https://sketchfab.com/armoredwave)",
+      "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8"
+    },
+    {
+      "title": "Volkswagen Passat B8",
+      "author": "🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)",
+      "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4"
+    },
+    {
+      "title": "BMW M4",
+      "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+      "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a"
+    }
+  ]
+}

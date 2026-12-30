@@ -1,0 +1,232 @@
+[
+  {
+    "file": "1990_mercedes-benz_190e_2.5-16_evolution_ii.glb",
+    "triangles": 36731,
+    "materials": 10,
+    "meshes": 62,
+    "min": [
+      -0.9476000070571899,
+      0.010066885077628263,
+      -2.223699741463427
+    ],
+    "max": [
+      0.9476000070571899,
+      1.4651005005391335,
+      2.2237001606054094
+    ],
+    "credit": {
+      "author": "OUTPISTON (https://sketchfab.com/outpiston)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/1990-mercedes-benz-190e-25-16-evolution-ii-2cb59dfa2f104d1385b184916a93ad6c",
+      "title": "1990 Mercedes-Benz 190E 2.5-16 Evolution II"
+    },
+    "sha256": "27a95a23abd35b9d726aacdd9b27dac167c0f230d56121f74a2247ff856132b9"
+  },
+  {
+    "file": "2014_toyota_corolla_e180_eu_with_interior.glb",
+    "triangles": 84398,
+    "materials": 33,
+    "meshes": 59,
+    "min": [
+      -1.0183567773172975,
+      -0.006192683330141113,
+      -2.171723409024851
+    ],
+    "max": [
+      1.0183567773172975,
+      1.3752473898517226,
+      2.171679689346788
+    ],
+    "credit": {
+      "author": "Armored Wave (https://sketchfab.com/armoredwave)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8",
+      "title": "2014 Toyota Corolla E180 EU (with interior)"
+    },
+    "sha256": "a589c3210f64b8ee9805e6657bfff7199272544dd5d4cbf54dbdfc95d5d138ac"
+  },
+  {
+    "file": "2017_pandem_mazda_rx-8_v1_aero_kit.glb",
+    "triangles": 153503,
+    "materials": 28,
+    "meshes": 52,
+    "min": [
+      -0.00990785329810878,
+      0.000004035026437895165,
+      -0.024369358471720837
+    ],
+    "max": [
+      0.009907853535577198,
+      0.012693409971295068,
+      0.0220476693947389
+    ],
+    "credit": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2017-pandem-mazda-rx-8-v1-aero-kit-203789cc802846398a191939871bc9ff",
+      "title": "2017 Pandem Mazda RX-8 V1 Aero Kit"
+    },
+    "sha256": "1ffbd36376682316a64b506873cb42da76507e8e3ef13a190f800608000b5f8d"
+  },
+  {
+    "file": "2020_mercedes-benz_g-class_amg_g63.glb",
+    "triangles": 230325,
+    "materials": 30,
+    "meshes": 707,
+    "min": [
+      -0.010877740140011749,
+      0.000006691062313208922,
+      -0.024489509511973484
+    ],
+    "max": [
+      0.010877740140011749,
+      0.01952783451539647,
+      0.024689049168920896
+    ],
+    "credit": {
+      "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+      "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g63-52296f1a65d54a85a2ed7cb67604e554",
+      "title": "2020 Mercedes-Benz G-Class AMG G63"
+    },
+    "sha256": "8b53404fb9ddd0ae918c26056a9adecb4cd13dbb528219c0319f092e3dd226f4"
+  },
+  {
+    "file": "2021_bmw_m4_competition.glb",
+    "triangles": 117180,
+    "materials": 57,
+    "meshes": 202,
+    "min": [
+      -1.4701387724783392,
+      -0.004117756883797674,
+      -3.282175028789628
+    ],
+    "max": [
+      1.4375113149233514,
+      1.939577608974285,
+      3.3209016385484205
+    ],
+    "credit": {
+      "author": "Ricy (https://sketchfab.com/ngon_3d)",
+      "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2021-bmw-m4-competition-d3f07b471d9f4a2c9a2acf79d88a3645",
+      "title": "2021 BMW M4 Competition"
+    },
+    "sha256": "50802a06ee35743464938df632cd453dce9f30b79366ad86826deaa49acf53c2"
+  },
+  {
+    "file": "2025_veilside_tomos_toyota_gr_supra_vfs90r.glb",
+    "triangles": 297242,
+    "materials": 36,
+    "meshes": 60,
+    "min": [
+      -0.010618003072037242,
+      -0.0002323066119464443,
+      -0.0221449394044666
+    ],
+    "max": [
+      0.010618001602155027,
+      0.01220658573046507,
+      0.022967600309082847
+    ],
+    "credit": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2025-veilside-tomos-toyota-gr-supra-vfs90r-9d3ad703728c4a85a441ff6c7bf22c5c",
+      "title": "2025 VeilSide Tomo's Toyota GR Supra VFS90R"
+    },
+    "sha256": "6d4694317b9ecb6655553f8845d74777e24b7909ce4bf9493358fcf049d0245f"
+  },
+  {
+    "file": "bmw_m4.glb",
+    "triangles": 533906,
+    "materials": 30,
+    "meshes": 55,
+    "min": [
+      -3.1209162616983037,
+      -0.0269239295262678,
+      -7.238286745367758
+    ],
+    "max": [
+      3.1209162616983037,
+      4.12533102584885,
+      7.463271755023298
+    ],
+    "credit": {
+      "author": "Huzaifa Zaeem (https://sketchfab.com/huzaifainnovator)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
+      "title": "BMW M4"
+    },
+    "sha256": "60f0912819aa8b087619696fefe77317621c9e67c65c05fbc88bf277feccdff7"
+  },
+  {
+    "file": "lamborghini_aventador.glb",
+    "triangles": 211767,
+    "materials": 19,
+    "meshes": 987,
+    "min": [
+      -0.024484109912020036,
+      -0.00012852941949630364,
+      -0.01136942003586694
+    ],
+    "max": [
+      0.024914832877460297,
+      0.011056184844925564,
+      0.011369470103767435
+    ],
+    "credit": {
+      "author": "Outlaw Games™ (https://sketchfab.com/Outlaw_Games)",
+      "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+      "source": "https://sketchfab.com/3d-models/lamborghini-aventador-e328d9f5dcfd48bdbe8c73324b52ece3",
+      "title": "Lamborghini Aventador"
+    },
+    "sha256": "34f24728ca58a0a7d99af4d71343226edd12e3a6fc3a3f6e53d393b679e7077c"
+  },
+  {
+    "file": "porsche_911_with_interior.glb",
+    "triangles": 423947,
+    "materials": 37,
+    "meshes": 78,
+    "min": [
+      -4.557971089527655,
+      -0.15991346001818502,
+      -1.7019922084399721
+    ],
+    "max": [
+      -0.023642730184434413,
+      1.1504978685714775,
+      1.0134975969754694
+    ],
+    "credit": {
+      "author": "n.brizitskaya (https://sketchfab.com/n.brizitskaya)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/porsche-911-with-interior-877b1bc1739f4a2bb65d62fd7ffd9f75",
+      "title": "Porsche 911 with interior"
+    },
+    "sha256": "aef53d169d8778124bafea96b0385f2228493664cc1f231f9847cb35806c989f"
+  },
+  {
+    "file": "volkswagen_passat_b8.glb",
+    "triangles": 200231,
+    "materials": 13,
+    "meshes": 26,
+    "min": [
+      -1.0291619165122565,
+      -0.5772227301666376,
+      -2.459117880827776
+    ],
+    "max": [
+      1.0576499218661992,
+      0.825994834743492,
+      2.3159798863123533
+    ],
+    "credit": {
+      "author": "🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/volkswagen-passat-b8-98c3a29331834026838439c38e5a97e4",
+      "title": "Volkswagen Passat B8"
+    },
+    "sha256": "4ff726d90ca7f2ab90dccc09e1de4087adde4c830d8ccf0e58dec0d49c75adc3"
+  }
+]

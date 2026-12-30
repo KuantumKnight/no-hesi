@@ -1,0 +1,65 @@
+[
+  {
+    "file": "surface/Asphalt031.webp",
+    "title": "Asphalt031 / Color",
+    "author": "ambientCG",
+    "source": "https://ambientcg.com/view?id=Asphalt031",
+    "url": "https://ambientcg.com/get?file=Asphalt031_2K-JPG.zip",
+    "sourceSha256": "f2a02ea9ea1fd97d2a6d27f46ebac069a5851e3ae7c73fa991abf563b97786c7",
+    "archiveEntry": "Asphalt031_2K-JPG_Color.jpg",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://docs.ambientcg.com/license/",
+    "modifications": "User-supplied 2K JPG converted to 1K WebP. Pale bitumen in the maintenance strips and shoulders.",
+    "sha256": "17fdf26338f3ea723640e3895d60578ea072aa3483263a08311f4713b52b7d1e"
+  },
+  {
+    "file": "surface/Asphalt033.webp",
+    "title": "Asphalt033 / AmbientOcclusion",
+    "author": "ambientCG",
+    "source": "https://ambientcg.com/view?id=Asphalt033",
+    "url": "https://ambientcg.com/get?file=Asphalt033_2K-JPG.zip",
+    "sourceSha256": "ad7193b7635b1c7e20c1b70e3d55d0cf68166dd98c7b4c43850d13ffa1ac1b42",
+    "archiveEntry": "Asphalt033_2K-JPG_AmbientOcclusion.jpg",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://docs.ambientcg.com/license/",
+    "modifications": "User-supplied 2K JPG converted to 1K WebP. Fine aggregate cavity mask on the driving lanes.",
+    "sha256": "333c34e574bee307b73e6126f41ffb4bb53be7b56f0bc7c9e3b3be1f651ad4ef"
+  },
+  {
+    "file": "surface/Concrete049.webp",
+    "title": "Concrete049 / Color",
+    "author": "ambientCG",
+    "source": "https://ambientcg.com/view?id=Concrete049",
+    "url": "https://ambientcg.com/get?file=Concrete049_2K-JPG.zip",
+    "sourceSha256": "ecffb635133e48f16edf5c5eb173fb8cd18524bef9390e8491e0d11142363422",
+    "archiveEntry": "Concrete049_2K-JPG_Color.jpg",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://docs.ambientcg.com/license/",
+    "modifications": "User-supplied 2K JPG converted to 1K WebP. Exposed aggregate on bridge piers and decks.",
+    "sha256": "75f811cf53217cccf5faeac750ddc984ea5407adb5b9babc9af83239e960184c"
+  },
+  {
+    "file": "surface/Road012A.webp",
+    "title": "Road012A / Roughness",
+    "author": "ambientCG",
+    "source": "https://ambientcg.com/view?id=Road012A",
+    "url": "https://ambientcg.com/get?file=Road012A_2K-JPG.zip",
+    "sourceSha256": "705f28ccad93d963c8ab4fdc7e661ac91b0a728ca27192fc44de9f22801a3e1e",
+    "archiveEntry": "Road012A_2K-JPG_Roughness.jpg",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://docs.ambientcg.com/license/",
+    "modifications": "User-supplied 2K JPG converted to 1K WebP. Localized road roughness and wet film variation.",
+    "sha256": "56c18cae226393939fdf9906d45ccf5f36e4e41244d01455e1e10d7359963de7"
+  },
+  {
+    "file": "surface/overcast.hdr",
+    "title": "Cloudy Cliffside Road",
+    "author": "Greg Zaal / Poly Haven",
+    "source": "https://polyhaven.com/a/cloudy_cliffside_road",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/cloudy_cliffside_road_2k.hdr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://polyhaven.com/license",
+    "modifications": "User-supplied radiance map. Runtime sky remapping and environmental lighting.",
+    "sha256": "1a8e851d6dd955e713c00e425f81270fed8a59ec2696b138921782d6b11ad310"
+  }
+]

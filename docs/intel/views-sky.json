@@ -1,0 +1,75 @@
+{
+  "report": [
+    {
+      "spot": 0,
+      "view": -1,
+      "calls": 239,
+      "triangles": 550734,
+      "ssim": 0.993855
+    },
+    {
+      "spot": 32,
+      "view": 0,
+      "calls": 204,
+      "triangles": 425381,
+      "ssim": 0.996649
+    },
+    {
+      "spot": 32,
+      "view": 1,
+      "calls": 232,
+      "triangles": 516638,
+      "ssim": 0.997389
+    },
+    {
+      "spot": 555,
+      "view": 1,
+      "calls": 228,
+      "triangles": 518320,
+      "ssim": 0.997325
+    },
+    {
+      "spot": 1030,
+      "view": 2,
+      "calls": 172,
+      "triangles": 416445,
+      "ssim": 0.991201
+    },
+    {
+      "spot": 2360,
+      "view": 0,
+      "calls": 211,
+      "triangles": 482229,
+      "ssim": 0.995896
+    },
+    {
+      "spot": 2670,
+      "view": 1,
+      "calls": 254,
+      "triangles": 588574,
+      "ssim": 0.996521
+    },
+    {
+      "spot": 4120,
+      "view": 0,
+      "calls": 195,
+      "triangles": 405901,
+      "ssim": 0.996732
+    },
+    {
+      "spot": 6250,
+      "view": 1,
+      "calls": 281,
+      "triangles": 604596,
+      "ssim": 0.996803
+    },
+    {
+      "spot": 6995,
+      "view": 0,
+      "calls": 205,
+      "triangles": 432127,
+      "ssim": 0.996748
+    }
+  ],
+  "errors": []
+}

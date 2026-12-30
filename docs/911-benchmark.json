@@ -1,0 +1,81 @@
+{
+  "captured": "2026-12-30T08:24:00.714Z",
+  "browser": "159.0.8154.113",
+  "origin": "http://127.0.0.1:4173",
+  "profile": "high",
+  "seconds": 90,
+  "readyMs": 18904,
+  "headless": true,
+  "timestampQueries": false,
+  "viewport": [
+    1920,
+    1200
+  ],
+  "initialProfile": "high",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "fallback": false
+  },
+  "glRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.1074)",
+  "webgpu": "enabled",
+  "run": {
+    "pixels": [
+      1920,
+      1200
+    ],
+    "last": {
+      "id": 0,
+      "model": 2,
+      "s": 2755.2802773574667,
+      "d": 6.849420505829154,
+      "speed": 24.49268188682633,
+      "yaw": -0.000490064073048713,
+      "steer": -0.004112995311303334,
+      "throttle": 0,
+      "brake": 0,
+      "tread": [
+        24.49994171117134,
+        24.469864493416512,
+        24.48834064195169,
+        24.45769060038982
+      ],
+      "gear": 6,
+      "rpm": 2154.3898388353655,
+      "roll": -0.002722566962440668,
+      "pitch": -0.0006137534118531524,
+      "slip": 1.2865061130243692e-7,
+      "impact": 0.00033808158961159566
+    },
+    "ticks": 10799,
+    "impactCount": 3,
+    "backend": "WebGPU",
+    "stalls": [
+      {
+        "t": 12.24,
+        "s": 508.3,
+        "ms": 37.5
+      }
+    ]
+  },
+  "averageFps": 172.86205701181302,
+  "frameMs": {
+    "n": 15558,
+    "mean": 5.784959506363285,
+    "p50": 4.19999999999709,
+    "p95": 12.5,
+    "p99": 16.599999999998545,
+    "max": 37.5
+  },
+  "over16_7ms": 80,
+  "cpuSubmitMs": {
+    "n": 15558,
+    "mean": 5.191695590688965,
+    "p50": 4.399999998509884,
+    "p95": 10.300000004470348,
+    "p99": 13.600000001490116,
+    "max": 21.100000001490116
+  },
+  "gpuMs": null,
+  "errors": []
+}

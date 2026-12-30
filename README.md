@@ -1,0 +1,74 @@
+# SALTLINE
+
+An original, browser-native free drive through Port Meridian after rain. Start at 85 km/h on the North Quay elevated expressway, pass the container terminal and cross Breakwater Tunnel. The A6 returns to North Quay after 7 km. No score, timer or leaderboard.
+
+![North Quay at the start of a drive](public/north-quay.jpg)
+
+## Play
+
+On this Windows laptop, double-click **Play Saltline.cmd** in the project directory. The launcher checks for installed dependencies, builds the game, starts a loopback server on a free port and opens an isolated Chrome window with the high-performance GPU requested. Close that window to exit. It leaves your usual browser profile and OS GPU settings alone. Node.js 24, npm and Google Chrome are the tested prerequisites.
+
+For integrated graphics, double-click **Play Saltline - Integrated.cmd** or run `npm run drive -- --integrated`. This uses the browser's default device with a low-power preference and selects Performance. The settings panel reports the adapter actually chosen. A direct link for the 911 is [the Intel drive](http://127.0.0.1:4173/?gpu=integrated&car=911) when the production preview is running on port 4173.
+
+For a fresh checkout run `npm ci`, then `npm run drive`. Alternatively run `npm run dev` and use the local URL Vite prints. A production preview can be served with `npm run build` followed by `npm run preview -- --port 4173 --strictPort`. Serve the built `dist/` at the site root over HTTPS or localhost. Opening the HTML directly from disk will break module, worker and asset loading.
+
+Use the sliders button beside **Start drive** to select your car and sky. Strata is an eight-speed, rear-biased AWD sedan. Vela R is a seven-speed, rear-drive mid-engine coupe. The detailed Porsche 911 uses an eight-speed AWD simulation with a rearward weight distribution. Choose Sunset or Overcast. Each player car and the overcast HDR load on first use. The car selector is also available when paused. For a direct local link, append `?car=911` or `?car=vela` to the server URL.
+
+Choose **Start drive** once the cockpit is ready. The gear selector is automatic. A press of roughly two thirds of a second on a steering key moves about one lane at the initial speed. Release early, allow for steering return and watch the mirrors. Steering assistance follows the road tangent at speed. It does not target a lane center.
+
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Accelerate | W or ↑ | RT |
+| Brake, then hold through a stop to reverse | S or ↓ | LT |
+| Steer | A / D or ← / → | Left stick |
+| Hold to look in the cockpit | Q / E or drag with the mouse | Right stick |
+| Rear handbrake | Space | A |
+| Cockpit, chase, hood | C | Y |
+| Reposition in a clear lane | R | X |
+| Start or resume | Enter | Start |
+| Pause or resume | Esc | Start |
+
+When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
+
+- **High** targets a maximum of 2.30 million pixels and runs temporal reconstruction, ambient occlusion, screen-space reflections and motion blur.
+- **Balanced** targets 1.60 million pixels with the forward renderer and antialiasing.
+- **Performance** targets 1.02 million pixels with 4× MSAA, shared mirrors and the optimized 911. This is the initial preset for the integrated Intel GPU tested here. Balanced and High retain the full player model.
+- **Native** renders at the viewport's physical resolution up to the device limit. It uses the same optimized car, lighting and mirror cadence as Performance. [Start in Native with the 911](http://127.0.0.1:4173/?gpu=integrated&car=911&quality=native).
+
+The caps on the other presets are pixel budgets. Actual dimensions follow the viewport aspect ratio and device pixel ratio. If the GPU reads Intel and you want the highest fidelity, use the Windows launcher. Browsers can disregard GPU preference hints.
+
+## Verify and extend
+
+Run the following from the repository root. `npm test` uses Node's built-in TypeScript support. The browser checks require Google Chrome installed locally.
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Headless simulation, contacts, deterministic replay and route tests |
+| `npm run build` | Strict TypeScript and Vite production build |
+| `node scripts/play.mjs --check` | Start a separate production preview and check the NVIDIA launch path, audio and throttle in headless Chrome |
+| `node scripts/play.mjs --integrated --check` | Check Intel WebGPU, starting graphics preset, throttle and sound on the test laptop |
+| `node scripts/intel-views.mjs after before` | Compare ten deterministic Intel views with an existing `before` set |
+| `node scripts/memory.mjs after` | Count WebGPU resource sizes during an Intel 911 drive |
+| `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
+| `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
+| `node scripts/garage.mjs` | Drive the coupe, test three camera views and switch back to the sedan. Use `CAR=911` to test the 911 |
+| `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |
+| `npm run bench` | Timed driving with frame and GPU measurements against the production preview |
+| `node scripts/lap.mjs` | Run an entire loop with a headless test driver |
+| `node scripts/telemetry.mjs` | Record 120 Hz level-surface acceleration and braking traces |
+| `npm run record` | Record a keyboard-driven pass and the in-game mix against the production preview |
+
+Route image comparison and MP4 export use FFmpeg and ffprobe. The checks write to `artifacts/`. Set `ORIGIN` to override either server URL. The standard capture has a four-second encoder lead-in. On the test laptop use `$env:DEFAULT_GPU='1'` and `$env:CAR='911'` before `npm run record` for the longer Intel warm-up and tick-indexed replay. See [measurement notes](docs/measurement.md) for benchmark settings and recording details.
+
+## Project record
+
+- [Architecture, known issues and roadmap](docs/engineering.md)
+- [Integrated graphics measurements](docs/integrated.md) and [interactive before and after views](docs/intel/compare.html)
+- [Measurements and verification](docs/measurement.md)
+- [Asset workflow and requirements](docs/assets.md)
+- [Local model inspection and selection](docs/inspection.md)
+- [Intel drive with game audio](artifacts/Saltline-Intel.mp4), [911 drive with game audio](artifacts/Saltline-911.mp4) and [all ten original vehicles](artifacts/inspection/cars.jpg) on the development machine
+- [Source, license, modifications and hashes for 56 assets](assets/registry.json)
+- [In-game credits](public/credits.html)
+
+The original code is covered by the [MIT license](LICENSE). Third-party models, textures, recordings and fonts retain their respective licenses. Screenshots and footage feature vehicles by [vinish.dev](https://vinish.dev/free-3d-models/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with adapted materials, instruments, lighting and geometry. Keep the full asset credits available with distributed builds.

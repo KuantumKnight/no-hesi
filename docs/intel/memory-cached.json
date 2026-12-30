@@ -1,0 +1,207 @@
+{
+  "captured": "2026-12-30T09:11:55.651Z",
+  "vendor": "intel",
+  "profile": "low",
+  "pixels": [
+    1280,
+    800
+  ],
+  "bytes": 285435072,
+  "peak": 285435072,
+  "breakdown": [
+    {
+      "key": "rgba16float 1280x800 1 layers 4 samples 1 levels",
+      "count": 1,
+      "bytes": 32768000
+    },
+    {
+      "key": "bc7-rgba-unorm 1024x1024 1 layers 1 samples 11 levels",
+      "count": 22,
+      "bytes": 30758816
+    },
+    {
+      "key": "buffers",
+      "count": 1523,
+      "bytes": 28106240
+    },
+    {
+      "key": "rgba8unorm-srgb 2048x2048 1 layers 1 samples 12 levels",
+      "count": 1,
+      "bytes": 22369620
+    },
+    {
+      "key": "rgba16float 2048x1024 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 16777216
+    },
+    {
+      "key": "rgba16float 512x512 6 layers 1 samples 10 levels",
+      "count": 1,
+      "bytes": 16777200
+    },
+    {
+      "key": "rgba16float 512x512 6 layers 1 samples 7 levels",
+      "count": 1,
+      "bytes": 16776192
+    },
+    {
+      "key": "depth24plus 1280x800 1 layers 4 samples 1 levels",
+      "count": 1,
+      "bytes": 16384000
+    },
+    {
+      "key": "rgba8unorm-srgb 1536x480 1 layers 1 samples 11 levels",
+      "count": 3,
+      "bytes": 11796168
+    },
+    {
+      "key": "bc7-rgba-unorm-srgb 2048x2048 1 layers 1 samples 12 levels",
+      "count": 2,
+      "bytes": 11184864
+    },
+    {
+      "key": "bc7-rgba-unorm 2048x2048 1 layers 1 samples 12 levels",
+      "count": 2,
+      "bytes": 11184864
+    },
+    {
+      "key": "rgba8unorm-srgb 2048x1024 1 layers 1 samples 12 levels",
+      "count": 1,
+      "bytes": 11184812
+    },
+    {
+      "key": "rgba8unorm 1024x1024 1 layers 1 samples 11 levels",
+      "count": 2,
+      "bytes": 11184808
+    },
+    {
+      "key": "rgba8unorm-srgb 1024x1024 1 layers 1 samples 11 levels",
+      "count": 2,
+      "bytes": 11184808
+    },
+    {
+      "key": "rgba16float 1280x800 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 8192000
+    },
+    {
+      "key": "bc7-rgba-unorm 512x512 1 layers 1 samples 10 levels",
+      "count": 22,
+      "bytes": 7690144
+    },
+    {
+      "key": "depth24plus 1280x800 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 4096000
+    },
+    {
+      "key": "rgba8unorm-srgb 1024x640 1 layers 1 samples 11 levels",
+      "count": 1,
+      "bytes": 3495244
+    },
+    {
+      "key": "rgba8unorm-srgb 1024x272 1 layers 1 samples 11 levels",
+      "count": 2,
+      "bytes": 2970808
+    },
+    {
+      "key": "bc4-r-unorm 2048x2048 1 layers 1 samples 12 levels",
+      "count": 1,
+      "bytes": 2796216
+    },
+    {
+      "key": "bc7-rgba-unorm-srgb 512x512 1 layers 1 samples 10 levels",
+      "count": 7,
+      "bytes": 2446864
+    },
+    {
+      "key": "bc7-rgba-unorm-srgb 1024x1024 1 layers 1 samples 11 levels",
+      "count": 1,
+      "bytes": 1398128
+    },
+    {
+      "key": "rgba8unorm-srgb 512x512 1 layers 1 samples 10 levels",
+      "count": 1,
+      "bytes": 1398100
+    },
+    {
+      "key": "rgba8unorm-srgb 512x512 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 1048576
+    },
+    {
+      "key": "rgba16float 576x136 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 626688
+    },
+    {
+      "key": "depth24plus 576x136 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 313344
+    },
+    {
+      "key": "rgba8unorm 128x128 1 layers 1 samples 8 levels",
+      "count": 3,
+      "bytes": 262140
+    },
+    {
+      "key": "rgba8unorm-srgb 64x512 1 layers 1 samples 10 levels",
+      "count": 1,
+      "bytes": 174780
+    },
+    {
+      "key": "bc7-rgba-unorm-srgb 256x256 1 layers 1 samples 9 levels",
+      "count": 1,
+      "bytes": 87408
+    },
+    {
+      "key": "rg16float 16x16 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 1024
+    }
+  ],
+  "swaps": [
+    {
+      "control": "quality",
+      "value": "medium",
+      "bytes": 579731508,
+      "MiB": 552.88
+    },
+    {
+      "control": "quality",
+      "value": "low",
+      "bytes": 545171508,
+      "MiB": 519.92
+    },
+    {
+      "control": "car",
+      "value": "0",
+      "bytes": 554533380,
+      "MiB": 528.84
+    },
+    {
+      "control": "car",
+      "value": "1",
+      "bytes": 562200528,
+      "MiB": 536.16
+    },
+    {
+      "control": "car",
+      "value": "2",
+      "bytes": 562200528,
+      "MiB": 536.16
+    },
+    {
+      "control": "quality",
+      "value": "medium",
+      "bytes": 596760528,
+      "MiB": 569.12
+    },
+    {
+      "control": "quality",
+      "value": "low",
+      "bytes": 562200528,
+      "MiB": 536.16
+    }
+  ]
+}

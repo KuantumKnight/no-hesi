@@ -1,0 +1,37 @@
+import * as T from 'three/webgpu'
+import { float, int, mix, normalView, output, velocity, vec4, vec2, mrt, pass, sample, roughness, packNormalToRGB, unpackRGBToNormal, smoothstep, uniform, convertToTexture } from 'three/tsl'
+import { ssr } from 'three/addons/tsl/display/SSRNode.js'
+import { ao } from 'three/addons/tsl/display/GTAONode.js'
+import { traa } from 'three/addons/tsl/display/TRAANode.js'
+import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'
+
+export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.PerspectiveCamera) {
+  const pipeline = new T.RenderPipeline(renderer)
+  const base = pass(scene,camera,{samples:0})
+  const targets=mrt({output,velocity,normalRough:vec4(packNormalToRGB(normalView),roughness)})
+  // Preserve the road normals beneath translucent spray and light sprites.
+  targets.setBlendMode('normalRough',targets.getBlendMode('output'))
+  base.setMRT(targets)
+  base.getTexture('normalRough').type=T.UnsignedByteType
+  const lit=base.getTextureNode('output'), depth=base.getTextureNode('depth')
+  const packed=base.getTextureNode('normalRough'), motion=base.getTextureNode('velocity')
+  const n=sample(uv=>unpackRGBToNormal(packed.sample(uv)))
+  const shade=ao(depth,n,camera)
+  shade.resolutionScale=.5
+  shade.radius.value=.52
+  shade.samples.value=8
+  shade.thickness.value=.37
+  const reflect=ssr(lit,depth,n,{camera,roughnessNode:packed.a,reflectNonMetals:true})
+  reflect.resolutionScale=.5
+  reflect.maxDistance.value=14
+  reflect.thickness.value=.45
+  reflect.quality.value=.48
+  reflect.blurQuality=1
+  const weight=smoothstep(.6,.18,packed.a).mul(smoothstep(.56,.95,n.y)).mul(.34)
+  const ambient=mix(float(.52),float(1),shade.r)
+  const combined=lit.rgb.mul(float(1).sub(weight.mul(reflect.a))).add(reflect.rgb.mul(weight)).mul(ambient)
+  const stable=traa(vec4(combined,lit.a),depth,motion,camera)
+  const scale=uniform(0)
+  pipeline.outputNode=motionBlur(convertToTexture(stable),motion.xy.mul(vec2(.5,-.5)).mul(scale).clamp(-.0028,.0028),int(5))
+  return (blur:number)=>{scale.value=blur;pipeline.render()}
+}

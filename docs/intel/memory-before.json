@@ -1,0 +1,153 @@
+{
+  "captured": "2026-12-30T09:07:46.848Z",
+  "vendor": "intel",
+  "profile": "low",
+  "pixels": [
+    1280,
+    800
+  ],
+  "bytes": 759944068,
+  "peak": 759944068,
+  "breakdown": [
+    {
+      "key": "rgba8unorm 2048x2048 1 layers 1 samples 12 levels",
+      "count": 9,
+      "bytes": 201326580
+    },
+    {
+      "key": "rgba8unorm 1024x1024 1 layers 1 samples 11 levels",
+      "count": 30,
+      "bytes": 167772120
+    },
+    {
+      "key": "rgba8unorm-srgb 2048x2048 1 layers 1 samples 12 levels",
+      "count": 4,
+      "bytes": 89478480
+    },
+    {
+      "key": "rgba16float 1024x1024 6 layers 1 samples 11 levels",
+      "count": 1,
+      "bytes": 67108848
+    },
+    {
+      "key": "buffers",
+      "count": 1589,
+      "bytes": 38054684
+    },
+    {
+      "key": "rgba16float 1280x800 1 layers 4 samples 1 levels",
+      "count": 1,
+      "bytes": 32768000
+    },
+    {
+      "key": "rgba16float 2048x1024 1 layers 1 samples 12 levels",
+      "count": 1,
+      "bytes": 22369624
+    },
+    {
+      "key": "rgba8unorm-srgb 1024x1024 1 layers 1 samples 11 levels",
+      "count": 3,
+      "bytes": 16777212
+    },
+    {
+      "key": "rgba16float 512x512 6 layers 1 samples 10 levels",
+      "count": 1,
+      "bytes": 16777200
+    },
+    {
+      "key": "rgba16float 512x512 6 layers 1 samples 7 levels",
+      "count": 1,
+      "bytes": 16776192
+    },
+    {
+      "key": "depth24plus 1280x800 1 layers 4 samples 1 levels",
+      "count": 1,
+      "bytes": 16384000
+    },
+    {
+      "key": "rgba8unorm 512x512 1 layers 1 samples 10 levels",
+      "count": 10,
+      "bytes": 13981000
+    },
+    {
+      "key": "rgba8unorm-srgb 1536x480 1 layers 1 samples 11 levels",
+      "count": 3,
+      "bytes": 11796168
+    },
+    {
+      "key": "rgba8unorm-srgb 2048x1024 1 layers 1 samples 12 levels",
+      "count": 1,
+      "bytes": 11184812
+    },
+    {
+      "key": "rgba8unorm-srgb 512x512 1 layers 1 samples 10 levels",
+      "count": 7,
+      "bytes": 9786700
+    },
+    {
+      "key": "rgba16float 1280x800 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 8192000
+    },
+    {
+      "key": "depth24plus 1024x1024 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 4194304
+    },
+    {
+      "key": "depth24plus 1280x800 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 4096000
+    },
+    {
+      "key": "rgba8unorm-srgb 1024x640 1 layers 1 samples 11 levels",
+      "count": 1,
+      "bytes": 3495244
+    },
+    {
+      "key": "rgba8unorm-srgb 1024x272 1 layers 1 samples 11 levels",
+      "count": 2,
+      "bytes": 2970808
+    },
+    {
+      "key": "rgba8unorm-srgb 1024x512 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 2097152
+    },
+    {
+      "key": "rgba16float 768x192 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 1179648
+    },
+    {
+      "key": "depth24plus 768x192 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 589824
+    },
+    {
+      "key": "rgba8unorm-srgb 256x256 1 layers 1 samples 9 levels",
+      "count": 1,
+      "bytes": 349524
+    },
+    {
+      "key": "rgba8unorm 128x128 1 layers 1 samples 8 levels",
+      "count": 3,
+      "bytes": 262140
+    },
+    {
+      "key": "rgba8unorm-srgb 64x512 1 layers 1 samples 10 levels",
+      "count": 1,
+      "bytes": 174780
+    },
+    {
+      "key": "rg16float 16x16 1 layers 1 samples 1 levels",
+      "count": 1,
+      "bytes": 1024
+    },
+    {
+      "key": "rgba16float 2048x1024 1 layers 1 samples 1 levels",
+      "count": 0,
+      "bytes": 0
+    }
+  ]
+}

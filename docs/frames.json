@@ -1,0 +1,69 @@
+{
+  "captured": "2026-12-30T07:47:10.854Z",
+  "browser": "159.0.8154.113",
+  "origin": "http://127.0.0.1:4173",
+  "profile": "high",
+  "seconds": 90,
+  "readyMs": 11189,
+  "headless": true,
+  "timestampQueries": false,
+  "viewport": [
+    1920,
+    1200
+  ],
+  "initialProfile": "high",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "fallback": false
+  },
+  "glRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.1074)",
+  "webgpu": "enabled",
+  "run": {
+    "pixels": [
+      1920,
+      1200
+    ],
+    "last": {
+      "id": 0,
+      "model": 0,
+      "s": 2842.628542061869,
+      "d": 2.813500894657082,
+      "speed": 24.65281245136527,
+      "yaw": 0.000606245519824153,
+      "steer": -0.004417513528622282,
+      "throttle": 0,
+      "brake": 0,
+      "gear": 6,
+      "rpm": 2267.0618828610295,
+      "roll": -0.004333614585799936,
+      "pitch": -0.0005254226698551159,
+      "slip": 4.47482713866236e-19,
+      "impact": 0.0036658942241696137
+    },
+    "ticks": 10801,
+    "impactCount": 1,
+    "backend": "WebGPU",
+    "stalls": []
+  },
+  "averageFps": 164.0734024870448,
+  "frameMs": {
+    "n": 14767,
+    "mean": 6.094833073745513,
+    "p50": 4.2000000000116415,
+    "p95": 8.400000000008731,
+    "p99": 12.5,
+    "max": 20.89999999999418
+  },
+  "over16_7ms": 13,
+  "cpuSubmitMs": {
+    "n": 14767,
+    "mean": 5.351012392478014,
+    "p50": 5.200000002980232,
+    "p95": 8.100000001490116,
+    "p99": 9.5,
+    "max": 15
+  },
+  "gpuMs": null,
+  "errors": []
+}

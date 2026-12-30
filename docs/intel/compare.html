@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saltline • Intel image comparison</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0e1116;color:#eef3f8;font:16px/1.4 system-ui,sans-serif}
+  main{width:min(1280px,95vw);margin:3vh auto}
+  header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{font-size:clamp(18px,2vw,25px);margin:0;font-weight:600;letter-spacing:-.03em}
+  button{font:inherit;cursor:pointer;background:none;border:none;color:#bec9d5;padding:5px 0;border-bottom:2px solid transparent}
+  button[aria-pressed=true]{color:#fff;border-color:#ff683e}
+  figure{position:relative;margin:18px 0 12px;aspect-ratio:1.6;overflow:hidden;--split:50%}
+  img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+  #original{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+  #line{position:absolute;left:var(--split);width:2px;top:0;bottom:0;background:#fff;box-shadow:0 0 5px #111}
+  #line:after{content:"↔";background:#fff;color:#151a20;position:absolute;left:1px;top:50%;padding:5px 8px;transform:translate(-50%,-50%);border-radius:50%}
+  input{cursor:ew-resize;opacity:0;touch-action:pan-y}
+  figure:focus-within{outline:2px solid #ff683e;outline-offset:2px}
+  footer,p{font-size:14px;color:#aebcca}
+  strong{color:#fff}
+  p{margin-top:20px;max-width:78ch}
+</style>
+<main>
+  <header>
+    <h1>Saltline · Intel Xe-LPG</h1>
+    <nav aria-label="Camera">
+      <button aria-pressed="true">North Quay</button>
+      <button aria-pressed="false">Rail crossing</button>
+      <button aria-pressed="false">Breakwater Tunnel</button>
+    </nav>
+  </header>
+  <figure>
+    <img id="optimized" src="cockpit-sky.png" alt="Optimized render">
+    <img id="original" src="cockpit-before.png" alt="Original render">
+    <span id="line"></span>
+    <input type="range" min="0" max="100" value="50" aria-label="Amount of original image visible">
+  </figure>
+  <footer>
+    <strong>Original</strong>
+    <span id="readout">1280 × 800 · SSIM 0.996649</span>
+    <strong>Optimized</strong>
+  </footer>
+  <p>Drag the divider or use the arrow keys. Both images use the same camera pose, traffic snapshot and Performance resolution. The similarity score compares the full still images.</p>
+</main>
+<script>
+const views=[['cockpit','0.996649'],['rail','0.997325'],['tunnel','0.995896']]
+const buttons=document.querySelectorAll('button')
+const slider=document.querySelector('input')
+slider.oninput=()=>document.querySelector('figure').style.setProperty('--split',slider.value+'%')
+buttons.forEach((button,i)=>button.onclick=()=>{
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+  const [filename,score]=views[i]
+  document.querySelector('#original').src=filename+'-before.png'
+  document.querySelector('#optimized').src=filename+'-sky.png'
+  document.querySelector('#readout').textContent='1280 × 800 · SSIM '+score
+})
+</script>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c141c">
+  <title>Saltline — Free Drive</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="preload" as="font" href="/fonts/title.ttf" type="font/ttf" crossorigin>
+  <link rel="preload" as="image" href="/north-quay.jpg">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="loading">
+  <canvas id="road" aria-label="Port Meridian highway driving simulator"></canvas>
+  <main id="menu">
+    <header>
+      <div class="brand"><img src="/mark.svg" alt=""> SALTLINE</div>
+      <button class="icon" id="fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+    </header>
+    <section>
+      <div class="mode"><span></span> <b id="mode">FREE DRIVE</b></div>
+      <h1>Saltline</h1>
+      <p id="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>Port Meridian <i></i> North Quay</p>
+      <div class="actions">
+        <button type="button" id="drive" disabled><span>Loading road</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+        <button type="button" id="config" class="icon" aria-expanded="false" title="Driving settings" aria-label="Driving settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+    <aside id="settings" hidden>
+      <h2>Driving settings</h2>
+      <p id="graphics"></p>
+      <label>Car<select id="car" disabled><option value="0">Strata · AWD</option><option value="1">Vela R · RWD</option><option value="2">911 · AWD</option></select></label>
+      <label>Graphics<select id="quality" disabled><option value="high">High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
+      <label>Sky<select id="sky" disabled><option value="sunset">Sunset</option><option value="overcast">Overcast</option></select></label>
+      <label>Volume<input id="volume" type="range" min="0" max="100" value="72"></label>
+      <label>Field of view<input id="fov" type="range" min="46" max="83" value="64"></label>
+      <button id="credits">Asset credits ↗</button>
+    </aside>
+    <footer>
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</div>
+      <div><kbd>Q</kbd><kbd>E</kbd> Look</div>
+      <div><kbd>Space</kbd> Handbrake</div>
+      <div><kbd>C</kbd> Camera</div>
+      <div><kbd>R</kbd> Reset</div>
+      <div><kbd>Esc</kbd> Pause</div>
+    </footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

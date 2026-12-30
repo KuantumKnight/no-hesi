@@ -1,0 +1,65 @@
+{
+  "report": [
+    {
+      "spot": 0,
+      "view": -1,
+      "calls": 268,
+      "triangles": 1092094
+    },
+    {
+      "spot": 32,
+      "view": 0,
+      "calls": 233,
+      "triangles": 1040654
+    },
+    {
+      "spot": 32,
+      "view": 1,
+      "calls": 260,
+      "triangles": 1077714
+    },
+    {
+      "spot": 555,
+      "view": 1,
+      "calls": 256,
+      "triangles": 1079396
+    },
+    {
+      "spot": 1030,
+      "view": 2,
+      "calls": 169,
+      "triangles": 888520
+    },
+    {
+      "spot": 2360,
+      "view": 0,
+      "calls": 358,
+      "triangles": 1737290
+    },
+    {
+      "spot": 2670,
+      "view": 1,
+      "calls": 282,
+      "triangles": 1149450
+    },
+    {
+      "spot": 4120,
+      "view": 0,
+      "calls": 224,
+      "triangles": 1021174
+    },
+    {
+      "spot": 6250,
+      "view": 1,
+      "calls": 309,
+      "triangles": 1165672
+    },
+    {
+      "spot": 6995,
+      "view": 0,
+      "calls": 325,
+      "triangles": 1610866
+    }
+  ],
+  "errors": []
+}

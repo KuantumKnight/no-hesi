@@ -1,0 +1,44 @@
+[
+  {
+    "model": "Strata",
+    "wet": 0,
+    "zeroTo100s": 3.775,
+    "stopSeconds": 2.716666666666667,
+    "stopMetres": 37.69329614811522
+  },
+  {
+    "model": "Strata",
+    "wet": 0.8,
+    "zeroTo100s": 4.183333333333334,
+    "stopSeconds": 3.4499999999999997,
+    "stopMetres": 47.645081619536725
+  },
+  {
+    "model": "Vela R",
+    "wet": 0,
+    "zeroTo100s": 4.058333333333334,
+    "stopSeconds": 2.558333333333333,
+    "stopMetres": 35.69228184489214
+  },
+  {
+    "model": "Vela R",
+    "wet": 0.8,
+    "zeroTo100s": 5.258333333333333,
+    "stopSeconds": 3.1916666666666664,
+    "stopMetres": 44.03991550671191
+  },
+  {
+    "model": "911",
+    "wet": 0,
+    "zeroTo100s": 3.2666666666666666,
+    "stopSeconds": 2.6,
+    "stopMetres": 36.284764638556666
+  },
+  {
+    "model": "911",
+    "wet": 0.8,
+    "zeroTo100s": 3.7416666666666667,
+    "stopSeconds": 3.2083333333333335,
+    "stopMetres": 44.48762348947319
+  }
+]
