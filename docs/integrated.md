@@ -1,6 +1,6 @@
 # Integrated graphics • December 30, 2026
 
-Choose **Play Saltline - Integrated.cmd** to start an isolated Chrome window on the test laptop. The launcher leaves the OS graphics settings alone. Performance starts automatically and Native is available under Driving settings. The graphics line shows the renderer, adapter and actual canvas dimensions. Browser GPU preferences are hints. Verify the adapter there.
+Choose **Play No Hesi - Integrated.cmd** to start an isolated Chrome window on the test laptop. The launcher leaves the OS graphics settings alone. Performance starts automatically and Native is available under Driving settings. The graphics line shows the renderer, adapter and actual canvas dimensions. Browser GPU preferences are hints. Verify the adapter there.
 
 ## How these results were measured
 

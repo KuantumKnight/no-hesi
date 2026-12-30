@@ -20,10 +20,10 @@ const catalog=[
   ...['title','sans'].map((id,i)=>({file:'fonts/'+id+'.ttf',title:i?'Barlow SemiBold':'Barlow Condensed ExtraBold Italic',author:'The Barlow Project Authors',
     source:'https://github.com/jpt/barlow',url:'https://raw.githubusercontent.com/google/fonts/main/ofl/'+(i?'barlow/Barlow-SemiBold.ttf':'barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf'),
     license:'SIL OFL 1.1',licenseUrl:'/fonts/OFL-'+id+'.txt',modifications:'Original font file.'})),
-  {file:'north-quay.jpg',title:'North Quay opening frame',author:'SALTLINE with vehicle models by vinish.dev',source:'https://vinish.dev/free-3d-models/',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',modifications:'In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.'},
-  {file:'rail-bridge.glb',title:'Port Meridian rail truss',author:'SALTLINE',source:'assets/rail-bridge.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
-  {file:'ventilation.glb',title:'Tunnel jet fan',author:'SALTLINE',source:'assets/ventilation.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
-  {file:'davit.glb',title:'Median luminaire',author:'SALTLINE',source:'assets/double-davit.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'}
+  {file:'north-quay.jpg',title:'North Quay opening frame',author:'Sarvesh M with vehicle models by vinish.dev',source:'https://vinish.dev/free-3d-models/',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',modifications:'In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.'},
+  {file:'rail-bridge.glb',title:'Port Meridian rail truss',author:'Sarvesh M',source:'assets/rail-bridge.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
+  {file:'ventilation.glb',title:'Tunnel jet fan',author:'Sarvesh M',source:'assets/ventilation.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
+  {file:'davit.glb',title:'Median luminaire',author:'Sarvesh M',source:'assets/double-davit.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'}
 ]
 for(const item of catalog) {
   const sum=createHash('sha256').update(await readFile('public/'+item.file)).digest('hex')
@@ -40,11 +40,11 @@ const rows=catalog.map(a=>{
 const engine=await readFile('node_modules/three/LICENSE','utf8')
 await writeFile('public/credits.html',`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Saltline · Asset credits</title>
+<title>No Hesi · Asset credits</title>
 <style>@font-face{font-family:Barlow;src:url(/fonts/sans.ttf)}
 body{background:#0c131c;color:#dbe3e7;max-width:980px;padding:4vw;margin:auto;font:17px/1.45 Barlow,Arial}
 a{color:#ff916a}h1{font-size:42px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px}
 article{border-top:1px solid #354251;overflow-wrap:anywhere}h2{font-size:20px;margin-bottom:0}p{margin:.4em 0}pre{white-space:pre-wrap;font-size:13px}</style></head>
-<body><a href="/">← Saltline</a><h1>Asset credits</h1><section>${rows.join('\n')}</section>
+<body><a href="/">← No Hesi</a><h1>Asset credits</h1><section>${rows.join('\n')}</section>
 <h2>Three.js</h2><pre>${escape(engine)}</pre></body></html>\n`)
 console.log(catalog.length+' licensed or original assets verified.')

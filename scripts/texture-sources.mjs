@@ -8,7 +8,7 @@ await mkdir(dir,{recursive:true})
 const slots={asphalt_track:['Diffuse','nor_gl','Rough'],concrete:['Diffuse','nor_gl']}
 const manifest=[]
 for(const [material,channels] of Object.entries(slots)){
-  const response=await fetch('https://api.polyhaven.com/files/'+material,{headers:{'User-Agent':'Saltline/0.1 browser comparison'}})
+  const response=await fetch('https://api.polyhaven.com/files/'+material,{headers:{'User-Agent':'No-Hesi/0.1 browser comparison'}})
   assert(response.ok)
   const files=await response.json()
   for(const channel of channels){

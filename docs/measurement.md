@@ -2,6 +2,16 @@
 
 Captured 2026-12-30 on the project laptop. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
 
+## Brake lights and skid marks
+
+`node scripts/lights.mjs` compared the left, center and right stop lamps on all three playable cars and seven traffic models. All ten passed at North Quay on Intel Performance and in Breakwater Tunnel on NVIDIA High (`HIGH=1`, `STATION=2290`). The Intel pass also compared each oncoming traffic car with brakes on and off. The front images were identical after blocking stray emission through gaps in the simplified bodies. High uses temporal jitter, so it skips the exact front image comparison.
+
+With the lamp and skid changes, the [30-second Performance run](intel/lamps.json) on Intel Xe-LPG averaged 107.6 FPS at 1280 × 800 in headless Chrome. Median frame interval was 8.3 ms, p95 was 16.8 ms and p99 was 25.0 ms. The [drive trace](intel/lamps.csv) covers the 911 cockpit benchmark with audio and no GPU timestamps. This run preceded the final fix for light leaking through the front body. The handbrake slide was checked separately in chase view.
+
+After the front lighting fix, a [23-second GPU profile](intel/lamps-gpu.json) averaged 71.6 FPS with a GPU median of 9.37 ms and p95 of 14.35 ms. A [30-second cockpit repeat](intel/lamps-repeat.json) without timestamp queries averaged 34.2 FPS with a 58.4 ms p95 frame interval. Steady 60 FPS remains unverified.
+
+To check the variability, [four back-to-back chase runs](intel/lamps-chase.json) used the same 911 input tape, 1280 × 800 Intel Performance, a three-second warm-up and 12 seconds of timed driving. Starting with zero-based input 0, throttle was held through 704, the brake from 705 to 752, the handbrake from 975 to 1045 and left steering from 1001 to 1044. Throttle resumed at 1281. The prior build averaged 111.4 and 59.9 FPS on the first and fourth passes. The two intervening runs on this build averaged 100.5 and 77.2 FPS. This spread prevents attributing a precise performance cost to the effects.
+
 ## Integrated graphics
 
 See [the Intel optimization report](integrated.md) for the current Performance build, including matched 911 runs, GPU allocation estimates, image comparisons and the sustained drive. For the Intel recording set `$env:DEFAULT_GPU='1'` and `$env:CAR='911'` before `npm run record`. The 19-second warm-up includes a paused encoder test followed by five seconds of real-time driving. The following entries describe earlier revisions.
@@ -80,7 +90,7 @@ The [headless lap](lap.json) ran for 33,132 ticks or 276.10 simulated seconds wi
 
 ## Capture and regression checks
 
-`npm run record` uses Chrome MediaRecorder and the final Web Audio mix. Install FFmpeg and ffprobe for recording and image comparison. The standard recorder discards four seconds of encoder lead-in and exports `artifacts/Saltline.mp4` with a constant 60 fps timeline. Source frame cadence varies. An earlier 1440×900 Strata run used live controls, peaked at 154.9 km/h and registered zero impact. There were 696 source frames after lead-in, with a longest source gap of 139 ms. The MP4 has 727 video frames, 12.12 s of video and 12.23 s of audio. FFmpeg volume detection reported −19.4 dB mean and −4.4 dB peak. Audio level is a signal check only.
+`npm run record` uses Chrome MediaRecorder and the final Web Audio mix. Install FFmpeg and ffprobe for recording and image comparison. The standard recorder discards four seconds of encoder lead-in and exports `artifacts/No-Hesi.mp4` with a constant 60 fps timeline. Source frame cadence varies. An earlier 1440×900 Strata run used live controls, peaked at 154.9 km/h and registered zero impact. There were 696 source frames after lead-in, with a longest source gap of 139 ms. The MP4 has 727 video frames, 12.12 s of video and 12.23 s of audio. FFmpeg volume detection reported −19.4 dB mean and −4.4 dB peak. Audio level is a signal check only.
 
 For the 911, set `$env:CAR='911'` before `npm run record`. The 1440 × 900 [local recording](../artifacts/Saltline-911.mp4) uses the production driver, scripted key presses and original game mix. The first pass on the sedan's timings made contact. Revised steering windows produced a clean pass peaking at 174.34 km/h. There were 573 source frames after lead-in, with a longest gap of 113 ms. The MP4 contains 727 H.264 frames over 12.12 s and 12.18 s of AAC audio. Mean level was −18.0 dB and peak was −4.6 dB. A 60 fps export can contain repeated frames.
 

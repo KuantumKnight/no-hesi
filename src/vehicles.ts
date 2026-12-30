@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu'
 import {mrt,vec4} from 'three/tsl'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createSpray } from './spray.ts'
+import { createSkidMarks } from './skidMarks.ts'
+import { fitLenses, trafficLights, lightEffects } from './lamps.ts'
 import { createPlates } from './plates.ts'
 import { flatSix } from './flatSix.ts'
 import { registerBlocks } from './blocks.ts'
@@ -25,7 +27,7 @@ function cockpitMaterials(player: THREE.Group, coupe: boolean) {
     hub.position.copy(wheel.position)
     return hub
   })
-  let glass!: THREE.MeshStandardMaterial, tail!: THREE.MeshStandardMaterial
+  let glass!: THREE.MeshStandardMaterial, tail!: THREE.MeshStandardMaterial, housing!: THREE.MeshStandardMaterial
   player.traverse(child => {
     if (!(child as THREE.Mesh).isMesh) return
     const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>
@@ -78,7 +80,16 @@ function cockpitMaterials(player: THREE.Group, coupe: boolean) {
         mat.opacity = .13
         mat.depthWrite = false
         break
-      case 'LED_Red': tail = mat; break
+      case 'LED_Red':
+        tail = mat
+        mat.color.set(0x801018)
+        mat.emissive.setRGB(1,.003,.002)
+        break
+      case 'Lamp_RedDark':
+        housing=mat
+        mat.emissive.setRGB(1,.001,.002)
+        mat.roughness=.24
+        break
       case 'LED': mat.emissiveIntensity = 4; break
       case 'Paint_Grey': case 'Paint_Yellow':
         mat.color.set(coupe?0xf2a214:0x263d58)
@@ -110,23 +121,22 @@ function cockpitMaterials(player: THREE.Group, coupe: boolean) {
   player.add(face)
   const eye = coupe ? new THREE.Vector3(.35, .967, -.18) : new THREE.Vector3(.36, 1.171, -.245)
   const radii = wheels.map(w=>w.position.y)
-  return { player, eye, screens, mirror, glass, tail, steering, wheels, calipers, radii }
+  function setBrake(brake:number){
+    const lit=brake>.02
+    tail.emissiveIntensity=lit?3.85:.73
+    housing.emissiveIntensity=lit?.24:.018
+  }
+  return { player, eye, screens, mirror, glass, setBrake, steering, wheels, calipers, radii }
 }
 
-function falloff(shadow: boolean) {
+function shadowMap() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
   const ctx = canvas.getContext('2d')!
   const g = ctx.createRadialGradient(64,64,0,64,64,64)
-  if (shadow) {
-    g.addColorStop(0, '#000f')
-    g.addColorStop(.62, '#000e')
-  } else {
-    g.addColorStop(0, '#ffff')
-    g.addColorStop(.25, '#fff5')
-    g.addColorStop(.6, '#fff1')
-  }
-  g.addColorStop(1, shadow ? '#0000' : '#fff0')
+  g.addColorStop(0, '#000f')
+  g.addColorStop(.62, '#000e')
+  g.addColorStop(1, '#0000')
   ctx.fillStyle = g
   ctx.fillRect(0,0,128,128)
   return new THREE.CanvasTexture(canvas)
@@ -199,13 +209,15 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
   }
   const metal = new THREE.MeshStandardMaterial({ roughness: .24, metalness: .47 })
   const trim = new THREE.MeshStandardMaterial({ vertexColors:true, roughness: .26, metalness: .36 })
-  const lamps = new THREE.MeshBasicMaterial({ vertexColors:true, side: THREE.DoubleSide })
+  const lamps = trafficLights()
   const fleet = traffic.map((source,i) => ['near_', 'far_', i+'_'].map((lod,level) => {
     const root=level===2?horizon:source
     function geometry(key: string) {
       return (root.getObjectByName(lod+key) as THREE.Mesh).geometry
     }
-    return { body: batch(geometry('paint'), metal), details: batch(geometry('trim'), trim), lights: batch(geometry('lights'), lamps) }
+    const lights=batch(geometry('lights'),lamps)
+    const state=fitLenses(lights.geometry,i,level,lights.instanceMatrix.count)
+    return { body: batch(geometry('paint'), metal), details: batch(geometry('trim'), trim), lights, state }
   }))
   const runningGear = traffic.map(root => {
     const wheel=root.getObjectByName('near_wheel') as THREE.Mesh
@@ -214,27 +226,16 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     const rate=Math.round(LENGTH/(2*Math.PI*hubs[0][1]))*2*Math.PI/LENGTH
     return {mesh:batch(wheel.geometry,trim),hubs,rate}
   })
-  const indicator=batch(new THREE.BoxGeometry(.194,.043,.032),new THREE.MeshBasicMaterial({
-    color:new THREE.Color(9,2.3,.023)
-  }))
-  const rearIndicator=[[.88,-2.533],[.82,-2.019],[1.08,-2.49],[.87,-2.34],[.91,-2.059],[.84,-2.23],[.829,-2.25]]
-  const frontIndicator=[[.62,2.29],[.62,1.98],[.89,2.36],[.66,2.04],[.76,1.988],[.59,2.19],[.658,2.106]]
   const hubPose=new THREE.Object3D()
-  const contact=new THREE.MeshBasicNodeMaterial({map:falloff(true), transparent:true, depthWrite:false})
+  const contact=new THREE.MeshBasicNodeMaterial({map:shadowMap(), transparent:true, depthWrite:false})
   contact.mrtNode=mrt({normalRough:vec4(0)})
   const shadow = batch(new THREE.PlaneGeometry(3.2,6.5).rotateX(-Math.PI/2).translate(0,.017,0),contact)
-  const halo = new THREE.MeshBasicNodeMaterial({map:falloff(false), transparent:true, blending:THREE.AdditiveBlending,
-    depthWrite:false, side:THREE.DoubleSide })
-  halo.mrtNode=mrt({normalRough:vec4(0)})
-  const glow = batch(new THREE.PlaneGeometry(1.35,.73), halo, 512)
-  const reflection = batch(new THREE.PlaneGeometry(.85,4.5).rotateX(-Math.PI/2), halo, 512)
+  const illuminate=lightEffects(batch)
+  const skidMarks=createSkidMarks(scene)
   const spray=createSpray(scene)
   const plates=createPlates(scene)
   const transform = new THREE.Object3D()
   const local = new THREE.Matrix4()
-  const color = new THREE.Color()
-  const lampY = [.89,.86,.97,.87,.916,.846,.827,.88,.71,.778]
-  const lampZ = [2.54,2.02,2.51,2.4,2.15,2.34,2.36,2.44,2.20,2.19]
 
   function pose(car:CarPose,path:ReturnType<typeof road>) {
     transform.position.set(path.x,path.y,path.z)
@@ -242,28 +243,20 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     transform.rotateY(car.yaw)
     transform.updateMatrix()
   }
-  function effects(car:CarPose,range:number,time:number,wet:number) {
-    if(range>=0)spray.emit(car,transform.matrix,wet,range,time)
+  function effects(car:CarPose,range:number,time:number,wet:number,camera:THREE.Camera,signal=0) {
+    spray.emit(car,transform.matrix,wet,range,time)
     shadow.setMatrixAt(shadow.count++, transform.matrix)
-    const model = car.id === 0 ? models.length+car.model : car.model
-    const front = Math.cos(car.yaw) < 0
-    const z = front ? lampZ[model]-.16 : -lampZ[model]
-    color.set(front ? 0xc3dfff : 0xff1a0a).multiplyScalar(front ? .72 : .4 + 1.4*car.brake)
-    for (const x of [-.65,.65]) {
-      local.makeTranslation(x, lampY[model]-(front ? .2 : 0), z).premultiply(transform.matrix)
-      glow.setColorAt(glow.count, color)
-      glow.setMatrixAt(glow.count++, local)
-      local.makeTranslation(x, .023, z+(front ? 1 : -1)).premultiply(transform.matrix)
-      reflection.setColorAt(reflection.count, color)
-      reflection.setMatrixAt(reflection.count++, local)
-    }
+    const body=car.id===0?drivers[car.model].player.matrixWorld:transform.matrix
+    return illuminate(car.id===0?models.length+car.model:car.model,body,transform.matrix,camera.position,
+      car.brake>.02,signal,wet,range)
   }
   const spin=[0,0,0,0]
   let last = 0
   function update(frame:Frame, mode:number,time:number) {
     const cockpit=mode===0
     const p = frame.player
-    const {player,screens,glass,tail,steering,wheels,calipers,radii}=drivers[p.model]
+    const {player,screens,glass,setBrake,steering,wheels,calipers,radii}=drivers[p.model]
+    skidMarks(frame,wheels)
     pose(p,road(p.s,p.d))
     player.position.copy(transform.position)
     player.quaternion.copy(transform.quaternion)
@@ -285,7 +278,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
       wheel.rotation.set(spin[i], z>0 ? p.steer : 0, 0, 'YXZ')
       if (x<0 && p.model!==2) wheel.rotateY(Math.PI)
     }
-    tail.emissiveIntensity = 1.4 + p.brake*5
+    setBrake(p.brake)
     glass.visible = !cockpit
     return cockpit && screens.update(p,time)
   }
@@ -305,7 +298,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     if(!rear && mode!==0){
       const path=road(p.s,p.d)
       pose(p,path)
-      effects(p,0,time,path.wet)
+      effects(p,0,time,path.wet,camera)
     }
     // Switch when body width is around 12 pixels. Use actual optics and
     // framebuffer dimensions, including the higher angular density of zoom.
@@ -320,7 +313,8 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
       bounds.radius=range<80?20:6.6
       if(!frustum.intersectsSphere(bounds)) continue
       pose(car,path)
-      effects(car,range,time,path.wet)
+      const signal=car.signalTicks%80<40?-car.signal:0
+      const view=effects(car,range,time,path.wet,camera,signal)
       bounds.radius=3.35
       if(!frustum.intersectsSphere(bounds))continue
       if(range<40 && car.d>0)plates.add(car,transform.matrix)
@@ -338,19 +332,11 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
           mesh.setMatrixAt(mesh.count++,local)
         }
       }
-      if(car.signal && car.signalTicks%80<40 && range<100) {
-        for(const [y,z] of [rearIndicator[car.model],frontIndicator[car.model]]){
-          local.makeTranslation(-car.signal*.67,y,z).premultiply(transform.matrix)
-          indicator.setMatrixAt(indicator.count++,local)
-          glow.setColorAt(glow.count,color.setRGB(2.7,.48,.01))
-          glow.setMatrixAt(glow.count++,local)
-        }
-      }
-      const {body, details, lights} = fleet[car.model][range < nearRange ? 0 : range < farRange ? 1 : 2]
+      const {body, details, lights, state} = fleet[car.model][range < nearRange ? 0 : range < farRange ? 1 : 2]
       body.setColorAt(body.count, paint[car.id % paint.length])
       body.setMatrixAt(body.count++, transform.matrix)
       details.setMatrixAt(details.count++, transform.matrix)
-      lights.setColorAt(lights.count,color.setScalar(Math.cos(car.yaw)<0 ? 4 : 1.8+car.brake*7))
+      state.setXYZ(lights.count,car.brake,signal,view)
       lights.setMatrixAt(lights.count++, transform.matrix)
     }
     spray.flush()
@@ -361,6 +347,12 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
       batch.instanceMatrix.clearUpdateRanges()
       batch.instanceMatrix.addUpdateRange(0,batch.count*16)
       batch.instanceMatrix.needsUpdate=true
+      const state=batch.geometry.getAttribute('lampState')
+      if(state instanceof THREE.InstancedBufferAttribute) {
+        state.clearUpdateRanges()
+        state.addUpdateRange(0,batch.count*state.itemSize)
+        state.needsUpdate=true
+      }
       if(batch.instanceColor){
         batch.instanceColor.clearUpdateRanges()
         batch.instanceColor.addUpdateRange(0,batch.count*3)

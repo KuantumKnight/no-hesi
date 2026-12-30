@@ -1,4 +1,4 @@
-# Saltline engineering record
+# No Hesi engineering record
 
 Updated 2026-12-30. The playable build centers on a single free-drive loop. Development priority is handling, visibility, spatial cues and frame consistency before expanding the route.
 
@@ -39,6 +39,10 @@ A custom road-relative solver keeps a small, serializable state for a continuous
 Limitations include simplified driver intentions, possible overlap between traffic vehicles after severe crashes, planar contacts, no body deformation, no tire temperature or wear, and no independent vertical suspension travel. Tuning has not been validated against physical vehicle telemetry. Gamepad rumble is optional. Wheel calibration and true steering torque feedback remain open.
 
 ## Rendering and sound
+
+The [lamp renderer](../src/lamps.ts) uses the seven traffic models' original light meshes. Red and green channels of a mask control running and brake light intensity. The blue channel identifies the headlights. The Corolla, Passat and M4 have separate patterns projected onto their lens surfaces. Brake and turn signals travel with each instance. The 911 uses its own lower lenses and spoiler light. On the other nine models a shared draw places center lamps on the rear glass or deck. Reflections use the camera's position relative to each lamp and the road wetness. They are approximate on changes of grade.
+
+The simulation publishes smoothed slip per wheel. The [skid renderer](../src/skidMarks.ts) uses the same speed weighting as the screech sound. It lays down rubber at the player car's wheel contacts and follows road grade and banking. One indexed mesh holds at most 2,048 segments. New marks can replace the oldest ones during sustained slides. Otherwise they fade between 22 and 32 seconds of simulation time. They are local visual history and have no effect on traction.
 
 Three.js WebGPURenderer drives the scene. [The rendering pass](../src/optics.ts) combines scene color, depth, motion vectors and packed normals/roughness. High uses half-resolution ground-truth ambient occlusion and screen-space reflections, temporal reconstruction and capped motion blur. HDR environment lighting and exposure vary through the tunnel transition. The [pavement shader](../src/pavement.ts) samples scanned asphalt and uses metric coordinates for shoulder hatching, worn markings, surface wetness, tire tracks, structural shade and a steered headlight footprint. Contact shadows use small textured meshes. Spray, flares and contact shadows use zero alpha in the packed normal and roughness attachment with output blending enabled. This keeps billboard rectangles out of wet reflections. See [Three.js MRTNode](https://github.com/mrdoob/three.js/blob/r188/src/nodes/core/MRTNode.js#L55-L56) and [the WebGPU pipeline](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgpu/utils/WebGPUPipelineUtils.js#L131-L160). The material system approximates light transport.
 

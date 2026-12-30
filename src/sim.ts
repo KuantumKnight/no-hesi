@@ -243,7 +243,8 @@ export function createSim(seed = 1) {
         const { id, model, s, d, speed, yaw, brake, signal, signalTicks } = a
         traffic.push({ id, model, s, d, speed, yaw, brake, signal, signalTicks })
       }
-      return { tick, player: { ...car.pose, tread:car.pose.tread.slice() }, traffic }
+      const {pose} = car
+      return { tick, player: { ...pose, tread:pose.tread.slice(), wheelSlip:pose.wheelSlip.slice() }, traffic }
     },
     snapshot(): Snapshot {
       return structuredClone({ tick, car, cars })
@@ -258,6 +259,7 @@ export function createSim(seed = 1) {
           if (cars.some(a => a.dir > 0 && (a.lane === lane || Math.abs(a.d - LANES[lane]) < 2.6)
             && Math.abs(distance(a.s, s) - 10) < 31)) continue
           car = newCar(s, LANES[lane], undefined, car.pose.model)
+          car.pose.resetTick=tick+1
           return
         }
       }

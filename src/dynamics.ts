@@ -38,11 +38,14 @@ const UNDERSTEER = (1 / 9.2 - 1 / 11.8) / G
 export const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi))
 const approach = (x: number, goal: number, rate: number) => x + clamp(goal - x, -rate * DT, rate * DT)
 
+// The sound mix uses peak slip. Rubber transfer uses each wheel separately.
+export const tireScreech = (speed:number, slip:number) => slip * Math.min(1, Math.abs(speed) * 3.6 / 30)
+
 export function newCar(s: number, d: number, speed = 85 / 3.6, model = 0) {
   const { GEARS, RPM } = specs[model]
   const pose: Player = {
     id: 0, model, s, d, speed, yaw: 0, steer: 0, throttle: 0, brake: 0,
-    tread: [speed,speed,speed,speed],
+    tread: [speed,speed,speed,speed], wheelSlip: [0,0,0,0],
     gear: 5, rpm: speed * GEARS[5] * RPM, roll: 0, pitch: 0, slip: 0, impact: 0
   }
   return {
@@ -174,7 +177,9 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     forward += f
     left += l
     moment += l * x - f * y
-    slip = Math.max(slip, clamp((Math.hypot(ratio, vy / denom) - .10) * 3.6, 0, 1))
+    const scrub = clamp((Math.hypot(ratio, vy / denom) - .10) * 3.6, 0, 1)
+    p.wheelSlip[i] += (scrub - p.wheelSlip[i]) * 12 * DT
+    slip = Math.max(slip, scrub)
   }
   const ax = forward / MASS, ay = left / MASS
   car.pitchRate += ((ax * pitchGain - p.pitch) * 154 - 18 * car.pitchRate) * DT

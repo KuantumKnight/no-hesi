@@ -1,4 +1,4 @@
-# SALTLINE
+# No Hesi
 
 An original, browser-native free drive through Port Meridian after rain. Start at 85 km/h on the North Quay elevated expressway, pass the container terminal and cross Breakwater Tunnel. The A6 returns to North Quay after 7 km. No score, timer or leaderboard.
 
@@ -6,9 +6,11 @@ An original, browser-native free drive through Port Meridian after rain. Start a
 
 ## Play
 
-On this Windows laptop, double-click **Play Saltline.cmd** in the project directory. The launcher checks for installed dependencies, builds the game, starts a loopback server on a free port and opens an isolated Chrome window with the high-performance GPU requested. Close that window to exit. It leaves your usual browser profile and OS GPU settings alone. Node.js 24, npm and Google Chrome are the tested prerequisites.
+[Free drive](https://saltline-drive.vercel.app/) · [Start with the 911](https://saltline-drive.vercel.app/?car=911)
 
-For integrated graphics, double-click **Play Saltline - Integrated.cmd** or run `npm run drive -- --integrated`. This uses the browser's default device with a low-power preference and selects Performance. The settings panel reports the adapter actually chosen. A direct link for the 911 is [the Intel drive](http://127.0.0.1:4173/?gpu=integrated&car=911) when the production preview is running on port 4173.
+On this Windows laptop, double-click **Play No Hesi.cmd** in the project directory. The launcher checks for installed dependencies, builds the game, starts a loopback server on a free port and opens an isolated Chrome window with the high-performance GPU requested. Close that window to exit. It leaves your usual browser profile and OS GPU settings alone. Node.js 24, npm and Google Chrome are the tested prerequisites.
+
+For integrated graphics, double-click **Play No Hesi - Integrated.cmd** or run `npm run drive -- --integrated`. This uses the browser's default device with a low-power preference and selects Performance. The settings panel reports the adapter actually chosen. A direct link for the 911 is [the Intel drive](http://127.0.0.1:4173/?gpu=integrated&car=911) when the production preview is running on port 4173.
 
 For a fresh checkout run `npm ci`, then `npm run drive`. Alternatively run `npm run dev` and use the local URL Vite prints. A production preview can be served with `npm run build` followed by `npm run preview -- --port 4173 --strictPort`. Serve the built `dist/` at the site root over HTTPS or localhost. Opening the HTML directly from disk will break module, worker and asset loading.
 
@@ -27,6 +29,8 @@ Choose **Start drive** once the cockpit is ready. The gear selector is automatic
 | Reposition in a clear lane | R | X |
 | Start or resume | Enter | Start |
 | Pause or resume | Esc | Start |
+
+Press **C** once for the chase view. Brake with **S** to see the rear lamps brighten. At speed, hold **Space** briefly while turning to see the sliding tires leave marks. Each tire leaves its own trail, which fades as you drive.
 
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
@@ -53,6 +57,7 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
 | `node scripts/garage.mjs` | Drive the coupe, test three camera views and switch back to the sedan. Use `CAR=911` to test the 911 |
 | `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |
+| `node scripts/lights.mjs` | Capture all ten cars before and during braking against the production preview. Check the left, center and right lamps |
 | `npm run bench` | Timed driving with frame and GPU measurements against the production preview |
 | `node scripts/lap.mjs` | Run an entire loop with a headless test driver |
 | `node scripts/telemetry.mjs` | Record 120 Hz level-surface acceleration and braking traces |

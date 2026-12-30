@@ -1,4 +1,5 @@
 import type {Frame} from './types.ts'
+import {tireScreech} from './dynamics.ts'
 import {distance,TUNNEL} from './road.ts'
 
 const bound=(x:number)=>Math.min(1,Math.max(0,x))
@@ -97,7 +98,7 @@ async function mixer(ctx:AudioContext) {
     }
     wind(.045*bound(kmh/205)**1.6,.77+.003*kmh)
     road(.025*bound(kmh/86),.6+.004*kmh)
-    tyres(.062*p.slip*bound(kmh/30),.86+.16*p.slip)
+    tyres(.062*tireScreech(p.speed,p.slip),.86+.16*p.slip)
     const cars=[]
     for(const car of frame.traffic){
       const z=distance(car.s,p.s)

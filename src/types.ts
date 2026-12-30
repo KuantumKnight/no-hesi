@@ -31,7 +31,9 @@ export interface TrafficPose extends CarPose {
 }
 
 export interface Player extends CarPose {
+  resetTick?: number // Most recent roadside reset, even when a renderer skips that tick
   tread: number[] // FL, FR, RL, RR speed in metres per second
+  wheelSlip: number[] // Smoothed combined slip, in the same wheel order as tread
   rpm: number
   gear: number
   steer: number // front wheels, positive left

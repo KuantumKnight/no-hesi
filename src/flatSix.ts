@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {dashboard} from './gauges.ts'
+import {stopLens} from './lamps.ts'
 
 // Rig for n.brizitskaya's 911, transformed to local metres by scripts/flat-six.mjs.
 export function flatSix(player:T.Group){
@@ -16,7 +17,9 @@ export function flatSix(player:T.Group){
   const tex=gauge.geometry.getAttribute('uv')
   for(let i=0;i<tex.count;i++)tex.setXY(i,tex.getX(i)*.5,.25+(1-tex.getY(i))*.5)
   player.add(gauge)
-  let glass!:T.MeshStandardMaterial,tail!:T.MeshStandardMaterial
+  const stopMap=stopLens(1)
+  let glass!:T.MeshStandardMaterial
+  let side!:T.MeshStandardMaterial,center!:T.MeshStandardMaterial
   player.traverse(child=>{
     const mesh=child as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial|T.MeshBasicMaterial>
     if(!mesh.isMesh)return
@@ -78,7 +81,36 @@ export function flatSix(player:T.Group){
         mat.roughness=.225
         mat.color.set(0x9ba9af)
         break
-      case 'red_light_main': tail=mat; mat.emissive.set(0xff1308); break
+      case 'red_light_main':
+        // This continuous strip is a running light independent of the brakes.
+        mat.emissive.set(0xff4427)
+        mat.emissiveIntensity=2.35
+        break
+      case 'lights': case 'reflectors': {
+        // The source shares materials with the front lamps, bumper reflectors
+        // and dashboard buttons. Map only the rear stop lenses into the LED
+        // mask, leaving their original glass, normal maps and UVs in place.
+        const high=mat.name==='reflectors'
+        const uv=new T.BufferAttribute(new Float32Array(pos.count*2),2)
+        for(let i=0;i<pos.count;i++){
+          const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+          if(high){
+            if(y>.9 && z<-2)uv.setXY(i,.5+x/.48,.5+(y-.947+.074*x*x)/.036)
+          }else if(z<-1.55 && y>.7 && y<.82){
+            // Follow the lower lens as it wraps around the quarter panel.
+            const a=Math.abs(x)
+            const v=.5+(y-.732+.022*(a-.57))/.04
+            uv.setXY(i,(a-.461+.4*(z+2.13))/.438,Math.min(1,v))
+          }
+        }
+        g.setAttribute('uv1',uv)
+        mat.emissiveMap=stopMap
+        mat.emissive.set(0xffffff)
+        mat.emissiveIntensity=0
+        if(high)center=mat
+        else side=mat
+        break
+      }
       case 'leather_int': case 'pl_leather_int': case 'leather_perforated':
         mat.envMapIntensity=.41
         mat.roughness=.63
@@ -87,5 +119,10 @@ export function flatSix(player:T.Group){
   })
   const radii=[.336,.336,.354,.354]
   const eye=new T.Vector3(.34,1.076,-.286)
-  return {player,eye,screens,mirror,glass,tail,steering,wheels,calipers,radii}
+  function setBrake(brake:number){
+    const power=brake>.02 ? 3.4 : 0
+    center.emissiveIntensity=power*1.55
+    side.emissiveIntensity=power/side.opacity
+  }
+  return {player,eye,screens,mirror,glass,setBrake,steering,wheels,calipers,radii}
 }

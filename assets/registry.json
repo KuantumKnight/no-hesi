@@ -640,7 +640,7 @@
   {
     "file": "north-quay.jpg",
     "title": "North Quay opening frame",
-    "author": "SALTLINE with vehicle models by vinish.dev",
+    "author": "Sarvesh M with vehicle models by vinish.dev",
     "source": "https://vinish.dev/free-3d-models/",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -650,7 +650,7 @@
   {
     "file": "rail-bridge.glb",
     "title": "Port Meridian rail truss",
-    "author": "SALTLINE",
+    "author": "Sarvesh M",
     "source": "assets/rail-bridge.sculta",
     "license": "MIT",
     "modifications": "Designed in metres and exported with Sculta v0.4.7.",
@@ -659,7 +659,7 @@
   {
     "file": "ventilation.glb",
     "title": "Tunnel jet fan",
-    "author": "SALTLINE",
+    "author": "Sarvesh M",
     "source": "assets/ventilation.sculta",
     "license": "MIT",
     "modifications": "Designed in metres and exported with Sculta v0.4.7.",
@@ -668,7 +668,7 @@
   {
     "file": "davit.glb",
     "title": "Median luminaire",
-    "author": "SALTLINE",
+    "author": "Sarvesh M",
     "source": "assets/double-davit.sculta",
     "license": "MIT",
     "modifications": "Designed in metres and exported with Sculta v0.4.7.",
