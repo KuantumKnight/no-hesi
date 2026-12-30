@@ -68,16 +68,23 @@ export function createPlates(scene:T.Scene) {
   c.fillRect(1088,960,64,64)
   const map=new T.CanvasTexture(atlas)
   map.colorSpace=T.SRGBColorSpace
+  return createPlateBatch(scene,map)
+}
+
+export function createPlateBatch(scene:T.Scene,map:T.Texture){
   const geometry=new T.BufferGeometry(), point=new T.Vector3()
   const capacity=128
   const vertex=new T.BufferAttribute(new Float32Array(capacity*4*3),3).setUsage(T.DynamicDrawUsage)
   const uv=new T.BufferAttribute(new Float32Array(capacity*4*2),2).setUsage(T.DynamicDrawUsage)
+  const tones=new Float32Array(capacity*4*3)
+  const color=new T.BufferAttribute(tones,3).setUsage(T.DynamicDrawUsage)
+  geometry.setAttribute('color',color)
   geometry.setAttribute('position',vertex)
   geometry.setAttribute('uv',uv)
   const indices=[]
   for(let i=0;i<capacity*4;i+=4)indices.push(i,i+1,i+2,i+2,i+1,i+3)
   geometry.setIndex(indices)
-  const plates=new T.Mesh(geometry,new T.MeshBasicMaterial({map,side:T.DoubleSide,color:0xabaeb3}))
+  const plates=new T.Mesh(geometry,new T.MeshBasicMaterial({map,side:T.DoubleSide,color:0xabaeb3,vertexColors:true}))
   plates.frustumCulled=false
   scene.add(plates)
   let count=0
@@ -96,11 +103,12 @@ export function createPlates(scene:T.Scene) {
     count++
   }
   return {
-    add(car:CarPose,matrix:T.Matrix4){
+    add(car:CarPose,matrix:T.Matrix4,gain:number){
       if(count>=capacity)return
       const player=car.id===0
       const mount=(player?playerMounts:mounts)[car.model]
       if(!mount)return // The 911 already uses its own screen atlas.
+      const first=count
       const [y,z,b,f,width,offset=0]=mount
       const slot=player?480+car.model:car.id%480
       for(let i=0;i<4;i++){
@@ -111,8 +119,7 @@ export function createPlates(scene:T.Scene) {
         uv.setXY(index,((slot%16)+.02+.96*right)/16,1-((slot>>4)+(top?.04:.96)*(player?2:1))/32)
       }
       count++
-      if(player)return
-      if(car.model===3){
+      if(!player && car.model===3){
         // Split cargo doors have a changing rake above the waistline.
         marking(matrix,1110,20,0,.93,-2.755,.007,.61,.01)
         marking(matrix,1110,20,0,1.39,-2.722,.007,.31,.156)
@@ -121,17 +128,19 @@ export function createPlates(scene:T.Scene) {
           marking(matrix,516,280,.39,1.157,-2.74,.425,.1,.059)
           for(const side of [-1,1])marking(matrix,516,280,.95,1.38,-.485,.916,.212,-.157,side)
         }
-      }else if(car.model===4){
+      }else if(!player && car.model===4){
         marking(matrix,805,278,0,.834,-3.298,1.46,.044,.14)
         if(car.id%2===0)for(const side of [-1,1]){
           marking(matrix,516,280,1.209,2.18,-.86,2.76,.63,0,side)
         }
       }
+      // One gain for every quad belonging to this car, including truck stickers.
+      tones.fill(gain,first*12,count*12)
     },
     flush(){
       geometry.setDrawRange(0,count*6)
       plates.visible=count>0
-      if(count)for(const attr of [vertex,uv]){
+      if(count)for(const attr of [vertex,uv,color]){
         attr.clearUpdateRanges()
         attr.addUpdateRange(0,count*4*attr.itemSize)
         attr.needsUpdate=true

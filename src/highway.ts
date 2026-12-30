@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CROSSINGS, distance, LANES, LENGTH, road, TUNNEL } from './road.ts'
 import { pavement } from './pavement.ts'
+import { forEachLocalLamp, outdoorLampStations, tunnelLampStations } from './roadLights.ts'
 import type { Player } from './types.ts'
 
 function board(title:string, sub:string, lane:string) {
@@ -159,24 +160,14 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
       scene.add(mesh)
     }
   }
-  // The same station list drives the fixture meshes and their light pools.
-  // Keep world positions fixed when moving a light slot across the portal.
-  const fixtures:{position:T.Vector3,s:number,range:number,intensity:number,color:number,overcast:number}[]=[]
-  function fixture(s:number,d:number,h:number,range:number,intensity:number,color:number,overcast=intensity){
-    const {x,y,z}=road(s,d)
-    fixtures.push({position:new T.Vector3(x,y+h,z),s,range,intensity,color,overcast})
-  }
-  const poles:T.Matrix4[]=[]
   for(let s=0;s<LENGTH;s+=50) {
     const h=road(s).y
     for(const sign of [-1,1]){
       box(surface.barrier,s,sign*9,-h*.5-1,2.25,h-2,2.1)
       box(surface.barrier,s,sign*8,-2.1,14,1.65,2.75)
     }
-    if ((s+18>=start && s+18<end) || CROSSINGS.some(x=>Math.abs(s+18-x)<9)) continue
-    poles.push(pose(s+18,0,1.03))
-    fixture(s+18,4,12.6,42,315,0xffbb79,135)
   }
+  const poles=outdoorLampStations.map(s=>pose(s,0,1.03))
   lamp.scene.updateMatrixWorld()
   lamp.scene.traverse(obj=>{
     if(!(obj instanceof T.Mesh))return
@@ -227,7 +218,6 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
       box(surface.bridgeMaterial,s,d,-6,2.66,30,9.8)
       box(steel,s,d,8.25,6.9,1.06,12.5)
     }
-    fixture(s,8,8.36,26,175,0xffdbad)
     for(const d of [-12,-4,4,12])box(lit,s,d,8.75,.22,.12,4.8)
   }
   for(const dir of [-1,1]) {
@@ -254,8 +244,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
         box(lit,s,dir*15.66,.73,.085,.17,.295)
       }
     }
-    for(let s=start+5;s<end;s+=12.5) {
-      if(dir>0)fixture(s,8.1,7.2,18.75,200,0xffd5a0)
+    for(const s of tunnelLampStations) {
       for (const d of [3.6,12.6]) box(lit,s,d*dir,7.6,.28,.13,4.75)
       box(steel,s,dir*8,7.81,14,.22,.16)
     }
@@ -326,24 +315,22 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     for (const d of [3.5,7.45,11.4]) box(lit,s-1.1,d,5.99,1.32,.065,.24)
   }
   for(const [mat,items] of lines) batch(unit,mat,items)
-  // Three overlapping pools cover the median, crossing and tunnel spacings.
-  // A fixture fades to zero before its slot is recycled.
+  // Reuse exactly three local lights; row interpolation avoids abrupt
+  // fixture swaps at the portals and keeps absent outdoor masts dark.
   const lights=Array.from({length:3},()=>new T.PointLight(0xffffff,0,34,2))
   scene.add(...lights)
-  return { pavement:surface.mat, update(p:Player,cloudy:boolean) {
-    let n=0
-    for(const lamp of fixtures){
-      const delta=Math.abs(distance(lamp.s,p.s))
-      if(delta>=lamp.range)continue
-      if(n===lights.length)break
-      const light=lights[n++]
-      light.position.copy(lamp.position)
-      light.color.setHex(lamp.color)
-      light.intensity=(cloudy?lamp.overcast:lamp.intensity)*
-        (1-T.MathUtils.smoothstep(delta,.54*lamp.range,lamp.range))
-    }
-    while(n<lights.length)lights[n++].intensity=0
+  return { pavement:surface.mat, update(p:Player,vehicle:T.Matrix4,cloudy:boolean) {
+    forEachLocalLamp(p.s,(slot,station,inside,gain,bridge)=>{
+      const light=lights[slot]
+      light.color.setHex(bridge?0xffdbad:inside?0xffd5a0:0xffbb79)
+      const range=bridge?26:inside?18.75:42
+      const attenuation=1-T.MathUtils.smoothstep(Math.abs(distance(station,p.s)),.54*range,range)
+      light.intensity=(bridge?175:inside?200:cloudy?135:315)*gain*attenuation
+      if(!gain)return
+      const path=road(station,bridge?8:inside?8.1:4)
+      light.position.set(path.x,path.y+(bridge?8.36:inside?7.2:12.6),path.z)
+    })
     for(const section of sections) section.group.visible=Math.abs(distance(section.s,p.s)) < 1100
-    surface.update(p)
+    surface.update(vehicle)
   }}
 }

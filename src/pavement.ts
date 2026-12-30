@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu'
-import { abs, attribute, clamp, color, cos, float, fract, max, min, mix, normalMap, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
+import { abs, attribute, clamp, color, cos, float, fract, max, min, mix, normalMap, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
 import {BlockLoader} from './blocks.ts'
-import { CROSSINGS, LENGTH } from './road.ts'
-import type { Player } from './types.ts'
+import { CROSSINGS, TUNNEL } from './road.ts'
+import { missingOutdoorPoolIntervals, OUTDOOR_LAMPS, TUNNEL_LAMPS } from './roadLights.ts'
+import { headlightBasis } from './headlights.ts'
 
 export async function pavement(compressed=false) {
   const loader = new T.TextureLoader()
@@ -34,7 +35,7 @@ export async function pavement(compressed=false) {
   const base = texture(asphalt,u).rgb
   const grain = texture(roughness,u).r
   const patches = texture(roughness,vec2(d.mul(.116),s.mul(.037))).r
-  const rider = uniform(new T.Vector3())
+  const rider = uniform(new T.Vector4())
   const wet = attribute('wet','float')
   const marks = abs(d)
   const dash = min(abs(marks.sub(5.45)),abs(marks.sub(9.15)))
@@ -72,17 +73,18 @@ export async function pavement(compressed=false) {
     .sub(residual.mul(1.23)).sub(verge.mul(.2)),0,1)
   mat.roughnessNode=clamp(float(.72).sub(water.mul(.68)).add(grain.sub(.5).mul(.29)).add(stripe.mul(.07)).add(shade.mul(.19)),.16,.86)
   mat.normalNode=normalMap(texture(normal,u),vec2(.82).mul(float(1).sub(water.mul(.8))))
-  // Light projected in road coordinates keeps the low beam aligned on banked bends.
-  const ds = s.sub(rider.x)
-  const dz = ds.sub(ds.div(LENGTH).add(.5).floor().mul(LENGTH))
-  const dx = d.sub(rider.y)
-  const forward = dz.mul(cos(rider.z)).sub(dx.mul(sin(rider.z)))
-  const side = abs(dx.mul(cos(rider.z)).add(dz.mul(sin(rider.z))))
+  // Project onto the car's horizontal axes in world metres. Unlike road
+  // station/lateral coordinates these do not curve with the road.
+  const offset = positionWorld.xz.sub(rider.xy)
+  const forward = offset.dot(rider.zw)
+  const side = abs(offset.dot(vec2(rider.w.negate(),rider.z)))
   const low = smoothstep(2.2,7,forward).mul(smoothstep(68,12,forward))
     .mul(smoothstep(1,.13,side.div(max(1,forward.mul(.21).add(1.65)))))
-  const under = smoothstep(2100,2115,s).mul(smoothstep(2720,2705,s))
-  const hot = cos(s.sub(18).mul(Math.PI*2/50)).mul(.5).add(.5).pow(2)
-  const strip = cos(s.sub(5).mul(Math.PI*2/12.5)).mul(.35).add(.65)
+  const under = smoothstep(TUNNEL[0],TUNNEL[0]+15,s).mul(smoothstep(TUNNEL[1],TUNNEL[1]-15,s))
+  let hot = cos(s.sub(OUTDOOR_LAMPS.anchor).mul(Math.PI*2/OUTDOOR_LAMPS.spacing)).mul(.5).add(.5).pow(2)
+  for(const [from,to] of missingOutdoorPoolIntervals)
+    hot=hot.mul(float(1).sub(step(from,s).mul(step(s,to))))
+  const strip = cos(s.sub(TUNNEL_LAMPS.anchor).mul(Math.PI*2/TUNNEL_LAMPS.spacing)).mul(.35).add(.65)
   const fixture = min(abs(marks.sub(3.6)),abs(marks.sub(12.6)))
   const cross = smoothstep(5.8,.1,fixture).mul(.47).add(.53)
   const lamp = mix(hot.mul(smoothstep(17,3,marks)),strip.mul(cross),under)
@@ -91,5 +93,5 @@ export async function pavement(compressed=false) {
   mat.emissiveNode=bounce.mul(pool.add(vec3(.84,.923,1).mul(low.mul(mix(1.18,1.93,under)))))
   // Wall panel baking needs a drawable image. Only its baked output is uploaded.
   const panel=concrete instanceof T.CompressedTexture?await loader.loadAsync('/surface/concrete_diff_2k.jpg'):concrete
-  return { mat,barrier,bridgeMaterial,panel, update:(p: Player) => rider.value.set(p.s,p.d,p.yaw) }
+  return { mat,barrier,bridgeMaterial,panel, update:(vehicle: T.Matrix4) => rider.value.set(...headlightBasis(vehicle.elements)) }
 }

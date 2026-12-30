@@ -6,7 +6,6 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { createVehicles } from './vehicles.ts'
 import { createHighway } from './highway.ts'
 import { createPort } from './port.ts'
-import { road, TUNNEL } from './road.ts'
 import type { Frame } from './types.ts'
 
 export async function createView(canvas:HTMLCanvasElement, test:boolean) {
@@ -185,9 +184,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const {player,eye}=vehicles.drivers[p.model]
     const instruments=vehicles.update(frame,mode,t)
     port.update(p.s,t)
-    highway.update(p,cloudy)
-    light.update(frame,cloudy)
     player.updateMatrixWorld()
+    highway.update(p,player.matrixWorld,cloudy)
+    light.update(frame,cloudy)
     const shake=p.impact*Math.sin(58*t)
     const desiredFov=mode===0?fov:intro?37:mode===1?59:66
     if(camera.fov!==desiredFov) {
