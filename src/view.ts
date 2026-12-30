@@ -6,6 +6,7 @@ import { createVehicles } from './vehicles.ts'
 import { createHighway } from './highway.ts'
 import { createPort } from './port.ts'
 import { road, TUNNEL } from './road.ts'
+import { forEachLocalLamp } from './roadLights.ts'
 import type { Frame } from './types.ts'
 
 export async function createView(canvas:HTMLCanvasElement, test:boolean) {
@@ -137,6 +138,13 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     scene.add(light)
     return light
   })
+  function updateLamp(slot:number,station:number,inside:boolean,gain:number) {
+    const light=lights[slot]
+    light.intensity=(inside?175:cloudy?145:480)*gain
+    if(!gain)return
+    const path=road(station,inside?8.7:4)
+    light.position.set(path.x,path.y+(inside?7.2:12.6),path.z)
+  }
   const direction=new T.Vector3()
   const timer=test?new T.GPUTimer(renderer):null
   const gpu:number[]=[]
@@ -159,22 +167,14 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const {player,eye}=vehicles.drivers[p.model]
     const instruments=vehicles.update(frame,mode,t)
     port.update(p.s,t)
-    highway.update(p)
+    player.updateMatrixWorld()
+    highway.update(p,player.matrixWorld)
     const enclosed=Math.min(1,Math.max(0,Math.min(p.s-TUNNEL[0],TUNNEL[1]-p.s)/24))
     sun.intensity=(cloudy?.18:.49)*(1-enclosed)
     scene.environmentIntensity=(cloudy?.186:.29)*(1-enclosed)+.035*enclosed
     fill.intensity=(cloudy?.54:.29)*(1-enclosed)+.12*enclosed
     renderer.toneMappingExposure=.96+enclosed*.55
-    const spacing=enclosed>0?12.5:50
-    const anchor=enclosed>0?5:18
-    const s=Math.round((p.s-anchor)/spacing)*spacing+anchor
-    for(const [i,l] of lights.entries()) {
-      const path=road(s+(i-1)*spacing, enclosed>0?8.7:4)
-      l.position.set(path.x,path.y+(enclosed>0?7.2:12.6),path.z)
-      const span=Math.abs(s+(i-1)*spacing-p.s)/spacing
-      l.intensity=(enclosed>0?175:cloudy?145:480)*(1-T.MathUtils.smoothstep(span,.85,1.5))
-    }
-    player.updateMatrixWorld()
+    forEachLocalLamp(p.s,updateLamp)
     const shake=p.impact*Math.sin(58*t)
     const desiredFov=mode===0?fov:intro?37:mode===1?59:66
     if(camera.fov!==desiredFov) {

@@ -9,6 +9,7 @@ import { flatSix } from './flatSix.ts'
 import { registerBlocks } from './blocks.ts'
 import { cabinRange } from './cabinRange.ts'
 import { driver } from './driver.ts'
+import { bindDriverShade, bridgeShadeGain } from './bridgeShade.ts'
 import { trafficModels } from './sim.ts'
 import { specs } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
@@ -51,7 +52,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
   if(compressed)registerBlocks(loader)
   const asset=async (name:string)=>(await loader.loadAsync(`${import.meta.env.BASE_URL}cars/${name}.glb`)).scene
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
-  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>}
+  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
   let active:Rig|undefined
@@ -86,7 +87,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
     if(!rig){
       const model=name.endsWith('-bc')?await asset(name).catch(()=>asset(original)):await asset(name)
       const car=index===4?flatSix(model):driver(model,index)
-      rig={...car,visibility:cabinRange(model,car.eye)}
+      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint)}
       // Nested glTF groups reset Three's inherited group order. Give each
       // opaque draw priority so the dash can reject occluded road fragments.
       rig.player.traverse(node=>{
@@ -119,25 +120,34 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
   const trim = new THREE.MeshStandardMaterial({ vertexColors:true, roughness: .26, metalness: .36 })
   const tire = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.22})
   const lamps = trafficLights()
+  // Existing color instancing multiplies the baked trim/wheel vertex
+  // colors. Initialize to unshaded, so cars outside a crossing do not
+  // generate any repeat color uploads in either camera pass.
+  function shadeBuffer(mesh:THREE.InstancedMesh) {
+    const colors=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3)
+    mesh.instanceColor=colors
+    return colors
+  }
   const fleet = traffic.map((source,i) => ['near_', 'far_', i+'_'].map((lod,level) => {
     const root=level===2?horizon:source
     function geometry(key: string) {
       return (root.getObjectByName(lod+key) as THREE.Mesh).geometry
     }
     const body=batch(geometry('paint'),metal)
-    batch(geometry('trim'),trim,0,body)
+    const shade=shadeBuffer(batch(geometry('trim'),trim,0,body))
     const lights=batch(geometry('lights'),lamps,0,body)
     const state=fitLenses(lights.geometry,i,level,body.instanceMatrix.count)
     const paints=new THREE.InstancedBufferAttribute(new Float32Array(body.instanceMatrix.count*3),3)
     body.instanceColor=paints
-    return {body,state,paints}
+    return {body,state,paints,shade}
   }))
   const runningGear = traffic.map(root => {
     const wheel=root.getObjectByName('near_wheel') as THREE.Mesh
     const hubs=wheel.userData.hubs as [number,number,number][]
     // Round the number of rotations per lap so wheels do not jump at s = 0.
     const rate=Math.round(LENGTH/(2*Math.PI*hubs[0][1]))*2*Math.PI/LENGTH
-    return {mesh:batch(wheel.geometry,tire),hubs,rate}
+    const mesh=batch(wheel.geometry,tire)
+    return {mesh,hubs,rate,shade:shadeBuffer(mesh)}
   })
   const hubPose=new THREE.Object3D()
   const contact=new THREE.MeshBasicNodeMaterial({map:shadowMap(), transparent:true, depthWrite:false})
@@ -194,6 +204,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
       wheel.position.y = radii[i] - x*p.roll - z*p.pitch
       wheel.rotation.set(spin[i], z>0 ? p.steer : 0, 0, 'YXZ')
     }
+    drivers[p.model].shade.update(p.s)
     setBrake(p.brake)
     for(const glass of windows)glass.visible=!cockpit
     screens.material.visible=cockpit || p.model===4
@@ -217,7 +228,13 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
       const path=road(p.s,p.d)
       pose(p,path)
       effects(p,0,time,path.wet,camera)
-      plates.add(p,drivers[p.model].player.matrixWorld)
+      plates.add(p,drivers[p.model].player.matrixWorld,bridgeShadeGain(p.s))
+    }else if(rear){
+      // Keep the player's body, lamps, plate and shadow out of the rear pass,
+      // but show the wet-tire wake trailing behind it.
+      const path=road(p.s,p.d)
+      pose(p,path)
+      spray.emit(p,transform.matrix,path.wet,0,time,{camera,wheels:drivers[p.model].wheels})
     }
     // Switch when body width is around 12 pixels. Use actual optics and
     // framebuffer dimensions, including the higher angular density of zoom.
@@ -236,10 +253,11 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
       const view=effects(car,range,time,path.wet,camera,signal)
       bounds.radius=car.model===4?4.45:3.35
       if(!frustum.intersectsSphere(bounds))continue
-      if(range<40 && car.d>0)plates.add(car,transform.matrix)
+      const shade=bridgeShadeGain(car.s)
+      if(range<40 && car.d>0)plates.add(car,transform.matrix,shade)
       const forward=Math.cos(car.yaw)>0
       if(range<nearRange) {
-        const {hubs,mesh,rate}=runningGear[car.model]
+        const {hubs,mesh,rate,shade:wheelShade}=runningGear[car.model]
         const angle=car.s*rate*(forward?1:-1)
         const steer=path.curvature*(forward?2.8:-2.8)
         for(const [x,y,z] of hubs){
@@ -248,13 +266,15 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
           if(x<0)hubPose.rotateY(Math.PI)
           hubPose.updateMatrix()
           local.multiplyMatrices(transform.matrix,hubPose.matrix)
+          writeInstance(wheelShade,mesh.count,shade,shade,shade)
           mesh.setMatrixAt(mesh.count++,local)
         }
       }
-      const {body,state,paints} = fleet[car.model][range < nearRange ? 0 : range < farRange ? 1 : 2]
+      const {body,state,paints,shade:trimShade} = fleet[car.model][range < nearRange ? 0 : range < farRange ? 1 : 2]
       const colors=finishes[car.model]
       const color=colors[car.id % colors.length]
-      writeInstance(paints,body.count,color.r,color.g,color.b)
+      writeInstance(paints,body.count,color.r*shade,color.g*shade,color.b*shade)
+      writeInstance(trimShade,body.count,shade,shade,shade)
       // Both front and rear lens smoothsteps saturate outside this range.
       writeInstance(state,body.count,car.brake,signal,Math.max(-.5,Math.min(.5,view)))
       body.setMatrixAt(body.count++,transform.matrix)
@@ -270,13 +290,13 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean) {
         batch.instanceMatrix.addUpdateRange(0,batch.count*16)
         batch.instanceMatrix.needsUpdate=true
       }
-      if(batch.instanceColor && batch.material!==metal){
+      if(batch.instanceColor && batch.material!==metal && batch.material!==trim && batch.material!==tire){
         batch.instanceColor.clearUpdateRanges()
         batch.instanceColor.addUpdateRange(0,batch.count*3)
         batch.instanceColor.needsUpdate=true
       }
     }
   }
-  function setPaint(hex:string){active!.paint.color.set(hex)}
+  function setPaint(hex:string){active!.shade.setPaint(hex)}
   return { drivers, update, prepare, loadDriver, setPaint }
 }

@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CROSSINGS, distance, LANES, LENGTH, road, TUNNEL } from './road.ts'
 import { pavement } from './pavement.ts'
+import { outdoorLampStations, tunnelLampStations } from './roadLights.ts'
 import type { Player } from './types.ts'
 
 function board(title:string, sub:string, lane:string) {
@@ -154,16 +155,14 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
       scene.add(mesh)
     }
   }
-  const poles:T.Matrix4[]=[]
   for(let s=0;s<LENGTH;s+=50) {
     const h=road(s).y
     for(const sign of [-1,1]){
       box(surface.barrier,s,sign*9,-h*.5-1,2.25,h-2,2.1)
       box(surface.barrier,s,sign*8,-2.1,14,1.65,2.75)
     }
-    if ((s+18>=start && s+18<end) || CROSSINGS.some(x=>Math.abs(s+18-x)<9)) continue
-    poles.push(pose(s+18,0,1.03))
   }
+  const poles=outdoorLampStations.map(s=>pose(s,0,1.03))
   lamp.scene.updateMatrixWorld()
   lamp.scene.traverse(obj=>{
     if(!(obj instanceof T.Mesh))return
@@ -240,7 +239,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
         box(lit,s,dir*15.66,.73,.085,.17,.295)
       }
     }
-    for(let s=start+5;s<end;s+=12.5) {
+    for(const s of tunnelLampStations) {
       for (const d of [3.6,12.6]) box(lit,s,d*dir,7.6,.28,.13,4.75)
       box(steel,s,dir*8,7.81,14,.22,.16)
     }
@@ -307,8 +306,8 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     for (const d of [3.5,7.45,11.4]) box(lit,s-1.1,d,5.99,1.32,.065,.24)
   }
   for(const [mat,items] of lines) batch(unit,mat,items)
-  return { update(p:Player) {
+  return { update(p:Player,vehicle:T.Matrix4) {
     for(const section of sections) section.group.visible=Math.abs(distance(section.s,p.s)) < 1100
-    surface.update(p)
+    surface.update(vehicle)
   }}
 }
