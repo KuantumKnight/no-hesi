@@ -136,11 +136,14 @@ export function dashboard(model:number) {
   face.width=512
   face.height=384
   face.getContext('2d',{alpha:false})!.drawImage(canvas,0,-128)
-  let previous = -Infinity, lastPosition = -Infinity, lastGear = 0, lastSpeed = 0, lastRpm = 0
+  let previous = -Infinity, lastPosition = -Infinity, lastGear = 0, lastSpeed = 0, lastRpm = 0, lastMap = -Infinity
   function update(p: Player, time: number) {
     // Paused inspections can change speed at the same station and tick.
     const replaced=time===previous && (p.speed!==lastSpeed || p.rpm!==lastRpm)
     if (!replaced && p.gear===lastGear && time >= previous && time - previous < 1/24 && Math.abs(lastPosition-p.s)<5) return false
+    // Stroking the city map costs more than the dials. Refresh it at half their
+    // rate, and at once after a jump. Its canvas region persists in between.
+    const chart=replaced || time<lastMap || time-lastMap>1/14 || Math.abs(lastPosition-p.s)>=5
     lastPosition = p.s
     lastGear = p.gear
     lastSpeed = p.speed
@@ -148,7 +151,10 @@ export function dashboard(model:number) {
     previous = time
     c.drawImage(face,0,128)
     paint(p)
-    if(model!==2)navigation(p)
+    if(model!==2 && chart){
+      navigation(p)
+      lastMap=time
+    }
     map.needsUpdate = true
     return true
   }

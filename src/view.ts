@@ -26,6 +26,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   renderer.toneMappingExposure=1.03
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(64,1,.04,2600)
+  // Small reflectors and distant glints sit on layer 3. The mirrors skip them.
+  camera.layers.enable(3)
   const world=new T.Object3D()
   scene.add(world)
   const compressed=!!economy && backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
@@ -154,6 +156,12 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   let advanced:ReturnType<typeof optics>|undefined
   let previousTime=0, lastMode=-1, gaze=0, tilt=0, lean=0, surge=0
   let lastHeading=0, headingLag=0, lastS=0
+  // Widen the lens gradually above 100 km/h for a stronger sense of speed.
+  let motion=true
+  // A brief push after a tight pass, decaying in about a third of a second.
+  let kick=0
+  function pulse(strength:number){kick=Math.max(kick,strength)}
+  function setMotion(on:boolean){motion=on;vehicles.setMotion(on)}
   let quality='high', lastMirror=-1000,mirrorDue=0
   let targetWidth=0,targetHeight=0,scale=1
   function resolution(value:number){
@@ -194,7 +202,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.update(p,player.matrixWorld,cloudy)
     light.update(frame,cloudy)
     const shake=p.impact*Math.sin(58*t)
-    const desiredFov=mode===0?fov:intro?37:mode===1?59:66
+    const rush=motion && !intro?6*T.MathUtils.smoothstep(Math.abs(p.speed),28,78)+kick*2.4:0
+    kick=kick<.01?0:kick*Math.exp(-Math.min(100,Math.max(0,now-previousTime))/130)
+    const desiredFov=(mode===0?fov:intro?37:mode===1?59:66)+rush
     if(camera.fov!==desiredFov) {
       camera.fov=desiredFov
       camera.updateProjectionMatrix()
@@ -284,5 +294,5 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     },()=>{pendingProbe=false;probeSupported=false})
     return (now===lastMirror?1:0) | (instruments?2:0)
   }
-  return {render,resize,light,timing,dimensions,targets:()=>quality==='high'?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {scene,render,resize,light,timing,dimensions,targets:()=>quality==='high'?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setMotion,pulse,setWarming:vehicles.setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

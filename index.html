@@ -12,6 +12,7 @@
 </head>
 <body class="loading">
   <canvas id="road" aria-label="Port Meridian highway driving simulator"></canvas>
+  <div id="style" aria-hidden="true" hidden><div><b></b><i></i></div><u></u><p></p></div>
   <main id="menu">
     <header>
       <div class="brand"><img src="/mark.svg" alt=""> NO HESI</div>
@@ -25,6 +26,7 @@
         <button type="button" id="drive" disabled><span>Loading road</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
         <button type="button" id="config" class="icon" aria-expanded="false" title="Driving settings" aria-label="Driving settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
       </div>
+      <p id="records" hidden></p>
       <p id="status" role="status"></p>
     </section>
     <div id="garage" role="group" aria-label="Choose car and paint">
@@ -36,12 +38,23 @@
       <h2>Driving settings</h2>
       <p id="graphics"></p>
       <label>Car<select id="car" disabled></select></label>
+      <div id="laneChangeControl">
+        <label for="laneChangeSensitivity">Lane change sensitivity</label>
+        <output id="laneChangeValue" for="laneChangeSensitivity">175%</output>
+        <button type="button" id="resetLaneChange" title="Reset to 175%" aria-label="Reset lane change sensitivity to 175%">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 2 8"/></svg>
+        </button>
+        <input id="laneChangeSensitivity" type="range" min="50" max="250" step="5" value="175">
+      </div>
+      <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · Z / X</option></select></label>
       <label>Graphics<select id="quality" disabled><option value="high">High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
       <label>Resolution<select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
       <label>Sun shadows<input id="sunShadows" type="checkbox" checked></label>
       <label>Sky<select id="sky" disabled><option value="sunset">Sunset</option><option value="overcast">Overcast</option></select></label>
       <label>Volume<input id="volume" type="range" min="0" max="100" value="72"></label>
       <label>Field of view<input id="fov" type="range" min="46" max="83" value="64"></label>
+      <label>Close-pass score<input id="scoring" type="checkbox" checked></label>
+      <label>Speed and road motion<input id="motion" type="checkbox" checked></label>
       <button id="credits">Asset credits ↗</button>
     </aside>
     <footer>

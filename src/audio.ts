@@ -1,6 +1,7 @@
 import type {Frame} from './types.ts'
 import {specs,tireScreech} from './dynamics.ts'
 import {distance,TUNNEL} from './road.ts'
+import {jointsCrossed} from './roadFeel.ts'
 import {RecordingPreview} from './recordings.ts'
 
 const bound=(x:number)=>Math.min(1,Math.max(0,x))
@@ -95,8 +96,50 @@ async function mixer(ctx:AudioContext) {
   const wind=voice('wind'),road=voice('road'),tyres=voice('skid')
   const passing=Array.from({length:5},(_,i)=>({id:-1,play:voice(i%2?'road':'pass',true)}))
   const recordings=new RecordingPreview(ctx,compressor)
-  let lastHit=0,lastTime=-1
-  return {volume,recordings,update(frame:Frame,inside:boolean,preview:boolean) {
+  let lastHit=0,lastTime=-1,lastS=0
+  // A short, low thud, shared by contacts and the axles crossing a joint.
+  function thud(at:number,gain:number,cutoff:number,length:number){
+    const buffer=sounds.get('skid')?.buffer
+    if(!buffer)return
+    const hit=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter()
+    hit.buffer=buffer
+    filter.type='lowpass';filter.frequency.value=cutoff
+    hit.playbackRate.value=.31
+    g.gain.setValueAtTime(gain,at)
+    g.gain.exponentialRampToValueAtTime(.001,at+length)
+    hit.connect(filter).connect(g).connect(environment)
+    hit.start(at,.05,length+.01)
+  }
+  // A quick rush of air on the passing side with a soft bell. The bell climbs a
+  // pentatonic scale with the combo, so a long chain sounds like one.
+  const scale=[0,2,4,7,9,12,14,16,19,21]
+  function accent(side:number,strength:number,combo:number){
+    const t=ctx.currentTime,air=sounds.get('pass')
+    if(air){
+      const source=ctx.createBufferSource(),level=ctx.createGain(),pan=ctx.createStereoPanner()
+      source.buffer=air.buffer
+      source.playbackRate.setValueAtTime(1.7,t)
+      source.playbackRate.exponentialRampToValueAtTime(.9,t+.32)
+      pan.pan.value=side*.8
+      level.gain.setValueAtTime(.0001,t)
+      level.gain.linearRampToValueAtTime(.16*strength*air.scale,t+.05)
+      level.gain.exponentialRampToValueAtTime(.0001,t+.36)
+      source.connect(level).connect(pan).connect(compressor)
+      source.start(t,0,.4)
+    }
+    const pitch=523.25*2**(scale[Math.min(scale.length,Math.max(1,combo))-1]/12)
+    for(const [ratio,gain] of [[1,.05],[2.01,.016]]){
+      const tone=ctx.createOscillator(),level=ctx.createGain()
+      tone.frequency.value=pitch*ratio
+      level.gain.setValueAtTime(.0001,t)
+      level.gain.linearRampToValueAtTime(gain*(.6+.4*strength),t+.008)
+      level.gain.exponentialRampToValueAtTime(.0001,t+.34)
+      tone.connect(level).connect(compressor)
+      tone.start(t)
+      tone.stop(t+.36)
+    }
+  }
+  return {volume,recordings,accent,update(frame:Frame,inside:boolean,preview:boolean) {
     const p=frame.player,t=ctx.currentTime
     if(t-lastTime<.012)return
     lastTime=t
@@ -123,8 +166,15 @@ async function mixer(ctx:AudioContext) {
       const mix=j===zone?Math.cos(a*Math.PI/2):j===zone+1?Math.sin(a*Math.PI/2):0
       engine[i][j](levels[i]*mix*(.68+.66*rev),p.rpm*timbre.pitch/rpm[j])
     }
+    const joints=jointsCrossed(lastS,p.s)
+    lastS=p.s
     if(wing){lastHit=p.impact;return}
-    wind(.045*bound(kmh/205)**1.6,.77+.003*kmh)
+    if(joints && kmh>15){
+      const gain=.34*bound(kmh/150)*(inside?1:.6)
+      thud(t,gain,190,.075)
+      thud(t+Math.min(.4,specs[p.model].WHEELBASE/Math.max(1,Math.abs(p.speed))),gain*.8,165,.085)
+    }
+    wind((1-.4*(p.draft??0))*.045*bound(kmh/205)**1.6,.77+.003*kmh)
     road(.025*bound(kmh/86),.6+.004*kmh)
     tyres(.062*tireScreech(p.speed,p.slip),.86+.16*p.slip)
     const cars=[]
@@ -148,16 +198,7 @@ async function mixer(ctx:AudioContext) {
       channel.play(c.gain,c.pitch*343/(343-approach),Math.tanh(c.x/3))
     }
     for(const ch of passing)if(ch.id===-1)ch.play(0,1)
-    if(p.impact>lastHit+.1 && sounds.has('skid')) {
-      const hit=ctx.createBufferSource(), g=ctx.createGain(), filter=ctx.createBiquadFilter()
-      hit.buffer=sounds.get('skid')!.buffer
-      filter.type='lowpass';filter.frequency.value=450
-      hit.playbackRate.value=.31
-      g.gain.setValueAtTime(p.impact*1.8,t)
-      g.gain.exponentialRampToValueAtTime(.001,t+.38)
-      hit.connect(filter).connect(g).connect(environment)
-      hit.start(t,.05,.39)
-    }
+    if(p.impact>lastHit+.1)thud(t,p.impact*1.8,450,.38)
     lastHit=p.impact
   }}
 }
@@ -192,5 +233,6 @@ export class DriveAudio {
     return output.stream.getAudioTracks()[0]
   }
   update(frame:Frame,cockpit:boolean){this.mix?.update(frame,cockpit,this.preview)}
+  accent(side:number,strength:number,combo:number){this.mix?.accent(side,strength,combo)}
   state(){return this.mix?this.ctx?.state:'loading'}
 }

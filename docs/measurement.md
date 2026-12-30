@@ -2,11 +2,56 @@
 
 Captured 2026-12-30 on the project laptop. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
 
+## Steering, traffic and scoring
+
+Steering now favors immediate response over road-car realism. Tires grip 32% better sideways than along the tread, and two assists start the car rotating and moving sideways while the tires load up. Acceleration and braking are unchanged. The Winged M4 at 150 km/h, 175% sensitivity, wetness 0.55 and quarter throttle, holding a key:
+
+| | Previous build | Current |
+| --- | ---: | ---: |
+| Turn rate reaches 63% | 175 ms | 83 ms |
+| Sideways movement after 0.3 s | 0.04 m | 0.26 m |
+| Time to move 3.5 m | 1.37 s | 0.92 s |
+
+Traffic was measured with a scripted driver who weaves at up to 180 km/h, for one minute on each of four seeds. The driver is a consistent yardstick, not a person.
+
+| | Previous build | New steering only | Steering and traffic |
+| --- | ---: | ---: | ---: |
+| Average speed | 126 km/h | 134 km/h | 164 km/h |
+| Time held up below 137 km/h | 57% | 53% | 9% |
+| Passes per minute | 19 | 24 | 41 |
+
+Drivers ahead move over while there is still room, stay put once the player is close, and open a gap when three run abreast. Close-pass scoring reads published frames only and never affects the simulation. The benchmark input tape was retimed again, so compare its runs only with others from this build onward. The handling tables below describe earlier builds.
+
+## Car feel and draw calls
+
+Rear-drive launches were limited by a single friction circle, holding the M4 Competition at 5.8 m/s² on full boost. Driven tires now have a wider longitudinal limit under power, tuned per car. Dry 0 to 100 km/h fell from 5.08 to 4.13 s in the Competition, 4.58 to 3.63 s in the Supra and 5.12 to 4.93 s in the RX-8. The all-wheel-drive cars are unchanged. These are tuning targets and have not been checked against vehicle telemetry. Engine braking now follows engine speed and gear, cornering force builds over a rolling distance, and roll stiffness and downforce balance differ by car.
+
+Alternating five-second runs used the same 911 input tape at fixed resolution. Free memory was between 0.9 and 1.5 GB, so frame rates varied widely between runs. Draw counts are the reliable comparison.
+
+| Per frame | Before | After |
+| --- | ---: | ---: |
+| Draw calls, RTX High | 323 | 248 |
+| Draw calls, Intel Performance | 267 | 221 |
+| CPU submission, RTX High, one pair | 10.5 ms | 9.1 ms |
+
+Intel frame pacing did not measurably improve: p95 stayed at about 21 ms. Frames that upload the dashboard are the slowest there. The navigation map now redraws at half the dial rate. Two shaders used to compile during driving on High, with frames of up to 96 ms. They now compile while loading, and the same check peaked at 13 ms.
+
+Production car models are packed without loss, from 184.0 to 110.2 MB. Each packed vertex buffer and texture is decoded and compared with its source during the build.
+
 ## Steering and racing traffic
 
 The [handling measurements](handling.json) compare the new controls and traffic against revision `5755127`. Reproduce the simulation with `node scripts/steering.mjs` and `node scripts/traffic.mjs`. The [Aventador pass](racer-pass.jpg) is a replayed frame from a seed 43 coast at tick 3672. Run `node scripts/handling.mjs` against the production preview to capture the pass and exercise live keyboard, simulated gamepad, reversal and release in Chrome.
 
 ### Steering
+
+**Lane change sensitivity** now defaults to 175% for new players. The limit on requested lateral acceleration rises above 100% while the driver steers. The original limit still applies on release. The following distances are for the Winged M4 coasting from 150 km/h on a straight at wetness 0.55, measured 288 ticks after releasing the key.
+
+| Key press | Original 100% | Previous maximum 150% | New default 175% | New maximum 250% |
+| --- | ---: | ---: | ---: | ---: |
+| 24 ticks (0.2 s) | 0.95 m | 1.37 m | 1.83 m | 2.78 m |
+| 48 ticks (0.4 s) | 2.06 m | 3.04 m | 3.56 m | 4.45 m |
+
+Distance varies with speed and grip. The earlier comparisons below use the original 100% setting, also used for input tapes without a sensitivity value.
 
 Each car coasts from 85, 150 and 220 km/h on a flat straight at wetness 0.55. A full right key press lasts 80 ticks at 120 Hz, followed by 288 ticks of neutral. Final lateral movement ranged from 3.60 to 3.81 m across the 15 cases. A separate trial holds half right stick for three seconds.
 
@@ -201,16 +246,16 @@ The [level test](dynamics.json) uses a fresh car on zero slope and curvature. A 
 
 | Car | Surface wetness | 0 to 100 km/h | 100 km/h to rest | Stopping distance |
 | --- | ---: | ---: | ---: | ---: |
-| BMW M4 Winged | 0 | 3.033 s | 2.592 s | 36.27 m |
-| BMW M4 Winged | 0.8 | 3.592 s | 3.192 s | 44.11 m |
-| 2021 BMW M4 Competition | 0 | 5.075 s | 2.717 s | 38.06 m |
-| 2021 BMW M4 Competition | 0.8 | 6.758 s | 3.433 s | 47.51 m |
-| Pandem Mazda RX-8 | 0 | 5.117 s | 2.592 s | 36.23 m |
-| Pandem Mazda RX-8 | 0.8 | 6.500 s | 3.217 s | 44.10 m |
-| VeilSide GR Supra | 0 | 4.583 s | 2.558 s | 35.59 m |
-| VeilSide GR Supra | 0.8 | 6.042 s | 3.217 s | 44.68 m |
-| Porsche 911 | 0 | 3.125 s | 2.600 s | 36.28 m |
-| Porsche 911 | 0.8 | 3.692 s | 3.233 s | 44.62 m |
+| BMW M4 Winged | 0 | 3.033 s | 2.567 s | 35.77 m |
+| BMW M4 Winged | 0.8 | 3.592 s | 3.192 s | 44.09 m |
+| 2021 BMW M4 Competition | 0 | 4.133 s | 2.717 s | 38.09 m |
+| 2021 BMW M4 Competition | 0.8 | 5.300 s | 3.433 s | 47.52 m |
+| Pandem Mazda RX-8 | 0 | 4.925 s | 2.600 s | 36.29 m |
+| Pandem Mazda RX-8 | 0.8 | 6.125 s | 3.208 s | 44.05 m |
+| VeilSide GR Supra | 0 | 3.633 s | 2.558 s | 35.70 m |
+| VeilSide GR Supra | 0.8 | 4.717 s | 3.175 s | 43.79 m |
+| Porsche 911 | 0 | 3.125 s | 2.608 s | 36.51 m |
+| Porsche 911 | 0.8 | 3.692 s | 3.233 s | 44.70 m |
 
 A headless controller held a center-lane following gap for a full loop in the [winged M4](lap.json), [M4 Competition](lap-1.json), [RX-8](lap-2.json), [Supra](lap-3.json) and [911](lap-4.json). All five passed through the tunnel and completed 7,025 m with zero player impact. Each run included 480 unique traffic IDs and 16 racers. Repeat with `MODEL` set to 0 through 4 in the same order. The timed browser benchmark uses different steering and throttle inputs.
 

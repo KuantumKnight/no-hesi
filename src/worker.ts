@@ -7,7 +7,7 @@ let input: DriverInput = {steer:0, throttle:0, brake:0, handbrake:false, analog:
 // still run in real time. Live input resumes after the last recorded tick.
 let tape:{first:number,inputs:DriverInput[]}|undefined
 let model = 0
-let playing = false, reset = false
+let playing = false, reset = false, shift = 0
 const step = 1000/120
 let next = performance.now()
 
@@ -22,7 +22,10 @@ function pump(){
     do {
       const tick=sim.tick+1
       const command=tape?.inputs[tick-tape.first]??input
-      sim.step({...command,tick,reset,model})
+      // Paddle presses are events. Send each to exactly one tick.
+      const paddle=Math.sign(shift)
+      shift-=paddle
+      sim.step(paddle && !tape?{...command,tick,reset,model,shift:paddle}:{...command,tick,reset,model})
       if(tape && tick>=tape.first+tape.inputs.length-1)tape=undefined
       reset=false
       next+=step
@@ -37,9 +40,11 @@ onmessage = ({data})=>{
   if(data.input) input=data.input
   if(data.model !== undefined) model=data.model
   if(data.reset) reset=true
+  if(data.shift && playing) shift=Math.max(-3,Math.min(3,shift+data.shift))
   if(data.playing!==undefined && playing!==data.playing){
     clearTimeout(timer)
     playing=data.playing
+    shift=0
     next=performance.now()
     if(playing) pump()
     else publish()

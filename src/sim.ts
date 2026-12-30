@@ -32,6 +32,7 @@ interface Traffic extends TrafficPose {
   accel: number
   drift: number
   wait: number
+  hurry?: boolean // Moving over for a faster player
 }
 
 function populate(seed: number) {
@@ -99,7 +100,10 @@ function plan(cars: Traffic[], player: CarPose) {
     const sections = a.dir > 0 ? forward : oncoming
     sections[section(a.s)].push(a)
   }
-  const gap = [0,0,0], lead = [0,0,0], racing = [false,false,false], clear = [true,true,true]
+  // A driver in the middle of a lane change is unpredictable. Hold still for them.
+  const steady=LANES.findIndex(d=>Math.abs(player.d-d)<1)
+  const pace=player.speed*Math.cos(player.yaw)
+  const gap = [0,0,0], lead = [0,0,0], beside = [false,false,false], racing = [false,false,false], clear = [true,true,true]
   for (const a of cars) {
     // Reserve both lanes until the lane change is complete.
     const fast=a.highSpeed
@@ -108,9 +112,12 @@ function plan(cars: Traffic[], player: CarPose) {
     lead.fill(a.cruise)
     racing.fill(false)
     clear.fill(true)
+    beside.fill(false)
     const length=trafficModels[a.model].length
     const lane = a.lane
-    let yielding = false
+    let yielding = false, courtesy = false
+    // Distance ahead of the player along the road, negative when behind.
+    const ahead=a.dir>0 ? distance(a.s,player.s) : -1
     function check(b?: Traffic) {
       const other = b ?? player
       const ds = distance(other.s, a.s) * a.dir
@@ -119,6 +126,10 @@ function plan(cars: Traffic[], player: CarPose) {
       const speed = b ? b.speed : player.speed * Math.cos(player.yaw)
       // Give commuters enough time to signal and clear a closing racer.
       if (!fast && b?.highSpeed && b.lane===lane && ds<0 && room<Math.max(145,(b.cruise-a.speed)*11)) yielding=true
+      // Let a faster player through too. Move while there is still plenty of
+      // room, or not at all, so nobody swerves into the line they are taking.
+      if (!b && !fast && ds<0 && steady===lane && pace>a.speed+4 && room>32+(pace-a.speed)*1.1 && room<60+(pace-a.speed)*7) yielding=courtesy=true
+      if (b && !b.highSpeed && Math.abs(ds)<24) beside[b.lane]=true
       for (let j = 0; j < 3; j++) {
         if (b?.lane !== j && Math.abs(other.d - a.dir * LANES[j]) > 2.45) continue
         if (ds > 0 && room < gap[j]) {
@@ -137,7 +148,7 @@ function plan(cars: Traffic[], player: CarPose) {
           safety=a.speed*.84+(a.speed-speed)*2.3
         }else{
           safety=b?.highSpeed ? speed+closing*(3.3+closing/18)
-            : speed*.8+(speed-a.speed)*2.7
+            : b ? speed*.8+(speed-a.speed)*2.7 : speed*.7+closing*5
         }
         if (room < Math.max(10,safety)) clear[j] = false
       }
@@ -167,16 +178,24 @@ function plan(cars: Traffic[], player: CarPose) {
       }else if(fast){
         if(lane===0 && clear[1] && gap[1]>a.speed*2.7)a.lane++
       }else if (yielding && clear[lane + 1]) a.lane++
-      else if (yielding && lane>0 && clear[lane-1])a.lane--
+      else if (yielding && lane>0 && clear[lane-1] && (!courtesy || ahead>95))a.lane--
       else if (!yielding && closing && clear[lane - 1] && gap[lane - 1]>gap[lane]) a.lane--
       else if (clear[lane + 1] && (closing ? gap[lane+1]>Math.max(48,gap[lane]*.7) : a.cruise<[34,26,0][lane])) a.lane++
       if (lane !== a.lane) {
+        a.hurry = courtesy
         a.wait = fast ? 1.85 + .15*(a.id%3) : 6 + a.id % 7
         a.signal = Math.sign(a.lane - lane)
         a.signalTicks = 0
       }
     }
-    let accel = a.cruise - a.speed
+    // Three abreast is a wall. Ahead of the player the left lane pulls on and
+    // the right lane eases off until there is a way through.
+    let target = a.cruise
+    if (!fast && ahead>12 && ahead<320 && beside[(lane+1)%3] && beside[(lane+2)%3])
+      target *= [1.3,1.06,.84][lane]
+    else if (!fast && courtesy && !a.signal) target = Math.max(target,Math.min(pace,a.cruise*1.22))
+    // Opening a gap is a lift of the throttle, never a stab of the brakes.
+    let accel = fast ? target - a.speed : Math.max(target - a.speed, -1)
     for (let j = 0; j < 3; j++) {
       if (a.lane !== j && Math.abs(a.d - a.dir * LANES[j]) > 2.45) continue
       const follow = 3 + a.speed * (fast ? .48 : length>5 ? 1.55 : 1.2)
@@ -198,7 +217,9 @@ function plan(cars: Traffic[], player: CarPose) {
       accel = Math.min(accel, (gap[j] - follow) * (fast?.37:.28) + (lead[j] - a.speed) * (fast?.78:.88))
     }
     a.accel = clamp(accel, fast ? -raceBraking : -8.2, fast ? 7.8 : length>5 ? 1.35 : 2.2)
-    a.brake = a.accel < -.9 || a.speed < .4 ? 1 : 0
+    // Lift off for small corrections. Brake lights mean real braking, and they
+    // stay on until it ends instead of flickering.
+    a.brake = a.accel < (a.brake ? -.7 : -1.7) || a.speed < .4 ? 1 : 0
   }
 }
 
@@ -208,13 +229,14 @@ function move(a: Traffic) {
   a.s = wrap(a.s + a.speed * a.dir * DT)
   const offset=LANES[a.lane] * a.dir - a.d
   // Signal before leaving the lane. The planner reserves the new lane during this interval.
-  const delay=a.highSpeed?fastSignalTicks:90
+  const delay=a.highSpeed || a.hurry?fastSignalTicks:90
   if (a.signal && ++a.signalTicks>delay && Math.abs(offset)<.23) {
     a.signal=0
     a.signalTicks=0
   }
-  const sideSpeed=a.highSpeed ? 3.25 : 1.55
-  const desired = a.signal && a.signalTicks<=delay ? 0 : clamp(offset * (a.highSpeed ? 2.65 : 1.55), -sideSpeed, sideSpeed)
+  const quick=a.highSpeed || !!a.hurry
+  const sideSpeed=quick ? 3.25 : 1.55
+  const desired = a.signal && a.signalTicks<=delay ? 0 : clamp(offset * (quick ? 2.65 : 1.55), -sideSpeed, sideSpeed)
   a.drift += (desired - a.drift) * 4 * DT
   a.d = a.dir * clamp((a.d + a.drift * DT) * a.dir, 2.1, 14.3)
   a.yaw = (a.dir < 0 ? Math.PI : 0) - Math.atan2(a.drift * a.dir, Math.max(7, a.speed))
@@ -241,11 +263,15 @@ function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth
   const arm = rx * ny - ry * nx
   const tangentArm = rx * nx + ry * ny
   const j = -1.12 * normal / (reduced + arm ** 2 / INERTIA)
-  const drag = clamp((vx * ny - vy * nx) / (reduced + tangentArm ** 2 / INERTIA), -.32 * j, .32 * j)
+  // A glancing touch slides along the panel. It costs speed and paint, not control.
+  const glancing = Math.abs(nx) < .5 && Math.abs(normal) < 6
+  const rub = glancing ? .12 : .32
+  const drag = clamp((vx * ny - vy * nx) / (reduced + tangentArm ** 2 / INERTIA), -rub * j, rub * j)
   const x = j * nx - drag * ny, y = j * ny + drag * nx
   p.speed += (x * c + y * s) / MASS
   car.lateral += (y * c - x * s) / MASS
-  car.spin = clamp(car.spin + (j * arm + drag * tangentArm) / INERTIA, -4, 4)
+  const twist = (j * arm + drag * tangentArm) / INERTIA
+  car.spin = clamp(car.spin + (glancing ? twist * .4 : twist), -4, 4)
   p.impact = Math.max(p.impact, clamp(-normal / 13, 0, 1))
   if (other) {
     other.speed = Math.max(0, other.speed - x / mass)
@@ -281,6 +307,26 @@ function collide(car: Car, other: Traffic) {
   impulse(car, nx, ny, u * a - v * b, u * b + v * a, depth, other)
 }
 
+// Strength of the wake from the closest vehicle ahead. It fades smoothly with
+// distance and offset, so pulling out to pass returns to clean air gradually.
+export function slipstream(p: CarPose, cars: readonly (CarPose & {dir:number})[]) {
+  if (p.speed < 12 || Math.cos(p.yaw) < .8) return 0
+  let draft = 0
+  for (const a of cars) {
+    if (a.dir < 0 || a.speed < 12) continue
+    const side = Math.abs(a.d - p.d)
+    if (side > 2.4) continue
+    const { length, width } = trafficModels[a.model]
+    const gap = distance(a.s, p.s) - length * .5 - specs[p.model].halfLength
+    if (gap < -1 || gap > 48) continue
+    const across = clamp((2.4 - side) / 1.7, 0, 1)
+    const size = clamp(width / 1.9, .9, 1.25)
+    const near = clamp((48 - gap) / 40, 0, 1)
+    draft = Math.max(draft, Math.min(1, size * near * near * across * across * (3 - 2 * across)))
+  }
+  return draft
+}
+
 function barriers(car: Car) {
   const p = car.pose
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
@@ -314,12 +360,12 @@ export function createSim(seed = 1) {
         car.pose.model=input.model
         car.pose.rpm=Math.min(car.pose.rpm,specs[input.model].limit)
         car.pose.gear=Math.min(car.pose.gear,specs[input.model].GEARS.length-1)
-        car.shift=car.boost=0
+        car.shift=car.boost=car.limiter=0
       }
       if(input.reset) this.reset()
       const p = car.pose
       if (tick % 12 === 0) plan(cars, p)
-      advance(car, input, road(p.s))
+      advance(car, input, road(p.s), slipstream(p, cars))
       for (const a of cars) {
         move(a)
         if (a.dir > 0) collide(car, a)
@@ -346,6 +392,14 @@ export function createSim(seed = 1) {
       ;({ tick, car, cars } = structuredClone(snapshot))
       // Older saves predate the rack velocity state.
       car.steerRate??=0
+      // Saves from before the manual gearbox and tire relaxation.
+      car.limiter??=0
+      car.turn??=0
+      car.yawGoal??=0
+      car.assist??=0
+      car.carve??=0
+      car.grab??=0
+      for(const wheel of car.wheels)wheel.angle??=0
     },
     reset() {
       for (let i = 0; i < LENGTH; i += 10) {

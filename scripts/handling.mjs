@@ -23,8 +23,9 @@ try{
   await photo('center')
   await page.keyboard.down('d')
   await page.waitForFunction(()=>driveTest.state().frame.player.steer<-.04)
-  await photo('right')
+  // Release first. A screenshot can take long enough to steer into the wall.
   await page.keyboard.up('d')
+  await photo('right')
   await page.waitForTimeout(1200)
   const right=await player()
   assert(right.d>7.55 && right.d<13.8 && !right.impact)

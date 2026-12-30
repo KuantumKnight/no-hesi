@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {dashboard} from './gauges.ts'
-import {ambientStrip,frontHoop,supraGrips,trackWheel} from './cockpit.ts'
+import {ambientStrip,frontHoop,supraGrips} from './cockpit.ts'
 import {playerLights} from './lamps.ts'
 
 // Measured points on the four converted cockpits. +X is the driver's left.
@@ -114,7 +114,6 @@ export function driver(player:T.Group,model:number){
   }
   if(model===0){
     frontHoop(player)
-    trackWheel(steering)
     display('cluster',.378,.904,.617,.284,.106,.302)
     display('nav',.005,.905,.541,.251,.091,.372,.13)
   }else if(model===1){

@@ -459,6 +459,7 @@ function water(scene:THREE.Object3D,lights:Light[]) {
     map:glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false
   }),lights.length)
   columns.frustumCulled=false
+  columns.layers.set(3)
   scene.add(columns)
   const m=new THREE.Object3D(), tint=new THREE.Color()
   return (s:number,time:number)=>{

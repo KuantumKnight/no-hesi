@@ -1,6 +1,6 @@
 # No Hesi
 
-An original, browser-native free drive through Port Meridian after rain. Start at 85 km/h on the North Quay elevated expressway, pass the container terminal and cross Breakwater Tunnel. The A6 returns to North Quay after 7 km. No score, timer or leaderboard.
+An original, browser-native free drive through Port Meridian after rain. Start at 85 km/h on the North Quay elevated expressway, pass the container terminal and cross Breakwater Tunnel. The A6 returns to North Quay after 7 km. Thread traffic for points, build a combo and beat your own best run, or turn the score off and just drive. No timer or online leaderboard.
 
 ![North Quay at the start of a drive](public/north-quay.jpg)
 
@@ -46,7 +46,9 @@ The displays are drawn in code to fit the existing 3D models. The race trim, met
 
 ### Controls
 
-Choose **Start drive** once the cockpit is ready. The gear selector is automatic. A press of roughly two thirds of a second on a steering key moves about one lane at the initial speed. Release early, allow for steering return and watch the mirrors. A held key or stick deflection keeps turning. On release, the wheel unwinds and the car settles toward the road heading without selecting a lane.
+Open **Driving settings** and adjust **Lane change sensitivity** from 50% to 250%. The reset arrow selects the new default of 175%. At the starting speed, try a 0.4-second key press for about one lane. Holding the key clears a lane in under a second. Higher settings need shorter taps. Your browser keeps your previous setting across all five cars when local storage is available.
+
+Choose **Start drive** once the cockpit is ready. The gearbox is automatic by default. Select 100% sensitivity for the gentlest standard response. Release early, allow for steering return and watch the mirrors. A held key or stick deflection keeps turning. On release, the wheel unwinds and the car settles toward the road heading without selecting a lane.
 
 | Action | Keyboard | Standard gamepad |
 | --- | --- | --- |
@@ -55,12 +57,19 @@ Choose **Start drive** once the cockpit is ready. The gear selector is automatic
 | Steer | A / D or ← / → | Left stick |
 | Hold to look in the cockpit | Q / E or drag with the mouse | Right stick |
 | Rear handbrake | Space | A |
+| Shift down / up with the manual gearbox | Z / X | LB / RB |
 | Cockpit, chase, hood | C | Y |
 | Reposition in a clear lane | R | X |
 | Start or resume | Enter | Start |
 | Pause or resume | Esc | Start |
 
 Press **C** once for the chase view. Brake with **S** to see the rear lamps brighten. At speed, hold **Space** briefly while turning to see the sliding tires leave marks. Each tire leaves its own trail, which fades as you drive.
+
+Choose **Manual** under Driving settings to hold gears yourself. The engine bounces off its limiter, and a downshift that would over-rev is refused. The car returns to first at a stop. Close behind another vehicle, its slipstream reduces drag.
+
+**Close-pass score** rewards tight, clean overtakes above 97 km/h. Close, razor-close and threaded passes raise a multiplier up to ×10, which lasts five seconds. Touching anything ends the run. Records stay in your browser.
+
+**Speed and road motion** moves the body over bumps and expansion joints and widens the view by up to 6° above 100 km/h. It starts off if your system asks for reduced motion.
 
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
@@ -82,7 +91,7 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | Command | Purpose |
 | --- | --- |
 | `npm test` | Simulate traffic, contacts and replay, then verify the fleet, detail levels and texture variants |
-| `npm run build` | Strict TypeScript and Vite production build |
+| `npm run build` | Strict TypeScript and Vite production build, then lossless packing of the car models. The first run takes about half a minute and later runs use a cache |
 | `node scripts/play.mjs --check` | Start a separate production preview and check the NVIDIA launch path, audio and throttle in headless Chrome |
 | `node scripts/play.mjs --integrated --check` | Check Intel WebGPU, starting graphics preset, throttle and sound on the test laptop |
 | `node scripts/intel-views.mjs after before` | Compare ten deterministic Intel views with an existing `before` set |
