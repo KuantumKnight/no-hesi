@@ -136,11 +136,15 @@ export function dashboard(model:number) {
   face.width=512
   face.height=384
   face.getContext('2d',{alpha:false})!.drawImage(canvas,0,-128)
-  let previous = -Infinity, lastPosition = -Infinity, lastGear = 0
+  let previous = -Infinity, lastPosition = -Infinity, lastGear = 0, lastSpeed = 0, lastRpm = 0
   function update(p: Player, time: number) {
-    if (p.gear===lastGear && time >= previous && time - previous < 1/24 && Math.abs(lastPosition-p.s)<5) return false
+    // Paused inspections can change speed at the same station and tick.
+    const replaced=time===previous && (p.speed!==lastSpeed || p.rpm!==lastRpm)
+    if (!replaced && p.gear===lastGear && time >= previous && time - previous < 1/24 && Math.abs(lastPosition-p.s)<5) return false
     lastPosition = p.s
     lastGear = p.gear
+    lastSpeed = p.speed
+    lastRpm = p.rpm
     previous = time
     c.drawImage(face,0,128)
     paint(p)

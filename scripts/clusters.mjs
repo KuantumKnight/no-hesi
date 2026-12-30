@@ -38,6 +38,10 @@ try{
       }
       p.gear=1
       if(!screen.update(p,.605))throw Error(id+' stale gear')
+      p.speed=55
+      labels.length=0
+      if(!screen.update(p,.605)||!labels.some(l=>l.text==='198')||screen.update(p,.605))
+        throw Error(id+' stale or repeated fixed-frame inspection')
       return {id,position:frames[0],steady:frames.every(f=>f.x===frames[0].x&&f.y===frames[0].y)}
     })
   })
