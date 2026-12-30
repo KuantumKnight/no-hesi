@@ -16,6 +16,8 @@ For integrated graphics, double-click **Play No Hesi - Integrated.cmd** or run `
 
 For a fresh checkout run `npm ci`, then `npm run drive`. Alternatively run `npm run dev` and use the local URL Vite prints. A production preview can be served with `npm run build` followed by `npm run preview -- --port 4173 --strictPort`. Serve the built `dist/` at the site root over HTTPS or localhost. Opening the HTML directly from disk will break module, worker and asset loading.
 
+The default game uses the bundled audio. The [optional local exhaust preview](docs/private-audio.md) follows live RPM, throttle and gear changes with recordings you supply. No extra recordings are included.
+
 Use the arrows below the car to browse and the swatches to change paint. Each car remembers its own color until you close or reload the page. Press **Esc** to change cars mid-drive. The sliders button also opens car selection, sky and graphics settings. Cars and the overcast sky load on demand.
 
 | Car | Driving tune | Local link |

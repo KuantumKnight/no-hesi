@@ -1,6 +1,7 @@
 import type {Frame} from './types.ts'
 import {specs,tireScreech} from './dynamics.ts'
 import {distance,TUNNEL} from './road.ts'
+import {RecordingPreview} from './recordings.ts'
 
 const bound=(x:number)=>Math.min(1,Math.max(0,x))
 const fade=(param:AudioParam,v:number,t:number,smoothing=.038)=>param.setTargetAtTime(v,t,smoothing)
@@ -48,23 +49,31 @@ async function mixer(ctx:AudioContext) {
   const tunnel=ctx.createConvolver()
   const reverb=ctx.createGain()
   reverb.gain.value=0
-  bus.connect(cabin).connect(compressor).connect(volume).connect(ctx.destination)
+  const shared=ctx.createGain(),environment=ctx.createGain()
+  const shelf=ctx.createBiquadFilter()
+  shelf.type='highshelf'
+  shelf.frequency.value=3900
+  shelf.gain.value=0
+  environment.connect(bus)
+  bus.connect(cabin).connect(shelf).connect(shared).connect(compressor).connect(volume).connect(ctx.destination)
   bus.connect(tunnel).connect(reverb).connect(cabin)
   const bands=['engine','exhaust','coast','lift']
   const names=[...bands.flatMap(name=>rpm.map(v=>name+'-'+v)),'road','wind','skid','pass','tunnel']
-  const decoded=new Map(await Promise.all(names.map(async name=>{
+  const decoded=new Map<string,AudioBuffer>()
+  await Promise.allSettled(names.map(async name=>{
     const response=await fetch('/sound/'+name+'.mp3')
     if(!response.ok)throw Error('Audio unavailable: '+name)
     const data=await ctx.decodeAudioData(await response.arrayBuffer())
-    return [name,data] as const
-  })))
-  tunnel.buffer=decoded.get('tunnel')!
-  const sounds=new Map(names.filter(n=>n!=='tunnel').map(n=>{
+    decoded.set(name,data)
+  }))
+  tunnel.buffer=decoded.get('tunnel')??null
+  const sounds=new Map(names.filter(n=>n!=='tunnel'&&decoded.has(n)).map(n=>{
     const a=decoded.get(n)!
     return [n,n==='wind'?loop(ctx,a,10,40):n==='skid'?loop(ctx,a,.1,1.6):n==='pass'?loop(ctx,a,2.48,3.38):loop(ctx,a)]
   }))
-  function voice(name:string, pan=false) {
-    const audio=sounds.get(name)!
+  function voice(name:string,pan=false,output:AudioNode=environment) {
+    const audio=sounds.get(name)
+    if(!audio)return ()=>{}
     const source=ctx.createBufferSource()
     const level=ctx.createGain()
     const stereo=pan?ctx.createStereoPanner():null
@@ -72,8 +81,8 @@ async function mixer(ctx:AudioContext) {
     source.loop=true
     level.gain.value=0
     source.connect(level)
-    if(stereo)level.connect(stereo).connect(bus)
-    else level.connect(bus)
+    if(stereo)level.connect(stereo).connect(output)
+    else level.connect(output)
     source.start()
     return (gain:number,pitch:number,side=0)=>{
       const t=ctx.currentTime
@@ -82,18 +91,30 @@ async function mixer(ctx:AudioContext) {
       if(stereo)fade(stereo.pan,side,t)
     }
   }
-  const engine=bands.map(b=>rpm.map(v=>voice(b+'-'+v)))
+  const engine=bands.map(b=>rpm.map(v=>voice(b+'-'+v,false,bus)))
   const wind=voice('wind'),road=voice('road'),tyres=voice('skid')
   const passing=Array.from({length:5},(_,i)=>({id:-1,play:voice(i%2?'road':'pass',true)}))
+  const recordings=new RecordingPreview(ctx,compressor)
   let lastHit=0,lastTime=-1
-  return {volume,update(frame:Frame,inside:boolean) {
+  return {volume,recordings,update(frame:Frame,inside:boolean,preview:boolean) {
     const p=frame.player,t=ctx.currentTime
     if(t-lastTime<.012)return
     lastTime=t
+    const wing=preview && specs[p.model].id==='wing'
+    if(preview && !wing)recordings.update(p)
+    const privateBank=preview && !wing && recordings.current()!==null
+    // Fade the entire normal mix, including the tunnel tail, for A/B swaps.
+    fade(shared.gain,privateBank?0:1,t,.004)
+    fade(environment.gain,wing||privateBank?0:1,t,.004)
+    fade(shelf.gain,wing?-8:0,t,.006)
+    if(privateBank){
+      lastHit=p.impact
+      return
+    }
     const kmh=Math.abs(p.speed)*3.6
     const timbre=mixes[p.model]
     fade(cabin.frequency,inside?timbre.cabin:15800,t)
-    fade(reverb.gain,.65*bound(Math.min(p.s-TUNNEL[0]+5,TUNNEL[1]+5-p.s)/13),t,.12)
+    fade(reverb.gain,wing?0:.65*bound(Math.min(p.s-TUNNEL[0]+5,TUNNEL[1]+5-p.s)/13),t,wing?.004:.12)
     const gas=bound(.12+.88*p.throttle), rev=bound(p.rpm/specs[p.model].limit)
     const levels=[timbre.engine*gas,timbre.exhaust*(inside ? .67 : 1)*gas,timbre.coast*(1-gas),timbre.lift*(1-gas)]
     const zone=p.rpm<2500?0:1
@@ -102,6 +123,7 @@ async function mixer(ctx:AudioContext) {
       const mix=j===zone?Math.cos(a*Math.PI/2):j===zone+1?Math.sin(a*Math.PI/2):0
       engine[i][j](levels[i]*mix*(.68+.66*rev),p.rpm*timbre.pitch/rpm[j])
     }
+    if(wing){lastHit=p.impact;return}
     wind(.045*bound(kmh/205)**1.6,.77+.003*kmh)
     road(.025*bound(kmh/86),.6+.004*kmh)
     tyres(.062*tireScreech(p.speed,p.slip),.86+.16*p.slip)
@@ -126,14 +148,14 @@ async function mixer(ctx:AudioContext) {
       channel.play(c.gain,c.pitch*343/(343-approach),Math.tanh(c.x/3))
     }
     for(const ch of passing)if(ch.id===-1)ch.play(0,1)
-    if(p.impact>lastHit+.1) {
+    if(p.impact>lastHit+.1 && sounds.has('skid')) {
       const hit=ctx.createBufferSource(), g=ctx.createGain(), filter=ctx.createBiquadFilter()
       hit.buffer=sounds.get('skid')!.buffer
       filter.type='lowpass';filter.frequency.value=450
       hit.playbackRate.value=.31
       g.gain.setValueAtTime(p.impact*1.8,t)
       g.gain.exponentialRampToValueAtTime(.001,t+.38)
-      hit.connect(filter).connect(g).connect(bus)
+      hit.connect(filter).connect(g).connect(environment)
       hit.start(t,.05,.39)
     }
     lastHit=p.impact
@@ -144,6 +166,12 @@ export class DriveAudio {
   private ctx?: AudioContext
   private mix?:Awaited<ReturnType<typeof mixer>>
   private level=.72
+  private preview=false
+  setPreview(enabled:boolean){
+    this.mix?.recordings.reset()
+    this.preview=enabled
+  }
+  currentClip(){return this.mix?.recordings.current()??null}
   async start(){
     if(!this.ctx){
       this.ctx=new AudioContext({latencyHint:'interactive'})
@@ -163,6 +191,6 @@ export class DriveAudio {
     this.mix.volume.connect(output)
     return output.stream.getAudioTracks()[0]
   }
-  update(frame:Frame,cockpit:boolean){this.mix?.update(frame,cockpit)}
+  update(frame:Frame,cockpit:boolean){this.mix?.update(frame,cockpit,this.preview)}
   state(){return this.mix?this.ctx?.state:'loading'}
 }
