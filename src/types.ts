@@ -1,10 +1,13 @@
 // Distances in metres, velocities in m/s, angles in radians. Steering input is right-positive.
 export interface DriverInput {
   steer: number
+  laneChangeSensitivity?: number // 1 is the base response, also used by tapes without this field
   throttle: number
   brake: number
   handbrake: boolean
   analog: boolean
+  manual?: boolean // Hold the selected gear. Missing in older tapes, which stay automatic
+  shift?: number // One-tick paddle request, +1 up or -1 down. Used only with manual
 }
 
 // A command advances state n-1 to n. The same stream can feed a replay
@@ -42,6 +45,7 @@ export interface Player extends CarPose {
   pitch: number // nose up
   roll: number // left side up
   slip: number
+  draft?: number // 0 in clean air, towards 1 close behind another vehicle
   impact: number
 }
 

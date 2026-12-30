@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import {mrt,vec4} from 'three/tsl'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createSpray } from './spray.ts'
 import { createSkidMarks } from './skidMarks.ts'
 import { fitLenses, trafficLights, lightEffects } from './lamps.ts'
@@ -14,6 +15,8 @@ import { playerShadows, trafficShadows } from './vehicleShadows.ts'
 import { trafficModels } from './sim.ts'
 import { specs, wheelAngle } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
+import { createRoadFeel } from './roadFeel.ts'
+import { mergeParts } from './mergeParts.ts'
 import type { CarPose, Frame } from './types.ts'
 
 const models=trafficModels.map(m=>m.id)
@@ -48,13 +51,40 @@ function shadowMap() {
   return new THREE.CanvasTexture(canvas)
 }
 
+// A clear layer over the metallic base gives sharp reflections above a softer
+// flake highlight. Compact presets keep the imported finish and its cost.
+function lacquer(paint:THREE.MeshStandardMaterial){
+  const coat=paint as THREE.MeshPhysicalMaterial
+  if(!coat.isMeshPhysicalMaterial)return ()=>{}
+  const {clearcoat,clearcoatRoughness}=coat
+  let glossy=false
+  return (on:boolean)=>{
+    if(on===glossy)return
+    glossy=on
+    coat.clearcoat=on?1:clearcoat
+    coat.clearcoatRoughness=on?.045:clearcoatRoughness
+    coat.needsUpdate=true
+  }
+}
+
 export async function createVehicles(scene: THREE.Scene,compressed:boolean,refinedCasters=false) {
-  const loader = new GLTFLoader()
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   if(compressed)registerBlocks(loader)
-  const asset=async (name:string)=>(await loader.loadAsync(`${import.meta.env.BASE_URL}cars/${name}.glb`)).scene
+  // Production builds can gzip a whole model. Unpack it with the browser's own
+  // decoder. Development and older builds serve the plain file.
+  async function asset(name:string){
+    const base=`${import.meta.env.BASE_URL}cars/`
+    const response=await fetch(`${base}${name}.glb`)
+    if(!response.ok)throw Error('Car model unavailable: '+name)
+    let data=await response.arrayBuffer()
+    const head=new Uint8Array(data,0,2)
+    if(head[0]===0x1f && head[1]===0x8b)
+      data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    return (await loader.parseAsync(data,base)).scene
+  }
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
   const packTrafficShadows=trafficShadows(scene,horizon,traffic,refinedCasters)
-  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void}
+  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,setGloss:(on:boolean)=>void}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
   let active:Rig|undefined
@@ -100,10 +130,12 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
         mesh.receiveShadow=!!mat.isMeshStandardMaterial && !mat.userData.window &&
           !/light|lamp|mirror|lens|reflector/i.test(mat.name) && (mat.userData.interior || mat.emissive.getHex()===0)
       })
+      mergeParts(car.player)
       const updateShadows=playerShadows(model,car.wheels,car.radii)
-      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows}
+      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint)}
       cache.set(name,rig)
     }
+    rig.setGloss(!compact)
     if(rig!==active){
       if(active)park(active)
       scene.add(rig.player)
@@ -177,16 +209,29 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     transform.rotateY(car.yaw)
     transform.updateMatrix()
   }
-  function shadowPose(car:CarPose){
-    pose(car,road(car.s,car.d))
-    return transform.matrix
+  // The sun, mirror and forward passes place the same traffic. Sample the road
+  // and build each transform once per presented frame. IDs are stable.
+  interface Placed {frame:Frame|undefined,matrix:THREE.Matrix4,path:ReturnType<typeof road>}
+  const placed:Placed[]=[]
+  let presented:Frame|undefined
+  function place(car:CarPose){
+    let entry=placed[car.id]
+    if(!entry)entry=placed[car.id]={frame:undefined,matrix:new THREE.Matrix4(),path:road(0)}
+    if(entry.frame!==presented || !presented){
+      entry.path=road(car.s,car.d)
+      pose(car,entry.path)
+      entry.matrix.copy(transform.matrix)
+      entry.frame=presented
+    }
+    return entry
   }
+  const shadowPose=(car:CarPose)=>place(car).matrix
   function prepareShadows(frame:Frame,reach:number,refined=false) {
     drivers[frame.player.model].updateShadows()
     packTrafficShadows(frame.player,frame.traffic,reach,refined,shadowPose)
   }
-  function effects(car:CarPose,range:number,time:number,wet:number,camera:THREE.Camera,signal=0) {
-    spray.emit(car,transform.matrix,wet,range,time)
+  function effects(car:CarPose,range:number,time:number,wet:number,camera:THREE.Camera,signal=0,wake=true) {
+    if(wake)spray.emit(car,transform.matrix,wet,range,time)
     if(car.id!==0 && (car.model===3||car.model===4)){
       const {width,length}=trafficModels[car.model]
       local.makeScale(width/1.9,1,length/4.65).premultiply(transform.matrix)
@@ -197,30 +242,39 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       car.brake>.02,signal,wet,range)
   }
   const spin=[0,0,0,0]
-  let last = 0
+  const still={heave:0,pitch:0}
+  let last = 0, motion = true, warming = false
+  const nothing=new THREE.Matrix4().makeScale(0,0,0)
+  const feel=createRoadFeel()
   function update(frame:Frame, mode:number,time:number) {
     const cockpit=mode===0
     const p = frame.player
+    presented=frame
     const {player,screens,windows,setBrake,steering,wheels,calipers,radii}=drivers[p.model]
     skidMarks(frame,wheels)
     pose(p,road(p.s,p.d))
     player.position.copy(transform.position)
     player.quaternion.copy(transform.quaternion)
-    player.rotateX(-p.pitch)
-    player.rotateZ(p.roll)
     const dt=Math.min(.1,Math.max(0,time-last))
     last = time
+    if(!motion || mode===-1)feel.reset()
+    const {FRONT,WHEELBASE}=specs[p.model]
+    const {heave,pitch:bump}=motion && mode!==-1?feel.update(p.s,p.d,dt,FRONT,WHEELBASE):still
+    const pitch=p.pitch+bump
+    player.position.y+=heave
+    player.rotateX(-pitch)
+    player.rotateZ(p.roll)
     steering.rotation.z = -p.steer*specs[p.model].steeringRatio
     for(const [i,hub] of calipers.entries()){
       hub.visible=!cockpit && mode!==2
       hub.rotation.y=wheelAngle(p.steer,i,p.model)
-      hub.position.y=radii[i]-hub.position.x*p.roll-hub.position.z*p.pitch
+      hub.position.y=radii[i]-hub.position.x*p.roll-hub.position.z*pitch-heave
     }
     for (const [i,wheel] of wheels.entries()) {
       wheel.visible=!cockpit && mode!==2
       spin[i]=(spin[i]+p.tread[i]*dt/radii[i])%(2*Math.PI)
       const {x,z} = wheel.position
-      wheel.position.y = radii[i] - x*p.roll - z*p.pitch
+      wheel.position.y = radii[i] - x*p.roll - z*pitch - heave
       wheel.rotation.set(spin[i],i<2?calipers[i].rotation.y:0,0,'YXZ')
     }
     drivers[p.model].shade.update(p.s)
@@ -262,14 +316,14 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     for (const car of frame.traffic) {
       const range = Math.abs(distance(car.s,p.s))
       if (range > 540) continue
-      const path=road(car.s,car.d)
+      const {path,matrix}=place(car)
       bounds.center.set(path.x,path.y+.72,path.z)
       // Keep a margin for a car whose wake crosses the edge of the view.
       bounds.radius=range<80?20:6.6
       if(!frustum.intersectsSphere(bounds)) continue
-      pose(car,path)
+      transform.matrix.copy(matrix)
       const signal=car.signalTicks%80<40?-car.signal:0
-      const view=effects(car,range,time,path.wet,camera,signal)
+      const view=effects(car,range,time,path.wet,camera,signal,!rear || range<70)
       bounds.radius=car.model===4?4.45:3.35
       if(!frustum.intersectsSphere(bounds))continue
       const shade=bridgeShadeGain(car.s)
@@ -300,6 +354,9 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     }
     spray.flush()
     plates.flush()
+    // Loading frames also draw every empty batch once at zero size, so its
+    // shader exists before a brake light, signal or new model first appears.
+    if(warming)for(const {mesh,shared} of batches)if(!shared && !mesh.count)mesh.setMatrixAt(mesh.count++,nothing)
     for(const {mesh:batch,shared} of batches) {
       if(shared)batch.count=shared.count
       batch.visible=batch.count>0
@@ -317,5 +374,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     }
   }
   function setPaint(hex:string){active!.shade.setPaint(hex)}
-  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint }
+  function setMotion(on:boolean){motion=on}
+  function setWarming(on:boolean){warming=on}
+  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming }
 }

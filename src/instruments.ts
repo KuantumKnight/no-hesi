@@ -115,12 +115,13 @@ export function instruments(c:CanvasRenderingContext2D,model:number) {
     text('km/h',89,127,13)
     text('1/min × 1000',423,126,11)
     mBadge(423,145)
-    text('km/h',256,119,19,silver)
+    // Keep the gear above the original BMW wheel hub when the spokes turn.
+    text('km/h',232,116,20,silver)
     return (p:Player)=>{
       hand(89,90,77,speed(kmh(p)))
       hand(423,90,77,tach(p.rpm))
-      text(speedText(p),256,69,76)
-      text(gearText(p,false),256,151,35,'#ffcb54')
+      text(speedText(p),256,65,76)
+      text(gearText(p,false),292,115,35,'#ffcb54')
       const stage=shiftStage(p)
       for(let i=0;i<5;i++){
         const color=i>=stage?'#303740':i<2?'#5eff9c':i<4?'#ffc33d':red

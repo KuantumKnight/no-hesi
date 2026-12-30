@@ -69,9 +69,17 @@ export function createSkidMarks(scene:T.Scene){
   const trails=Array.from({length:4},(_,i)=>({
     active:false,x:0,y:0,z:0,dx:0,dy:0,dz:0,v:i*.27,strength:0,time:0
   }))
-  let head=0,count=0,lastTick=-1,model=-1,resetTick:number|undefined
+  let head=0,count=0,lastTick=-1,model=-1,resetTick:number|undefined,used=false
   return function update({tick,player:p}:Frame,wheels:Wheel[]){
-    if(tick===lastTick && model===p.model && resetTick===p.resetTick)return
+    if(tick===lastTick && model===p.model && resetTick===p.resetTick){
+      // Draw one zero-area quad while the menu settles. This builds the shader
+      // for each graphics preset before the first slide needs it.
+      if(!used){
+        geometry.setDrawRange(0,6)
+        mesh.visible=true
+      }
+      return
+    }
     if(tick<lastTick)head=count=0
     const elapsed=(tick-lastTick)*DT
     const t=time.value=tick*DT
@@ -146,6 +154,7 @@ export function createSkidMarks(scene:T.Scene){
       trail.active=skid
     }
     if(added){
+      used=true
       const first=Math.min(capacity-start,added)
       for(const buffer of [position,ink]){
         const stride=4*buffer.itemSize

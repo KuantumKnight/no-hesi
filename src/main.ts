@@ -4,6 +4,8 @@ import {DriveAudio} from './audio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
 import {distance,wrap,districtName,TUNNEL} from './road.ts'
+import {jointsCrossed} from './roadFeel.ts'
+import {createHud} from './hud.ts'
 import type {Frame, DriverInput} from './types.ts'
 
 const menu = document.querySelector('main')!
@@ -19,6 +21,7 @@ const config = document.querySelector('#config')!
 const test = new URLSearchParams(location.search).has('test')
 const audio = new DriveAudio()
 const keys = new Set<string>()
+let laneChangeSensitivity=1, manual=false
 const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
 let current:Frame, previous:Frame, at=0
 worker.onmessage = ({data}) => {
@@ -69,8 +72,10 @@ function controls(pad:Gamepad|null|undefined):DriverInput {
     throttle:button('KeyW','ArrowUp') || pad?.buttons[7]?.value || 0,
     brake:button('KeyS','ArrowDown') || pad?.buttons[6]?.value || 0,
     steer:digital||stick,
+    laneChangeSensitivity,
     handbrake:keys.has('Space')||!!pad?.buttons[0]?.pressed,
-    analog:!digital && !!stick
+    analog:!digital && !!stick,
+    manual
   }
 }
 
@@ -138,7 +143,7 @@ async function main() {
     updateGraphics()
     if(test)changes.push({tick:current.tick,...view.dimensions()})
   }
-  let padButtons=0, lastFeedback=0
+  let padButtons=0, lastFeedback=0, lastStation=0
   let lastInput:DriverInput|undefined, settle=12
   function resize(){
     view.resize(quality.value)
@@ -287,6 +292,60 @@ async function main() {
       quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
     }
   }
+  const sensitivity=document.querySelector<HTMLInputElement>('#laneChangeSensitivity')!
+  const readout=document.querySelector<HTMLOutputElement>('#laneChangeValue')!
+  const storageKey='no-hesi.laneChangeSensitivity'
+  try {
+    const saved=Number(localStorage.getItem(storageKey))
+    if(saved>=+sensitivity.min && saved<=+sensitivity.max)sensitivity.valueAsNumber=saved
+  }catch{ /* Storage may be disabled. The slider still works for this session. */ }
+  function updateSensitivity(){
+    laneChangeSensitivity=sensitivity.valueAsNumber/100
+    readout.value=sensitivity.value+'%'
+    sensitivity.setAttribute('aria-valuetext',readout.value)
+  }
+  function saveSensitivity(){
+    try{localStorage.setItem(storageKey,sensitivity.value)}catch{ /* Session only. */ }
+  }
+  updateSensitivity()
+  sensitivity.oninput=updateSensitivity
+  sensitivity.onchange=saveSensitivity
+  document.querySelector<HTMLButtonElement>('#resetLaneChange')!.onclick=()=>{
+    sensitivity.value=sensitivity.defaultValue
+    updateSensitivity()
+    saveSensitivity()
+  }
+  function remember(key:string,value:string){
+    try{localStorage.setItem('no-hesi.'+key,value)}catch{ /* Session only. */ }
+  }
+  function recall(key:string){
+    try{return localStorage.getItem('no-hesi.'+key)}catch{return null}
+  }
+  const gearbox=document.querySelector<HTMLSelectElement>('#gearbox')!
+  if(recall('gearbox')==='manual')gearbox.value='manual'
+  manual=gearbox.value==='manual'
+  gearbox.onchange=()=>{
+    manual=gearbox.value==='manual'
+    remember('gearbox',gearbox.value)
+  }
+  const motion=document.querySelector<HTMLInputElement>('#motion')!
+  const savedMotion=recall('motion')
+  motion.checked=savedMotion?savedMotion==='on':!matchMedia('(prefers-reduced-motion: reduce)').matches
+  view.setMotion(motion.checked)
+  motion.onchange=()=>{
+    view.setMotion(motion.checked)
+    remember('motion',motion.checked?'on':'off')
+    dirty=true
+  }
+  const hud=createHud(()=>recall('records'),text=>remember('records',text))
+  const scoring=document.querySelector<HTMLInputElement>('#scoring')!
+  scoring.checked=recall('scoring')!=='off'
+  hud.setEnabled(scoring.checked)
+  scoring.onchange=()=>{
+    hud.setEnabled(scoring.checked)
+    remember('scoring',scoring.checked?'on':'off')
+  }
+  function paddle(shift:number){if(playing && manual)worker.postMessage({shift})}
   volume.oninput=()=>audio.setVolume(+volume.value/100)
   fov.oninput=()=>dirty=true
   function showSettings(show:boolean) {
@@ -308,6 +367,8 @@ async function main() {
     last=0
     controller.sample(0,0)
     menu.hidden=active
+    hud.setVisible(active)
+    if(!active)hud.checkpoint()
     showSettings(false)
     if(active)void audio.start().catch(e=>{console.error(e);status.textContent="Sound unavailable. Reload to retry."})
     else {
@@ -325,8 +386,9 @@ async function main() {
   }
   function sendInput(pad:Gamepad|null|undefined){
     const input=controls(pad)
-    if(!lastInput || input.steer!==lastInput.steer || input.throttle!==lastInput.throttle ||
-        input.brake!==lastInput.brake || input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog){
+    if(!lastInput || input.steer!==lastInput.steer || input.laneChangeSensitivity!==lastInput.laneChangeSensitivity ||
+        input.throttle!==lastInput.throttle || input.brake!==lastInput.brake ||
+        input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog || input.manual!==lastInput.manual){
       lastInput=input
       worker.postMessage({input})
     }
@@ -356,13 +418,15 @@ async function main() {
       choice.dispatchEvent(new Event('change'))
     }
     if(e.code==='KeyR')worker.postMessage({reset:true})
+    if(e.code==='KeyX')paddle(1)
+    if(e.code==='KeyZ')paddle(-1)
   })
   window.addEventListener('keyup',e=>{
     if(keys.delete(e.code) && playing)sendInput(activePad())
   })
   window.addEventListener('blur',()=>enter(false))
   document.addEventListener('visibilitychange',()=>{if(document.hidden)enter(false)})
-  if(test)Object.assign(window,{driveTest:{ms,cpu,passes,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
+  if(test)Object.assign(window,{driveTest:{ms,cpu,passes,scene:view.scene,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
     adapter:view.adapter && {vendor,architecture:view.adapter.architecture,fallback:view.adapter.isFallbackAdapter},
     resolution:()=>({...view.dimensions(),targets:view.targets(),changes,shadowPasses:view.light.passes,
       shadowMap:view.light.size,shadowProfile:{...view.light.profile,filter:view.light.filter}}),
@@ -401,6 +465,8 @@ async function main() {
     if(playing){
       if(down & (1<<3))cycleView()
       if(down & (1<<2))worker.postMessage({reset:true})
+      if(down & (1<<5))paddle(1)
+      if(down & (1<<4))paddle(-1)
     }
     if(current && (playing||dirty)){
       const t0=performance.now()
@@ -409,11 +475,30 @@ async function main() {
       const frame=playing&&current.player.model===selectedCar?interpolated(now):{...current,player:{...current.player,model:selectedCar}}
       if(playing){
         audio.update(frame,mode===0)
+        // Score the worker's own frames. Presented poses are interpolated.
+        for(const {kind,combo,side} of hud.update(current,now)){
+          if(kind==='pass')continue
+          const strength=kind==='close'?.55:kind==='razor'?.85:1
+          audio.accent(side,strength,combo)
+          view.pulse(strength)
+          if(pad?.vibrationActuator?.playEffect){
+            lastFeedback=now
+            void pad.vibrationActuator.playEffect('dual-rumble',{duration:90,weakMagnitude:.5*strength,strongMagnitude:.12}).catch(()=>{lastFeedback=now+5000})
+          }
+        }
         const {slip,impact}=frame.player
         if(pad?.vibrationActuator?.playEffect && now-lastFeedback>80 && (slip>.15||impact>.05)) {
           lastFeedback=now
           void pad.vibrationActuator.playEffect('dual-rumble',{
             duration:95,weakMagnitude:slip*.43,strongMagnitude:impact*.8
+          }).catch(()=>{lastFeedback=now+5000})
+        }
+        // A light tick from each expansion joint, without masking a slide or contact.
+        const joint=motion.checked && jointsCrossed(lastStation,frame.player.s)>0
+        lastStation=frame.player.s
+        if(joint && pad?.vibrationActuator?.playEffect && now-lastFeedback>80 && frame.player.speed>8){
+          void pad.vibrationActuator.playEffect('dual-rumble',{
+            duration:35,weakMagnitude:.12,strongMagnitude:Math.min(.32,frame.player.speed*.006)
           }).catch(()=>{lastFeedback=now+5000})
         }
         sendInput(pad)
@@ -423,8 +508,10 @@ async function main() {
       if(!warmed) {
         // Cover both light environments and rear-camera material variants.
         // These are presentation-only frames. The worker is still paused at tick 0.
+        view.setWarming(true)
         view.render(previewFrame(TUNNEL[0]+160),0,now-100,+fov.value)
         view.render(frame,0,now,+fov.value)
+        view.setWarming(false)
         warmed=true
       }
       const axis=(i:number)=>{

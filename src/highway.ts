@@ -1,3 +1,4 @@
+import {bakeParts} from './mergeParts.ts'
 import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CROSSINGS, distance, LANES, LENGTH, road, TUNNEL } from './road.ts'
@@ -139,7 +140,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     if(!lines.has(mat)) lines.set(mat,[])
     lines.get(mat)!.push(pose(s,d,h,w,b,l))
   }
-  function batch(geo:T.BufferGeometry,mat:T.Material,transforms:T.Matrix4[]) {
+  function batch(geo:T.BufferGeometry,mat:T.Material,transforms:T.Matrix4[],detail=false) {
     // Spatially split the longest batches so the mirror and forward camera can
     // discard whole groups of guardrails and luminaires independently.
     const cells=new Map<string,T.Matrix4[]>()
@@ -156,6 +157,8 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
       mesh.castShadow=mat===steel || mat===black || mat===surface.bridgeMaterial ||
         mat===surface.barrier || geo!==unit
       mesh.receiveShadow=mat===surface.bridgeMaterial || mat===steel
+      // A few pixels tall at most in the 136-line mirror target.
+      if(detail || mat===amber || mat===clear || mat===orange)mesh.layers.set(3)
       mesh.computeBoundingSphere()
       scene.add(mesh)
     }
@@ -168,13 +171,10 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     }
   }
   const poles=outdoorLampStations.map(s=>pose(s,0,1.03))
-  lamp.scene.updateMatrixWorld()
-  lamp.scene.traverse(obj=>{
-    if(!(obj instanceof T.Mesh))return
-    const mat=obj.material as T.MeshStandardMaterial
-    if(mat.name==='luminaire') mat.emissiveIntensity=8
-    batch(obj.geometry,mat,poles.map(p=>p.clone().multiply(obj.matrixWorld)))
-  })
+  for(const {geometry,material} of bakeParts(lamp.scene)){
+    if(material.name==='luminaire')(material as T.MeshStandardMaterial).emissiveIntensity=8
+    batch(geometry,material,poles)
+  }
   const fans:T.Matrix4[]=[]
   for(let s=start+48;s<end;s+=84){
     for(const d of [6.3,7.95]) fans.push(pose(s,d,7.06))
@@ -184,10 +184,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     box(clear,s,15.11,3.35,.16,.17,1.22)
     box(lit,s,15.05,2.35,.08,.4,.52)
   }
-  fan.scene.updateMatrixWorld()
-  fan.scene.traverse(obj=>{
-    if(obj instanceof T.Mesh)batch(obj.geometry,obj.material,fans.map(p=>p.clone().multiply(obj.matrixWorld)))
-  })
+  for(const {geometry,material} of bakeParts(fan.scene))batch(geometry,material,fans,true)
   // Lane indicators mounted to the portal, repeated at the escape bays.
   for(let s=start+1;s<end;s+=168){
     box(steel,s,8,7.43,15.9,.32,.3)
@@ -202,10 +199,7 @@ export async function createHighway(scene:T.Object3D,compressed:boolean) {
     }
   }
   const railSpans=[645,3310,5880]
-  truss.scene.updateMatrixWorld()
-  truss.scene.traverse(obj=>{
-    if(obj instanceof T.Mesh)batch(obj.geometry,obj.material,railSpans.map(s=>pose(s,0,10.31).multiply(obj.matrixWorld)))
-  })
+  for(const {geometry,material} of bakeParts(truss.scene))batch(geometry,material,railSpans.map(s=>pose(s,0,10.31)))
   // Cross streets over the elevated inner ring.
   for(const s of CROSSINGS){
     box(surface.bridgeMaterial,s,0,9.6,127,1.42,13.5)

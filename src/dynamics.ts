@@ -6,6 +6,8 @@ const G = 9.81
 
 // Simulation tunes using measured mesh hubs. FRONT is the distance from the
 // centre of mass to the front axle. Torque samples are full-load Nm every 1000 rpm.
+// rollFront is the front share of lateral load transfer and aeroFront of downforce.
+// traction widens the driven tire's friction ellipse along the tread under power.
 const m4Gears=[-3.478,5,3.2,2.143,1.72,1.313,1,.823,.64]
 export const specs = [
   {
@@ -15,6 +17,7 @@ export const specs = [
     GEARS:m4Gears, FINAL:3.154, torque:[180,300,545,740,785,785,746,675,570],
     turbo:.55, spool:3.9, frontDrive:.34, shiftTime:.105, limit:7600,
     aero:.52, drag:.475, grip:1.19,
+    rollFront:.55, aeroFront:.40, engineBrake:1, traction:1,
     brakeFront:8900, brakeRear:5850, pitchGain:.0039, rollGain:.0056
   },
   {
@@ -24,6 +27,7 @@ export const specs = [
     GEARS:m4Gears, FINAL:3.154, torque:[160,290,510,650,650,650,595,495,410],
     turbo:.49, spool:5.8, frontDrive:0, shiftTime:.155, limit:7200,
     aero:.13, drag:.423, grip:1.125,
+    rollFront:.57, aeroFront:.46, engineBrake:1, traction:1.24,
     brakeFront:8600, brakeRear:4920, pitchGain:.0048, rollGain:.0073
   },
   {
@@ -34,6 +38,7 @@ export const specs = [
     torque:[95,132,169,215,254,291,312,305,285,250,195],
     turbo:0, spool:0, frontDrive:0, shiftTime:.19, limit:9000,
     aero:.34, drag:.437, grip:1.145,
+    rollFront:.54, aeroFront:.45, engineBrake:.72, traction:1.06,
     brakeFront:6800, brakeRear:4300, pitchGain:.0038, rollGain:.0062
   },
   {
@@ -44,6 +49,7 @@ export const specs = [
     torque:[175,310,510,695,710,710,668,583,480],
     turbo:.58, spool:3.1, frontDrive:0, shiftTime:.12, limit:7400,
     aero:.38, drag:.46, grip:1.175,
+    rollFront:.56, aeroFront:.43, engineBrake:1, traction:1.24,
     brakeFront:7650, brakeRear:4880, pitchGain:.0043, rollGain:.0059
   },
   {
@@ -54,6 +60,7 @@ export const specs = [
     torque:[786,786,786,786,786,786,675,553,463],
     turbo:414/786, spool:4, frontDrive:.31, shiftTime:.108, limit:7350,
     aero:.36, drag:.391, grip:1.165,
+    rollFront:.59, aeroFront:.35, engineBrake:1.12, traction:1,
     brakeFront:8270, brakeRear:5990, pitchGain:.0041, rollGain:.0061
   }
 ].map(spec=>({...spec,
@@ -61,7 +68,18 @@ export const specs = [
   RPM:spec.FINAL*30/(Math.PI*spec.RADIUS),
   wheelResponse:[spec.frontRadius,spec.RADIUS].map(radius=>DT*radius**2/1.65)
 }))
-const UNDERSTEER = (1 / 9.2 - 1 / 11.8) / G
+// Metres a tire rolls to build 63% of its cornering force, front and rear.
+const RELAXATION = [.15,.46]
+// Full-key cornering force at 100% sensitivity, the rate sideways speed eases
+// away after release, and the strength of the wheel's yaw correction.
+const TURN_FORCE = 7, SETTLE = 2.4, YAW_HOLD = .5
+// Tuned for an immediate, planted response rather than road-car realism. Tires
+// are stiff and grip better sideways than along the tread. TURN_IN rotates the
+// chassis directly, like torque vectoring, and CARVE starts it moving sideways
+// while the tires load up. Neither one acts under the handbrake.
+const FRONT_STIFFNESS = 16, REAR_STIFFNESS = 21, SIDE_GRIP = 1.32
+const TURN_IN = 18, CARVE = .8
+const UNDERSTEER = (1 / FRONT_STIFFNESS - 1 / REAR_STIFFNESS) / G
 
 export const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi))
 const approach = (x: number, goal: number, rate: number) => x + clamp(goal - x, -rate * DT, rate * DT)
@@ -79,8 +97,8 @@ export function newCar(s: number, d: number, speed = 85 / 3.6, model = 0) {
     gear, rpm: Math.max(850,speed * GEARS[gear] * RPM), roll: 0, pitch: 0, slip: 0, impact: 0
   }
   return {
-    pose, lateral: 0, spin: 0, steerRate: 0, boost: 0, shift: 0, reverseTime: 0, pitchRate: 0, rollRate: 0,
-    wheels: Array.from({ length: 4 }, () => ({ speed, abs: 1 }))
+    pose, lateral: 0, spin: 0, steerRate: 0, turn: 0, yawGoal: 0, assist: 0, carve: 0, grab: 0, boost: 0, shift: 0, reverseTime: 0, limiter: 0, pitchRate: 0, rollRate: 0,
+    wheels: Array.from({ length: 4 }, () => ({ speed, abs: 1, angle: 0 }))
   }
 }
 
@@ -89,7 +107,7 @@ export type Car = ReturnType<typeof newCar>
 function drivetrain(car: Car, input: DriverInput) {
   const p = car.pose
   const speed = Math.abs(p.speed)
-  const {GEARS, RPM, RADIUS, FINAL, frontDrive, shiftTime, limit, torque, turbo, spool} = specs[p.model]
+  const {GEARS, RPM, RADIUS, FINAL, frontDrive, shiftTime, limit, torque, turbo, spool, engineBrake} = specs[p.model]
   car.reverseTime = input.brake > .25 && speed < .45 && !input.throttle && !input.handbrake
     ? car.reverseTime + DT : 0
   if (car.reverseTime > .5) p.gear = -1
@@ -99,7 +117,16 @@ function drivetrain(car: Car, input: DriverInput) {
   const brake = reverse ? input.throttle : input.brake
   p.brake = input.handbrake ? 1 : brake
   p.throttle = approach(p.throttle, brake ? 0 : throttle, throttle > p.throttle ? 6 : 11)
-  if (!reverse && (car.shift <= 0 || speed < 3)) {
+  const manual = !!input.manual
+  if (!reverse && manual) {
+    const gear = clamp(p.gear + Math.sign(input.shift ?? 0), 1, GEARS.length - 1)
+    // Refuse a downshift that would drive the engine past its limiter.
+    if (gear !== p.gear && (gear > p.gear || speed * GEARS[gear] * RPM < limit)) {
+      car.shift = shiftTime
+      p.gear = gear
+    }
+    if (speed < 1.5 && p.gear > 1) p.gear = 1
+  } else if (!reverse && (car.shift <= 0 || speed < 3)) {
     const target = 2650 + p.throttle * (limit - 2950)
     let gear = p.gear
     // Upshift on engine speed even with tread slip, but never on a stationary rev.
@@ -115,15 +142,25 @@ function drivetrain(car: Car, input: DriverInput) {
   const [fl,fr,rl,rr]=car.wheels
   const wheelSpeed = ((fl.speed+fr.speed)*frontDrive+(rl.speed+rr.speed)*(1-frontDrive))*.5
   const rpm = Math.max(850 + 1650 * p.throttle, wheelSpeed * ratio * RPM)
-  p.rpm = approach(p.rpm, Math.min(limit + 100, rpm), limit * 3.2)
+  // A held gear bounces off a hard fuel cut. The automatic eases into it.
+  car.limiter = manual && !reverse && rpm >= limit - 20 && p.throttle > .1 && car.limiter <= 0
+    ? .065 : Math.max(0, car.limiter - DT)
+  const cut = car.limiter > .02
+  // The throttle blips during a downshift, so revs rise to meet the lower gear.
+  const match = car.shift > 0 && rpm > p.rpm ? 6.5 : 3.2
+  p.rpm = approach(p.rpm, cut ? limit - 420 : Math.min(limit + 100, rpm), limit * match)
   const targetBoost = p.throttle * clamp((p.rpm - 1100) / 1300, 0, 1)
   car.boost += (targetBoost - car.boost) * (targetBoost > car.boost ? spool : 9) * DT
   const k = Math.floor(p.rpm / 1000)
   const full = torque[k] + (torque[k+1]-torque[k]) * (p.rpm/1000 - k)
   const output = full * (1 - turbo * (1 - car.boost))
-  const cutoff = reverse ? clamp((14 - speed) / 2, 0, 1) : clamp((limit - rpm) / 250, 0, 1)
+  const cutoff = reverse ? clamp((14 - speed) / 2, 0, 1) : manual ? Number(!cut && rpm < limit + 60) : clamp((limit - rpm) / 250, 0, 1)
   const drive = output * p.throttle * ratio * FINAL * .92 / RADIUS * cutoff * clamp(1 - car.shift / shiftTime, .18, 1)
-  const coast = -Math.tanh(p.speed / 3) * (1 - p.throttle) * (150 + Math.abs(ratio) * 135)
+  // Pumping and friction losses grow with engine speed, then multiply through
+  // the gears. Ease them in through a shift while the clutch takes up.
+  const friction = engineBrake * (20 + 52 * (p.rpm / limit) ** 1.35)
+  const coast = -Math.tanh(p.speed / 3) * (1 - p.throttle) * (60 + friction * Math.abs(ratio) * FINAL / RADIUS)
+    * clamp(1 - car.shift / shiftTime, .25, 1)
   return { pull: drive + coast, brake }
 }
 
@@ -135,51 +172,69 @@ export function wheelAngle(steer:number,corner:number,model:number) {
   return Math.atan2(tangent,1-(corner===0?.5:-.5)*TRACK*tangent/WHEELBASE)
 }
 
-function steering(car: Car, input: DriverInput, curvature: number) {
+function steering(car: Car, input: DriverInput, path: ReturnType<typeof road>) {
   const p=car.pose
-  const {WHEELBASE,steeringRatio,frontDrive}=specs[p.model]
+  const {WHEELBASE,steeringRatio,grip,frontDrive}=specs[p.model]
   const speed=Math.abs(p.speed)
   const gain=WHEELBASE/Math.max(speed*speed,30)+UNDERSTEER
   const raw=clamp(input.steer,-1,1)
   const steer=input.analog?raw*(.62+.38*Math.abs(raw)):raw
   const assist=input.handbrake?0:clamp((p.speed-2)/6,0,1)
-  const bend=curvature*speed*speed/(1+p.d*curvature)
-  // Turn demand is in lateral m/s². Feed forward the road curvature and
-  // respond to yaw rate error so initial lock builds before the chassis rotates.
-  const yawError=car.spin*speed-bend
-  const drift=Math.sin(p.yaw)*speed+car.lateral*Math.cos(p.yaw)
+  const bend=path.curvature*speed*speed/(1+p.d*path.curvature)
+  const response=clamp(input.laneChangeSensitivity??1,.5,2.5)
+  // The driver asks for a cornering force in m/s². It builds and fades
+  // smoothly, then holds steady for as long as the key or stick is held.
   const slow=clamp((14-speed)/8,0,1)
-  const command=-steer*(6.4-1.75*frontDrive*p.throttle-2.8*slow)
-  // Limit the correction while the driver holds a turn. In particular, a
-  // sustained partial stick must keep turning instead of being cancelled.
-  const limit=Math.abs(command)*.27
-  const held=-.86*yawError-clamp(drift*.84,-limit,limit)
-  const recover=-clamp(drift*(2.7+.32*p.throttle)+.98*yawError,-7.4,7.4)
-  const authority=clamp(Math.abs(raw)*9,0,1)
-  const turn=1.86*command+recover+(held-recover)*authority
+  // Power tightens the line, most of all with driven front wheels.
+  const power=1-(.1+.45*frontDrive)*p.throttle
+  const goal=-steer*TURN_FORCE*(1-.35*slow)*power*response
+  // Stay inside the tires' grip, so more input never turns into more slide.
+  // Settings above the default may lean past it for a sharper, looser car.
+  const reserve=(grip-.315*path.wet)*G*SIDE_GRIP
+  car.turn+=(goal-car.turn)*(1-Math.exp(-DT/(raw===0?.085:input.analog?.06:.05)))
+  // Once the request has faded, ease the remaining sideways speed away so the
+  // car lines up with the road. This never opposes a turn being held.
+  const drift=Math.sin(p.yaw)*speed+car.lateral*Math.cos(p.yaw)
+  if(raw!==0){
+    const most=reserve*(.86+.3*clamp((response-1.75)/.75,0,1))
+    car.turn=clamp(car.turn,-most,most)
+  }
+  const free=(1-clamp(Math.abs(car.turn)/2.2,0,1))*(1-clamp(Math.abs(raw)*9,0,1))
+  const settle=-clamp(drift*SETTLE,-11,11)*free*free*(3-2*free)
+  const force=clamp(car.turn+settle,-reserve*1.16,reserve*1.16)
+  // The wheel angle for this corner, plus a small correction when the chassis
+  // rotates faster or slower than the angle calls for.
+  car.yawGoal+=(force-car.yawGoal)*(1-Math.exp(-DT/.14))
+  car.carve=(force+bend)*assist
+  car.grab=assist
+  car.assist=clamp(TURN_IN*((force+bend)/Math.max(speed,8)-car.spin),-2.2,2.2)*assist
+  const error=car.yawGoal+bend-car.spin*speed
   const direct=clamp(-steer*gain*8.6,-.54,.54)
-  const target=direct+(clamp(gain*clamp(bend+turn,-12,12),-.54,.54)-direct)*assist
+  const target=direct+(clamp(gain*(force+bend+YAW_HOLD*error),-.54,.54)-direct)*assist
   // A damped steering rack carries angular velocity between 120 Hz ticks,
   // including key releases and immediate reversals. Wheel travel is in rad.
-  const omega=raw===0?21:input.analog?27:25
-  const acceleration=omega*omega*(target-p.steer)-1.83*omega*car.steerRate
-  const rateLimit=12/steeringRatio
-  car.steerRate=clamp(car.steerRate+clamp(acceleration,-11,11)*DT,-rateLimit,rateLimit)
+  const omega=45
+  const acceleration=omega*omega*(target-p.steer)-1.9*omega*car.steerRate
+  const rateLimit=24/steeringRatio
+  car.steerRate=clamp(car.steerRate+clamp(acceleration,-40,40)*DT,-rateLimit,rateLimit)
   p.steer=clamp(p.steer+car.steerRate*DT,-.54,.54)
 }
 
 // Body axes are forward and left. Each contact has a wheel speed in m/s at the tread.
-export function advance(car: Car, input: DriverInput, path: ReturnType<typeof road>) {
+export function advance(car: Car, input: DriverInput, path: ReturnType<typeof road>, draft = 0) {
   const p = car.pose
   const {MASS,INERTIA,FRONT,REAR,WHEELBASE,CG,TRACK,aero,drag,grip:rubber,
-    frontDrive,wheelResponse,brakeFront,brakeRear,rollGain,pitchGain} = specs[p.model]
+    frontDrive,wheelResponse,brakeFront,brakeRear,rollGain,pitchGain,rollFront,aeroFront,traction} = specs[p.model]
   const { pull, brake } = drivetrain(car, input)
-  steering(car, input, path.curvature)
+  steering(car, input, path)
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
   const speed = p.speed
   const lateral = car.lateral
-  const weight = MASS * G + aero * speed ** 2
-  const frontLoad = weight * REAR / WHEELBASE - MASS * CG * p.pitch / (pitchGain * WHEELBASE)
+  // Air behind another car is slower. It cuts drag, and some downforce with it.
+  p.draft = draft
+  const downforce = aero * speed ** 2 * (1 - .45 * draft)
+  const weight = MASS * G + downforce
+  const frontLoad = MASS * G * REAR / WHEELBASE + downforce * aeroFront - MASS * CG * p.pitch / (pitchGain * WHEELBASE)
   const transfer = MASS * CG * p.roll / (rollGain * TRACK)
   const grip = rubber - .315 * path.wet
   // A viscous limited-slip coupling moves equal and opposite torque between
@@ -198,7 +253,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     const x = front ? FRONT : -REAR
     const y = (i % 2 === 0 ? .5 : -.5) * TRACK
     const load = Math.max(180, (front ? frontLoad : weight - frontLoad) * .5
-      - Math.sign(y) * transfer * (front ? .56 : .44))
+      - Math.sign(y) * transfer * (front ? rollFront : 1 - rollFront))
     const peak = grip * load * clamp(1.1 - load / 41000, .86, 1.08)
     const angle = wheelAngle(p.steer,i,p.model)
     const cos = Math.cos(angle), sin = Math.sin(angle)
@@ -213,19 +268,22 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     const brakeForce = locked ? 11500 : brake * (front ? brakeFront : brakeRear) * wheel.abs
     // Reserve grip for cornering before a driven wheel spins up. Without
     // this the high-output rear-drive tunes fishtail through a normal pass.
-    const fy = -load * (front ? 9.2 : 11.8) * Math.atan2(vy, denom)
-    const capacity = Math.max(peak*.36,peak*.96-Math.abs(fy)*.59)
+    // The carcass has to roll before it deflects, so the slip angle lags the hub.
+    wheel.angle += (Math.atan2(vy, denom) - wheel.angle) * (1 - Math.exp(-denom * DT / RELAXATION[front ? 0 : 1]))
+    const fy = -load * (front ? FRONT_STIFFNESS : REAR_STIFFNESS) * wheel.angle
+    const along = pull > 0 && (front ? frontDrive : 1 - frontDrive) ? traction : 1
+    const capacity = Math.max(peak*.36,peak*.96*along-Math.abs(fy)*.59)
     const transferForce = (front ? frontBias : rearBias) * Math.sign(y)
     const drive = clamp(pull * (front ? frontDrive : 1 - frontDrive) * .5 - transferForce,-capacity,capacity)
     const free = wheel.speed + WHEEL_K * drive
     // Solve the combined-slip brush curve and wheel inertia together, including lock-up.
-    let lo = -peak, hi = peak, long = 0, lat = 0
+    let lo = -peak * along, hi = peak * along, long = 0, lat = 0
     for (let j = 0; j < 13; j++) {
       long = (lo + hi) / 2
       const next = free - WHEEL_K * long
       wheel.speed = next - clamp(next, -WHEEL_K * brakeForce, WHEEL_K * brakeForce)
       const fx = load * 17 * (wheel.speed - vx) / denom
-      const demand = Math.sqrt(fx * fx + fy * fy) / peak
+      const demand = Math.sqrt((fx / along) ** 2 + (fy / SIDE_GRIP) ** 2) / peak
       const scale = demand < 3 ? 1 - demand / 3 + demand ** 2 / 27 : 1 / demand
       lat = fy * scale
       if (long < fx * scale) lo = long
@@ -239,27 +297,29 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     p.wheelSlip[i] += (scrub - p.wheelSlip[i]) * 12 * DT
     slip = Math.max(slip, scrub)
   }
-  const ax = forward / MASS, ay = left / MASS
+  const tires = left / MASS
+  const ax = forward / MASS, ay = tires + clamp((car.carve - tires) * CARVE, -5, 5) * car.grab
   car.pitchRate += ((ax * pitchGain - p.pitch) * 154 - 18 * car.pitchRate) * DT
   car.rollRate += ((ay * rollGain - p.roll) * 128 - 16 * car.rollRate) * DT
   p.pitch += car.pitchRate * DT
   p.roll += car.rollRate * DT
   p.slip += (slip - p.slip) * 12 * DT
   p.impact = Math.max(0, p.impact - 2.7 * DT)
-  const resist = drag * speed * Math.abs(speed) + 207 * Math.tanh(speed)
+  const resist = drag * (1 - .42 * draft) * speed * Math.abs(speed) + 207 * Math.tanh(speed)
   const gx = -G * (path.grade * c + path.bank * s)
   const gy = -G * (path.bank * c - path.grade * s)
-  // Stability control opposes excess yaw when the rear steps out.
+  // Stability control opposes excess yaw when the rear steps out. Its margin
+  // clears the slip of a hard but settled corner, so a held turn stays even.
   if (!input.handbrake && speed > 5) {
-    const slide = Math.sign(lateral) * Math.max(0, Math.abs(lateral) - speed * .05)
+    const slide = Math.sign(lateral) * Math.max(0, Math.abs(lateral) - speed * .09)
     moment += clamp(slide * 2100 - car.spin * Math.min(3600, Math.abs(slide) * 2600), -5300, 5300)
   }
-  car.spin += moment / INERTIA * DT
+  car.spin += (moment / INERTIA + car.assist) * DT
   p.speed += (ax + gx - resist / MASS + lateral * car.spin) * DT
   car.lateral += (ay + gy - speed * car.spin) * DT
   if (Math.abs(p.speed) < .16 && Math.abs(car.lateral) < .2 && !p.throttle && (brake || input.handbrake)) {
     p.speed = car.lateral = car.spin = 0
-    for (const wheel of car.wheels) wheel.speed = 0
+    for (const wheel of car.wheels) wheel.speed = wheel.angle = 0
   }
   for(let i=0;i<4;i++)p.tread[i]=car.wheels[i].speed
   const ds = (p.speed * c - car.lateral * s) * DT / (1 + p.d * path.curvature)

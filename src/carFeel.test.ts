@@ -1,0 +1,238 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {BoxGeometry,Group,Mesh,MeshStandardMaterial} from 'three/webgpu'
+import {advance,newCar,specs} from './dynamics.ts'
+import {createSim,slipstream} from './sim.ts'
+import {LANES,LENGTH,road} from './road.ts'
+import {createRoadFeel,jointsCrossed,roadHeight} from './roadFeel.ts'
+import {bakeParts,mergeParts} from './mergeParts.ts'
+
+const flat={...road(0),curvature:0,grade:0,bank:0,wet:0}
+const coast={throttle:0,brake:0,steer:0,handbrake:false,analog:false}
+const gas={...coast,throttle:1}
+const manual={...coast,manual:true}
+
+test('engine braking is stronger in a lower gear at the same road speed',()=>{
+  for(const model of specs.keys()){
+    const lost=[2,3,4].map(gear=>{
+      const car=newCar(0,7.3,22,model)
+      car.pose.gear=gear
+      for(let i=0;i<120;i++)advance(car,manual,flat)
+      assert.equal(car.pose.gear,gear)
+      return 22-car.pose.speed
+    })
+    assert(lost[0]>lost[1]*1.15 && lost[1]>lost[2]*1.05)
+    assert(lost[0]<4,'Lifting off must not feel like braking')
+  }
+})
+
+test('manual shifts move one gear per request, refuse a money shift and bounce on the limiter',()=>{
+  for(const [model,spec] of specs.entries()){
+    const car=newCar(0,7.3,30,model)
+    car.pose.gear=4
+    advance(car,{...manual,shift:1},flat)
+    assert.equal(car.pose.gear,5)
+    for(let i=0;i<60;i++)advance(car,manual,flat)
+    assert.equal(car.pose.gear,5)
+    for(let i=0;i<8;i++)advance(car,{...manual,shift:-1},flat)
+    const {gear}=car.pose
+    assert(gear>=1 && car.pose.speed*spec.GEARS[gear]*spec.RPM<spec.limit)
+
+    const held=newCar(0,7.3,8,model)
+    held.pose.gear=1
+    const revs:number[]=[]
+    for(let i=0;i<900;i++){
+      advance(held,{...gas,manual:true},flat)
+      if(i>600)revs.push(held.pose.rpm)
+    }
+    assert.equal(held.pose.gear,1)
+    const high=Math.max(...revs),low=Math.min(...revs)
+    assert(high<=spec.limit+100 && high>spec.limit-200)
+    assert(high-low>120,'Expected a limiter bounce')
+  }
+})
+
+test('a missing manual flag keeps the automatic, and shift requests do nothing there',()=>{
+  const plain=newCar(0,7.3,20),pressed=newCar(0,7.3,20)
+  for(let i=0;i<400;i++){
+    advance(plain,gas,flat)
+    advance(pressed,{...gas,manual:false,shift:1},flat)
+  }
+  assert.deepEqual(plain,pressed)
+  assert(plain.pose.gear>1)
+})
+
+test('manual input replays exactly from a snapshot and old saves gain the new state',()=>{
+  const sim=createSim(43)
+  const play=()=>{
+    for(let i=0;i<240;i++)sim.step({...gas,manual:true,shift:i%70===0?1:0,steer:i>100&&i<140?1:0,tick:sim.tick+1})
+    return sim.snapshot()
+  }
+  const start=JSON.stringify(sim.snapshot())
+  const first=play()
+  sim.restore(JSON.parse(start))
+  assert.deepEqual(play(),first)
+  const old=JSON.parse(start)
+  for(const key of ['limiter','turn','yawGoal'])delete old.car[key]
+  for(const wheel of old.car.wheels)delete wheel.angle
+  sim.restore(old)
+  assert.deepEqual(play(),first)
+})
+
+test('a key press moves the car sideways at once and clears a lane in under a second',()=>{
+  for(const model of specs.keys())for(const kmh of [110,150,220]){
+    const car=newCar(0,0,kmh/3.6,model)
+    const input={...coast,throttle:.25,steer:1,laneChangeSensitivity:1.75}
+    for(let i=0;i<36;i++)advance(car,input,{...flat,wet:.55})
+    assert(car.pose.d>.2,'Slow initial response')
+    for(let i=36;i<116;i++)advance(car,input,{...flat,wet:.55})
+    assert(car.pose.d>3.4,'Slow lane change')
+    // Reversing the key has to swing the nose back just as promptly.
+    const turning=Math.sign(car.spin)
+    for(let i=0;i<18;i++)advance(car,{...input,steer:-1},{...flat,wet:.55})
+    assert(Math.sign(car.spin)===-turning)
+  }
+})
+
+test('the wake is strongest close behind, fades to the side and raises top-end acceleration',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  const p=newCar(1000,LANES[1],60).pose
+  const van={...scene.cars[0],dir:1,model:3,lane:1,s:1012,d:LANES[1],speed:58}
+  const near=slipstream(p,[van]),far=slipstream(p,[{...van,s:1035}])
+  assert(near>.6 && far>0 && far<near)
+  assert.equal(slipstream(p,[{...van,d:LANES[2]}]),0)
+  assert.equal(slipstream(p,[{...van,s:985}]),0)
+  assert.equal(slipstream(p,[{...van,dir:-1}]),0)
+  assert(slipstream({...p,s:LENGTH-6},[{...van,s:6}])>.6)
+  const clean=newCar(0,7.3,60),towed=newCar(0,7.3,60)
+  for(let i=0;i<240;i++){advance(clean,gas,flat);advance(towed,gas,flat,near)}
+  assert(towed.pose.speed>clean.pose.speed+.3)
+})
+
+test('the road surface is continuous at the seam and body motion stays small, finite and resets on a jump',()=>{
+  assert(Math.abs(roadHeight(0,7.3)-roadHeight(LENGTH,7.3))<1e-9)
+  for(const hz of [30,60,144])for(const speed of [15,40,72]){
+    const feel=createRoadFeel()
+    let peak=0,s=LENGTH-300
+    for(let i=0;i<hz*20;i++){
+      s=(s+speed/hz)%LENGTH
+      const {heave,pitch}=feel.update(s,7.3,1/hz,1.4,2.8)
+      assert(Number.isFinite(heave+pitch))
+      peak=Math.max(peak,Math.abs(heave))
+      // The driver's eye must stay inside the cockpit culling margin.
+      assert(Math.abs(heave)<.02 && Math.abs(pitch)<.02)
+    }
+    assert(peak>.0008)
+    assert.deepEqual({...feel.update(s+500,7.3,1/hz,1.4,2.8)},{heave:0,pitch:0})
+  }
+})
+
+test('joints are counted once, including across the seam, and never after a reset',()=>{
+  let count=0
+  for(let s=0;s<200;s+=.37)count+=jointsCrossed(s,s+.37)
+  assert.equal(count,4)
+  assert.equal(jointsCrossed(LENGTH-1,1),0)
+  assert.equal(jointsCrossed(24,26),1)
+  assert.equal(jointsCrossed(24,900),0)
+})
+
+test('merging joins only matching opaque siblings and keeps every triangle',()=>{
+  const paint=new MeshStandardMaterial(),glass=new MeshStandardMaterial({transparent:true})
+  const root=new Group(),body=new Group(),wheel=new Group()
+  root.add(body,wheel)
+  const moved=new Mesh(new BoxGeometry(),paint)
+  moved.position.x=1
+  body.add(new Mesh(new BoxGeometry(),paint),new Mesh(new BoxGeometry(),paint),moved,
+    new Mesh(new BoxGeometry(),glass),new Mesh(new BoxGeometry(),glass))
+  wheel.add(new Mesh(new BoxGeometry(),paint))
+  for(const group of [body,wheel])for(const mesh of group.children as Mesh[])mesh.geometry.clearGroups()
+  const triangles=()=>{
+    let n=0
+    root.traverse(node=>{if(node instanceof Mesh)n+=node.geometry.index!.count/3})
+    return n
+  }
+  const before=triangles()
+  assert.equal(mergeParts(root),1)
+  assert.equal(triangles(),before)
+  assert.equal(body.children.length,4)
+  assert.equal(wheel.children.length,1)
+})
+
+test('baked props keep world positions with one geometry per finish',()=>{
+  const steel=new MeshStandardMaterial(),glow=new MeshStandardMaterial(),root=new Group()
+  const add=(mat:MeshStandardMaterial,x:number)=>{
+    const mesh=new Mesh(new BoxGeometry(),mat)
+    mesh.position.x=x
+    root.add(mesh)
+  }
+  add(steel,-4);add(steel,6);add(glow,1)
+  const parts=bakeParts(root)
+  assert.equal(parts.length,2)
+  const {geometry}=parts.find(p=>p.material===steel)!
+  geometry.computeBoundingBox()
+  assert.deepEqual([geometry.boundingBox!.min.x,geometry.boundingBox!.max.x],[-4.5,6.5])
+  assert.equal(geometry.index!.count,72)
+})
+
+test('a held key turns steadily, and the wheel neither unwinds early nor whips past center',()=>{
+  const damp={...flat,wet:.55}
+  for(const model of specs.keys())for(const kmh of [85,150])for(const sign of [-1,1]){
+    const input={...coast,throttle:.25,laneChangeSensitivity:1.75}
+    const held=newCar(0,0,kmh/3.6,model),wheel:number[]=[],yaw:number[]=[]
+    for(let i=0;i<180;i++){
+      advance(held,{...input,steer:sign},damp)
+      wheel.push(-sign*held.pose.steer)
+      yaw.push(-sign*held.spin)
+    }
+    const settled=wheel.slice(24)
+    assert(Math.min(...settled)>Math.max(...wheel)*.6,'The wheel unwound under a held key')
+    assert(Math.min(...yaw.slice(48))>Math.max(...yaw)*.68,'The turn sagged under a held key')
+
+    const tap=newCar(0,0,kmh/3.6,model)
+    let into=0,opposite=0
+    for(let i=0;i<300;i++){
+      advance(tap,{...input,steer:i<48?sign:0},damp)
+      into=Math.max(into,-sign*tap.pose.steer)
+      opposite=Math.max(opposite,sign*tap.pose.steer)
+    }
+    assert(opposite<into*.65)
+    assert(Math.abs(tap.pose.yaw)<.02 && Math.abs(tap.pose.steer)<.01)
+  }
+})
+
+test('traffic clears the way for a faster player and never pulls out in front of one',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  const slow={...scene.cars[0],dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],yaw:0,wait:8,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}
+  const start=(cars:object[],lane=0,speed=50)=>{
+    const car=newCar(1000,LANES[lane],speed)
+    sim.restore({tick:0,car,cars:cars as typeof scene.cars})
+  }
+  start([{...slow,s:1150}])
+  for(let i=0;i<360;i++)sim.step({...gas,throttle:.3,tick:sim.tick+1})
+  assert.equal(sim.snapshot().cars[0].lane,1)
+  assert.equal(sim.read().player.impact,0)
+  // Too close to move safely: hold the line and let the player choose.
+  start([{...slow,s:1040}])
+  for(let i=0;i<48;i++)sim.step({...gas,throttle:.3,tick:sim.tick+1})
+  assert.equal(sim.snapshot().cars[0].lane,0)
+  // Stuck behind a truck with the player arriving fast in the next lane.
+  start([{...slow,s:1090,lane:1,d:LANES[1],wait:0,cruise:33},{...slow,id:2,s:1112,lane:1,d:LANES[1],speed:18,cruise:18,wait:60}])
+  for(let i=0;i<60;i++){
+    sim.step({...gas,throttle:.3,tick:sim.tick+1})
+    assert.notEqual(sim.snapshot().cars[0].lane,0)
+  }
+})
+
+test('three cars abreast ahead of the player open a gap without braking',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  const cars=LANES.map((d,lane)=>({...scene.cars[0],id:lane+1,dir:1,model:0,highSpeed:false,lane,d,yaw:0,s:1130+lane,speed:25,cruise:25,wait:60,signal:0,signalTicks:0,drift:0,accel:0,brake:0}))
+  sim.restore({tick:0,car:newCar(1000,LANES[1],25),cars})
+  let braked=false
+  for(let i=0;i<120*7;i++){
+    sim.step({...gas,throttle:.12,tick:sim.tick+1})
+    braked||=sim.snapshot().cars.some(a=>a.brake>0)
+  }
+  const s=sim.snapshot().cars.map(a=>a.s)
+  assert(Math.max(...s)-Math.min(...s)>22)
+  assert(!braked)
+})

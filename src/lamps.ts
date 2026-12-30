@@ -344,6 +344,9 @@ export function lightEffects(batch:Batch){
   const center=batch(bar,new T.MeshBasicMaterial({map:stopLens(0),color:new T.Color(2.55,1,1)}))
   const local=new T.Matrix4(), eye=new T.Vector3(), color=new T.Color()
   const red=new T.Color(1,.002,.001), white=new T.Color(.66,.8,1),amber=new T.Color(1,.18,.001)
+  // Allocate tints before the first draw. A shader built without this buffer
+  // would keep drawing every reflection at full white.
+  for(const mesh of [glow,road])mesh.setColorAt(0,color.setScalar(0))
   const add=(mesh:T.InstancedMesh,base:T.Color,gain:number)=>{
     mesh.setColorAt(mesh.count,color.copy(base).multiplyScalar(gain))
     mesh.setMatrixAt(mesh.count++,local)

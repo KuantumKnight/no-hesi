@@ -1,0 +1,87 @@
+import {specs} from './dynamics.ts'
+import {distance} from './road.ts'
+import {trafficModels} from './sim.ts'
+import type {Frame} from './types.ts'
+
+// Rewards clean, close passes. It only reads published frames, so replays and
+// handling are the same with it on or off. Times are simulation seconds.
+export const COMBO_SECONDS=5, MAX_COMBO=10
+const MIN_SPEED=27, MIN_CLOSING=4, REARM=6
+
+export interface PassEvent {kind:'pass'|'close'|'razor'|'thread',points:number,combo:number,side:number}
+export interface RunEnd {score:number,combo:number,close:number}
+
+export function createStyle(){
+  const seen=new Map<number,{ds:number,scored:number}>()
+  let score=0,combo=1,topCombo=1,close=0,expires=0,lastImpact=0,lastTick=-1
+  let model=-1,resetTick:number|undefined,lastSide=0,lastClose=-10
+  function finish():RunEnd|null {
+    const run=score>0?{score,combo:topCombo,close}:null
+    score=close=0
+    combo=topCombo=1
+    lastSide=0
+    lastClose=-10
+    return run
+  }
+  function update({tick,player:p,traffic}:Frame){
+    const events:PassEvent[]=[]
+    let ended:RunEnd|null=null
+    if(tick===lastTick)return {events,ended}
+    const t=tick/120
+    const jumped=tick<lastTick || model!==p.model || resetTick!==p.resetTick
+    const hit=p.impact>lastImpact+.06
+    lastTick=tick
+    lastImpact=p.impact
+    model=p.model
+    resetTick=p.resetTick
+    if(jumped)seen.clear()
+    if(jumped || hit)ended=finish()
+    if(combo>1 && t>expires)combo=1
+    for(const a of traffic){
+      if(a.d<0)continue
+      const ds=distance(a.s,p.s)
+      const old=seen.get(a.id)
+      if(Math.abs(ds)>60){if(old && t-old.scored>REARM)seen.delete(a.id);continue}
+      if(!old){seen.set(a.id,{ds,scored:-REARM});continue}
+      const crossed=old.ds>0 && ds<=0
+      old.ds=ds
+      if(!crossed || hit || p.impact>.05 || p.speed<MIN_SPEED || p.speed-a.speed<MIN_CLOSING || t-old.scored<REARM)continue
+      old.scored=t
+      const side=Math.sign(a.d-p.d)
+      const gap=Math.abs(a.d-p.d)-specs[p.model].halfWidth-trafficModels[a.model].width*.5
+      if(gap>3)continue
+      const threaded=gap<1.9 && lastSide===-side && t-lastClose<.7
+      const kind=threaded?'thread':gap<.55?'razor':gap<1.25?'close':'pass'
+      if(gap<1.9){lastSide=side;lastClose=t}
+      if(kind!=='pass'){
+        combo=Math.min(MAX_COMBO,combo+1)
+        close++
+      }
+      // An ordinary overtake keeps a combo alive but does not build it.
+      if(kind!=='pass' || combo>1)expires=t+COMBO_SECONDS
+      topCombo=Math.max(topCombo,combo)
+      const points=Math.round({pass:10,close:50,razor:120,thread:200}[kind]*(p.speed*3.6/100)*combo/5)*5
+      score+=points
+      events.push({kind,points,combo,side})
+    }
+    return {events,ended}
+  }
+  return {update,finish,get run():RunEnd{return {score,combo:topCombo,close}},get score(){return score},get combo(){return combo},
+    left(tick:number){return combo>1?Math.max(0,Math.min(1,(expires-tick/120)/COMBO_SECONDS)):0}}
+}
+
+export interface Records {best:number,combo:number,close:number}
+export function readRecords(text:string|null):Records {
+  const clean=(value:unknown)=>typeof value==='number' && Number.isFinite(value) && value>=0?Math.floor(value):0
+  try{
+    const saved=JSON.parse(text??'{}') as Partial<Records>|null
+    return {best:clean(saved?.best),combo:clean(saved?.combo),close:clean(saved?.close)}
+  }catch{return {best:0,combo:0,close:0}}
+}
+export function addRun(records:Records,run:RunEnd){
+  const best=run.score>records.best
+  records.best=Math.max(records.best,run.score)
+  records.combo=Math.max(records.combo,run.combo)
+  records.close+=run.close
+  return best
+}
