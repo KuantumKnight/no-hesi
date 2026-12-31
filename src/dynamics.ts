@@ -1,5 +1,5 @@
 import type { DriverInput, Player } from './types.ts'
-import type { road } from './road.ts'
+import {bayWidth,EDGE,isLocal,type road} from './road.ts'
 
 export const DT = 1 / 120
 const G = 9.81
@@ -102,7 +102,7 @@ export function newCar(s: number, d: number, speed = 85 / 3.6, model = 0) {
     gear, rpm: Math.max(850,speed * GEARS[gear] * RPM), roll: 0, pitch: 0, slip: 0, impact: 0
   }
   return {
-    pose, lateral: 0, spin: 0, steerRate: 0, turn: 0, yawGoal: 0, assist: 0, carve: 0, grab: 0, boost: 0, shift: 0, reverseTime: 0, limiter: 0, pitchRate: 0, rollRate: 0,
+    pose, lateral: 0, spin: 0, steerRate: 0, turn: 0, yawGoal: 0, assist: 0, carve: 0, grab: 0, boost: 0, shift: 0, reverseTime: 0, brakeHeld: false, limiter: 0, pitchRate: 0, rollRate: 0,
     wheels: Array.from({ length: 4 }, () => ({ speed, abs: 1, angle: 0 }))
   }
 }
@@ -113,7 +113,12 @@ function drivetrain(car: Car, input: DriverInput) {
   const p = car.pose
   const speed = Math.abs(p.speed)
   const {GEARS, RPM, RADIUS, FINAL, frontDrive, shiftTime, limit, torque, turbo, spool, engineBrake} = specs[p.model]
-  car.reverseTime = input.brake > .25 && speed < .45 && !input.throttle && !input.handbrake
+  // In a street queue a continuous press holds the car at the light. Release
+  // and press again from rest to reverse. Highway braking keeps its old feel.
+  const parking=p.d>EDGE[1] && bayWidth(p.s,p.route)>0
+  if(!(isLocal(p.route) || parking) || input.brake<=.05)car.brakeHeld=false
+  else if(p.gear>0 && speed>.16)car.brakeHeld=true
+  car.reverseTime = !car.brakeHeld && input.brake > .25 && speed < .45 && !input.throttle && !input.handbrake
     ? car.reverseTime + DT : 0
   if (car.reverseTime > .5) p.gear = -1
   if (p.gear < 0 && input.throttle && p.speed > -.45) p.gear = 1
@@ -339,7 +344,9 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
   car.spin += (moment / INERTIA + car.assist) * DT
   p.speed += (ax + gx - resist / MASS + lateral * car.spin) * DT
   car.lateral += (ay + gy - speed * car.spin) * DT
-  if (Math.abs(p.speed) < .16 && Math.abs(car.lateral) < .2 && !p.throttle && (brake || input.handbrake)) {
+  // Hold a stationary car on the lookout's grade until a pedal is pressed.
+  const parked=Math.abs(speed)<.16 && p.d>EDGE[1] && bayWidth(p.s,p.route)>0
+  if (Math.abs(p.speed) < .16 && Math.abs(car.lateral) < .2 && !p.throttle && (brake || input.handbrake || parked)) {
     p.speed = car.lateral = car.spin = 0
     for (const wheel of car.wheels) wheel.speed = wheel.angle = 0
   }

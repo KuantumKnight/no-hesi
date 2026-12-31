@@ -2,6 +2,35 @@ import * as T from 'three/webgpu'
 import { distance } from './road.ts'
 import type { CarPose } from './types.ts'
 
+// Approximate skylight blocked by the flat floor of the car. Integrating
+// two strips gives a much tighter falloff at the sills than the bumpers.
+// The tire patches are deliberately small. The light-space caster still
+// provides the moving directional shadow in sunlight.
+export function contactOcclusion(x:number,z:number){
+  const strip=(at:number,half:number,h:number)=>{
+    const a=half-at,b=half+at
+    return .5*(a/Math.hypot(h,a)+b/Math.hypot(h,b))
+  }
+  const floor=strip(x,.9,.24)*strip(z,2.13,.32)
+  const u=Math.abs(x)-.792,v=Math.abs(z)-1.394
+  const tires=strip(u,.155,.055)*strip(v,.23,.09)
+  const edge=T.MathUtils.smoothstep(Math.min(1.6-Math.abs(x),3.25-Math.abs(z)),0,.32)
+  return (1-(1-.84*floor)*(1-.99*tires))*edge
+}
+
+export function contactTexture(){
+  const w=96,h=192,data=new Uint8Array(w*h*4)
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    data[(j*w+i)*4+3]=Math.round(contactOcclusion(((i+.5)/w-.5)*3.2,((j+.5)/h-.5)*6.5)*255)
+  }
+  const map=new T.DataTexture(data,w,h)
+  map.generateMipmaps=true
+  map.magFilter=T.LinearFilter
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.needsUpdate=true
+  return map
+}
+
 // The imported shells and all horizon parts share one vehicle-space origin.
 // Keep just positions and indices. On player cars, cluster the original
 // vertices instead of redrawing all the dashboard and body material groups.

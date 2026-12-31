@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import {dFdx,dFdy,texture,uv} from 'three/tsl'
-import { BRIDGES, districtName, LENGTH, road, ROUTES } from './road.ts'
+import { BRIDGES, districtName, junctionAhead, LENGTH, road, ROUTES } from './road.ts'
 import { BMW, FACES, instruments, PORSCHE, SUPRA } from './instruments.ts'
 import { createTelemetry } from './telemetry.ts'
 import type { Player } from './types.ts'
@@ -65,10 +65,10 @@ function navigation() {
     return new Float64Array(points)
   }
   const bridges=BRIDGES.map(b=>line(b.from,b.to,20))
-  const branches=ROUTES.map((r,i)=>line(r.from,r.to,15,i+1))
+  const branches=ROUTES.map((r,i)=>line(r.from,r.to,r.local?5:10,i+1))
   // Include one more segment after the seam to preserve the round join at 0.
   const loop=[line(0,LENGTH+15,15)]
-  let x=Infinity,z=Infinity
+  let x=Infinity,z=Infinity,active=-1
   function nearby(lines:Float64Array[]){
     const path=new Path2D()
     for(const points of lines){
@@ -86,10 +86,10 @@ function navigation() {
     return path
   }
   let paths:{quays:Path2D,streets:Path2D,route:Path2D}
-  return (px:number,pz:number)=>{
-    if(Math.abs(px-x)>100 || Math.abs(pz-z)>100){
-      x=px;z=pz
-      paths={quays:nearby(bridges),streets:nearby(branches),route:nearby(loop)}
+  return (px:number,pz:number,id=0)=>{
+    if(id!==active || Math.abs(px-x)>100 || Math.abs(pz-z)>100){
+      x=px;z=pz;active=id
+      paths={quays:nearby(bridges),streets:nearby(id?loop.concat(branches):branches),route:nearby(id?[branches[id-1]]:loop)}
     }
     return paths
   }
@@ -111,7 +111,7 @@ export function dashboard(model:number,economy=false) {
   // `zoom` is pixels per metre. The car sits at x, y in the clipped area.
   function chart(t:CanvasRenderingContext2D,p:Player,area:readonly [number,number,number,number],x:number,y:number,zoom:number,thin=1) {
     const here=road(p.s,p.d,p.route),sin=Math.sin(here.yaw),cos=Math.cos(here.yaw)
-    const {quays,streets,route}=(mapAt??=navigation())(here.x,here.z)
+    const {quays,streets,route}=(mapAt??=navigation())(here.x,here.z,p.route)
     t.save()
     t.beginPath();t.rect(...area);t.clip()
     t.save()
@@ -136,11 +136,7 @@ export function dashboard(model:number,economy=false) {
     label('33',x+s,y+s*.6,s*.86,'#fff')
   }
   // Distance to the next exit, for the route guidance panels.
-  function next(p:Player):[string,number] {
-    if(p.route)return [ROUTES[p.route-1].name,Math.max(0,ROUTES[p.route-1].to-p.s)]
-    const ahead=ROUTES.map(r=>[r.name,(r.from-p.s+LENGTH)%LENGTH] as [string,number]).sort((a,b)=>a[1]-b[1])[0]
-    return ahead
-  }
+  const next=(p:Player)=>junctionAhead(p.s,p.route)
   const far=(m:number)=>m>=1000?(m/1000).toFixed(1)+' km':Math.round(m/50)*50+' m'
   let temperature=20,clock='',range=0
   const degrees=()=>(temperature>=0?'+':'')+temperature.toFixed(1)+' °C'
@@ -162,9 +158,9 @@ export function dashboard(model:number,economy=false) {
     }
     shield(rail+20,62,27)
     ink('#0d1013',panel,46,NW-panel,NH-46);ink(look.accent,panel,46,3,NH-46)
-    const [name,m]=next(p),k=(NH-46)/324
-    label(p.route?'Rejoin main road':'Next exit',panel+24,46+44*k,21,'#9aa5b0','left',500)
-    label(name,panel+24,46+90*k,29,look.text,'left')
+    const [name,m,joining]=next(p),k=(NH-46)/324
+    label(joining?'Merge ahead':'Next exit',panel+24,46+44*k,21,'#9aa5b0','left',500)
+    label(name,panel+24,46+90*k,Math.min(29,395/name.length),look.text,'left')
     label(far(m),panel+24,46+142*k,38,look.text,'left')
     ink('#2b3239',panel+24,46+190*k,222,1.5)
     label('Outside',panel+24,46+226*k,21,'#9aa5b0','left',500);label(degrees(),NW-24,46+226*k,24,look.text,'right')
@@ -178,8 +174,8 @@ export function dashboard(model:number,economy=false) {
     ink('#0a0c0e',0,0,NW,60);ink(look.accent,0,58,NW,3)
     label('Map',30,31,31,look.text,'left');label(districtName(p.s,p.route),NW/2,31,31);label(clock,NW-28,31,31,look.text,'right')
     ink('#0a0c0eee',0,NH-68,NW,68)
-    const [name,m]=next(p)
-    label((p.route?'Rejoin: ':'Exit: ')+name,30,NH-33,30,look.text,'left');label(far(m),NW-28,NH-33,33,look.accent,'right')
+    const [name,m,joining]=next(p)
+    label((joining?'Rejoin: ':'Exit: ')+name,30,NH-33,30,look.text,'left');label(far(m),NW-28,NH-33,33,look.accent,'right')
     shield(28,80,34)
   }
   // Porsche Communication Management: a slim icon column and a quiet map.
@@ -199,9 +195,9 @@ export function dashboard(model:number,economy=false) {
       else{c.moveTo(30,y+6);c.lineTo(34,y-8);c.lineTo(58,y-8);c.lineTo(62,y+6);c.closePath()}
       c.stroke()
     }
-    const [name,m]=next(p)
+    const [name,m,joining]=next(p)
     c.fillStyle='#17191cf0';c.beginPath();c.roundRect(116,22,330,112,14);c.fill()
-    label(far(m),140,58,38,look.text,'left',700);label((p.route?'Rejoin · ':'Exit · ')+name,140,104,23,'#c3c8cd','left',500)
+    label(far(m),140,58,38,look.text,'left',700);label((joining?'Rejoin · ':'Exit · ')+name,140,104,23,'#c3c8cd','left',500)
     c.fillStyle='#17191cf0';c.beginPath();c.roundRect(NW-250,22,226,50,12);c.fill()
     label(clock+'   '+degrees(),NW-137,48,24)
     label(districtName(p.s,p.route),NW-24,NH-58,24,'#c3c8cd','right',500)

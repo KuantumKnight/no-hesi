@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {apart,BRIDGES,distance,districtName,EDGE,follow,fork,LANES,LENGTH,noses,rightEdge,road,ROUTES,STARTS,transfer,TUNNEL} from './road.ts'
+import {apart,bayWidth,junctionAhead,parkingBays,localMetres,BRIDGES,distance,districtName,EDGE,follow,fork,LANES,LENGTH,noses,rightEdge,road,ROUTES,STARTS,transfer,TUNNEL} from './road.ts'
 import {forEachLocalLamp,lampInstalled,outdoorLampStations} from './roadLights.ts'
 
 const metres=(a:{x:number,y:number,z:number},b:{x:number,y:number,z:number})=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -16,34 +16,44 @@ test('the loop is 30 km, closes on itself and stays fast enough to drive flat ou
   }
 })
 
-test('every branch leaves and rejoins the loop without a step, a kink or a jump in height',()=>{
+test('every branch leaves and rejoins its parent roads without a step, a kink or a jump in height',()=>{
   for(const [i,alt] of ROUTES.entries()){
     const route=i+1
-    assert(metres(road(alt.from,7),road(alt.from,7,route))<.05)
-    assert(metres(road(alt.to,7),road(alt.to,7,route))<.05)
+    assert(metres(road(alt.from,7,alt.entry),road(alt.from,7,route))<.05)
+    assert(metres(road(alt.to,7,alt.rejoin),road(alt.to,7,route))<.05)
     let last=road(alt.from,0,route)
     for(let s=alt.from+1;s<=alt.to;s++){
       const p=road(s,0,route)
       assert(Number.isFinite(p.x+p.y+p.z+p.yaw+p.curvature))
-      assert(metres(p,last)<1.75 && Math.abs(p.yaw-last.yaw)<.02 && Math.abs(p.y-last.y)<.2)
-      assert(Math.abs(p.curvature)<1/220)
+      const step=metres(p,last)
+      assert(Math.abs(p.y-last.y)<.2 && Math.abs(p.grade)<.12)
+      if(route<=3)assert(step<1.75 && Math.abs(p.yaw-last.yaw)<.02 && Math.abs(p.curvature)<1/220)
+      else {
+        // Quay Avenue crosses four metres per station. Limit actual turn
+        // radius in metres instead of comparing with main-loop stations.
+        assert(step>.55 && step<4.2 && Math.abs(p.yaw-last.yaw)/step<1/(alt.local?70:130))
+        assert(Math.abs(p.curvature)<1/(alt.local?85:140))
+      }
       last=p
     }
     // While both share pavement, the same spot has one position on either road.
     for(let s=alt.from;s<noses[i].exit;s+=20){
-      const {offset}=fork(s)!
-      const a=road(s,offset+6),b=road(s,6,route)
-      assert(Math.abs(a.y-b.y)<.09 && metres(a,b)<1.3)
+      const {offset}=fork(s,route)!
+      const a=road(s,offset+6,alt.entry),b=road(s,6,route)
+      if(route<=3)assert(Math.abs(a.y-b.y)<.09 && metres(a,b)<1.3)
+      assert(metres(a,b)<2.8)
     }
   }
 })
 
 test('both roads lie flush on each other wherever they share pavement',()=>{
   for(const [i,{from,to}] of ROUTES.entries())for(let k=0;k<200;k++)for(const s of [from+k,to-k]){
-    if(fork(s)!.offset>14.7)break
+    const split=fork(s,i+1)
+    if(!split || split.route!==i+1 || split.offset>14.7)continue
     for(const d of [3.7,7.3,11]){
-      const here=road(s,d,i+1),at=transfer({s,d,yaw:0},i+1,0)
-      assert(Math.abs(here.y-road(at.s,at.d).y)<.003,'step of '+(here.y-road(at.s,at.d).y)+' at '+s)
+      const here=road(s,d,i+1),at=transfer({s,d,yaw:0},i+1,split.parent)
+      const error=here.y-road(at.s,at.d,split.parent).y
+      assert(Math.abs(error)<(i<3?.003:.005),'step of '+error+' at '+s+' on '+(i+1))
     }
   }
 })
@@ -60,24 +70,26 @@ test('no road has a washboard or a kink, on any lane',()=>{
 
 test('keeping right at an exit takes the branch and staying in lane does not',()=>{
   for(const [i,{exit,merge}] of noses.entries()){
-    assert.equal(rightEdge(exit-1)>EDGE[1]+13,true)
-    assert.equal(follow(exit+1,LANES[1],0).route,0)
-    const {d,route}=follow(exit+1,fork(exit+1)!.offset+LANES[0],0)
+    const {entry,rejoin}=ROUTES[i]
+    assert.equal(rightEdge(exit-1,entry)>EDGE[1]+13,true)
+    assert.equal(follow(exit+1,LANES[1],entry).route,entry)
+    const {d,route}=follow(exit+1,fork(exit+1,entry)!.offset+LANES[0],entry)
     assert.equal(route,i+1)
     assert(Math.abs(d-LANES[0])<1e-9)
-    // At the far end the branch hands back to the loop at the same place.
+    // At the far end the branch hands back to its parent at the same place.
     const back=follow(merge+1,LANES[1],i+1)
-    assert.equal(back.route,0)
-    assert.equal(follow(ROUTES[i].to+500,LANES[1],i+1).route,0)
+    assert.equal(back.route,rejoin)
+    assert.equal(follow(ROUTES[i].to+5,LANES[1],i+1).route,rejoin)
   }
 })
 
 test('changing road keeps the car exactly where it is, pointing the same way',()=>{
-  for(const [i,{exit,merge}] of noses.entries())for(const [s,d,from,to] of [[exit+1,19,0,i+1],[merge+1,7.3,i+1,0]]){
+  for(const [i,{exit,merge}] of noses.entries())for(const [s,d,from,to] of [[exit+1,19,ROUTES[i].entry,i+1],[merge+1,7.3,i+1,ROUTES[i].rejoin]]){
     const car={s,d,yaw:.05},moved=transfer(car,from,to)
     const a=road(s,d,from),b=road(moved.s,moved.d,to)
     assert(Math.hypot(a.x-b.x,a.z-b.z)<.01 && Math.abs(a.y-b.y)<.1)
-    assert(Math.abs((a.yaw+car.yaw)-(b.yaw+moved.yaw))<1e-3)
+    assert(Math.cos(a.yaw+car.yaw-b.yaw-moved.yaw)>.9999995)
+    assert(Math.abs(moved.yaw)<.6)
     const back=transfer(moved,to,from)
     assert(Math.abs(back.s-s)<.02 && Math.abs(back.d-d)<.02)
   }
@@ -93,7 +105,7 @@ test('cars on different roads only meet beside an exit or a merge',()=>{
 
 test('starting places are on open road, and names, snow and shelter follow the route',()=>{
   for(const {s,route} of STARTS){
-    assert.equal(fork(s),null)
+    assert.equal(fork(s,route),null)
     assert.equal(follow(s,LANES[1],route).route,route)
   }
   assert.equal(districtName(23200,3),'Alpine Pass')
@@ -115,5 +127,31 @@ test('lamps skip the tunnel and hand over smoothly between fixtures',()=>{
       assert(gain===0 || Math.abs(distance(at,s))<120)
     })
     assert(total>.9)
+  }
+})
+
+test('navigation follows connected exits and measures distance along the driven road',()=>{
+  for(const [i,link] of ROUTES.entries()){
+    const [name,metres,joining]=junctionAhead(link.from-1,link.entry)
+    assert.equal(name,link.name)
+    assert.equal(joining,false)
+    assert(Math.abs(metres-localMetres(noses[i].exit,link.entry)+localMetres(link.from-1,link.entry))<.001)
+    const [next,remaining,merge]=junctionAhead(noses[i].merge-100,i+1)
+    assert(merge && remaining>65)
+    assert.equal(next,ROUTES[link.rejoin-1]?.name??'Route 33')
+  }
+})
+
+test('marked parking is reachable across both tapers and fully clear of ramps',()=>{
+  assert.equal(parkingBays.length,8)
+  for(const {route,s} of parkingBays){
+    assert.equal(rightEdge(s,route),EDGE[1]+15)
+    for(let i=0;i<=80;i++){
+      assert.equal(bayWidth(s+i,route),bayWidth(s-i,route))
+      assert.equal(fork(s+i,route),null)
+      assert.equal(fork(s-i,route),null)
+      if(i>0)assert(bayWidth(s+i,route)<=bayWidth(s+i-1,route))
+    }
+    assert.equal(bayWidth(s+80,route),0)
   }
 })

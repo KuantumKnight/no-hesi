@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian Coast · Field guide</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f4f3ee;--muted:#b2babc;--accent:#e7bb7a;--cut:32%}
+body{margin:0;background:#111516;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1270px,95vw,calc(138vh + 80px));margin:auto;padding:18px 0 36px}
+header,nav,.controls,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{margin-bottom:14px}
+h1,small,.flag{font:600 12px/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em}
+h1{font-size:14px;letter-spacing:.19em;margin:0}
+small{color:var(--accent)}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:#646b6a}
+a:hover{color:var(--accent)}
+nav{font-size:14px}
+figure{position:relative;aspect-ratio:16/9;isolation:isolate;background:#242829;margin:0;overflow:hidden}
+figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#past{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.flag{position:absolute;bottom:14px;padding:6px 10px;background:#101518cd;pointer-events:none;color:white;font-size:11px}
+#early{left:14px}#now{right:14px}
+#divider{position:absolute;left:var(--cut);height:100%;width:2px;background:white;box-shadow:0 0 4px #0005;pointer-events:none}
+#divider::before{content:'‹  ›';white-space:pre;font:700 22px/40px system-ui;text-align:center;display:block;color:#171b1d;background:#fff;border-radius:50%;width:40px;height:40px;position:absolute;top:50%;transform:translate(-48%,-50%)}
+input{position:absolute;cursor:ew-resize;inset:0;opacity:0;width:100%;height:100%;margin:0;touch-action:pan-y}
+figure:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+footer{align-items:flex-start;margin:21px 0 18px}
+h2{font-size:clamp(25px,3.1vw,38px);line-height:1.18;letter-spacing:-.04em;margin:6px 0 0;font-weight:570}
+p{max-width:69ch;color:var(--muted);margin:0;font-size:15px}
+#sources{display:flex;gap:6px 17px;flex-wrap:wrap;font-size:13px;color:var(--ink);margin-top:10px}
+.controls{gap:6px}
+button{color:var(--ink);background:transparent;border:1px solid #515758;padding:0;cursor:pointer;position:relative}
+button:hover{border-color:white}
+.controls button{width:42px;height:42px;border-radius:50%;font-size:21px}
+#index{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;border-top:1px solid #383d3d;padding-top:16px}
+#index button{aspect-ratio:16/9;border:0;filter:brightness(.68)}
+#index img{width:100%;height:100%;display:block}
+#index button[aria-pressed=true],#index button:hover{filter:none;outline:2px solid var(--accent);outline-offset:1px}
+#copy{flex:1;max-width:60%}
+[hidden]{display:none!important}
+@media(max-width:820px){
+ main{width:94vw}header{flex-wrap:wrap;gap:10px}h1{font-size:12px}nav{font-size:13px}
+ footer{flex-wrap:wrap;gap:12px;margin-top:16px}
+ #copy{order:3;max-width:100%;flex-basis:100%}
+ #index{grid-template-columns:repeat(5,1fr)}
+ .controls button{width:38px;height:38px}
+ small{font-size:10px}.flag{font-size:9px;padding:4px 6px;bottom:8px}
+ #now{right:8px}#early{left:8px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Meridian Coast &nbsp; / &nbsp; Field guide</h1>
+<nav><a id="film" href="quay-turn.mp4" hidden>Watch drive</a><a id="drive" hidden>Drive here ↗</a></nav></header>
+<figure aria-label="Captured in the running game">
+  <img id="present" alt=""><img id="past" alt="">
+  <span class="flag" id="early">Before</span><span class="flag" id="now">After</span>
+  <i id="divider"></i>
+  <input id="slider" aria-label="Share of the earlier scene, in percent" type="range" min="0" max="100" value="32">
+</figure>
+<footer>
+  <div aria-live="polite"><small id="road"></small><h2 id="place"></h2></div>
+  <div id="copy"><p id="detail"></p><div id="sources"></div></div>
+  <div class="controls">
+    <button type="button" id="previous" aria-label="Previous location">←</button>
+    <button type="button" id="next" aria-label="Next location">→</button>
+  </div>
+</footer>
+<div id="index" role="group" aria-label="Choose a view"></div>
+</main>
+<script>
+const views = [
+  {"title":"City Centre","road":"Downtown Avenue","route":10,"s":13665,"img":"04-10-13665","before":"03-10-13665","desc":"Tall banners trace the kerb through the bend. Red marks the city centre and teal marks the waterfront. The fabric bows between steel arms. Below the office windows, recessed shopfronts have signs, awnings and framed doors.","refs":[["Yaletown lamp arms and banners","https://www.vancouverisawesome.com/courier-archive/news/yaletown-parking-impasse-resolved-3070877"],["Granville Bridge at blue hour","https://www.biv.com/news/transportation/expect-delays-granville-bridge-construction-detours-bus-traffic-vancouver-2024-8366497"],["Yaletown street frontage","https://www.destinationvancouver.com/neighbourhoods/yaletown"]]},
+  {"title":"Below the expressway","road":"Downtown Avenue","route":10,"s":14246,"img":"02-10-14246","before":"05-10-14246","desc":"Look up at the outside of the curve. The Metropolitan Express now has recessed deck edges, box girders, transverse ribs and pipe runs. Dark bearing pads connect the deck to the piers. Tall buildings cast directional shadows across the roadway.","refs":[["Tokyo motorways from below","https://www.goethe.de/prj/zei/en/art/25664880.html"],["Kōshū Kaidō at street level","https://ameblo.jp/shirane-h/entry-12841465986.html"],["Shinjuku elevated approaches","https://note.com/satoru0303/n/n99d629650da7"]]},
+  {"title":"Stepped terraces","road":"Downtown Avenue","route":10,"s":14854,"img":"01-10-14854","before":null,"desc":"Four groups of ten storeys step across a common podium. Copper dividers and staggered balconies frame a glazed core. Follow the avenue past the tower to see the planted banks where the road drops below the city grid.","refs":[["Vancouver House by DIALOG and BIG","https://dialogdesign.ca/projects/vancouver-house/"],["Ema Peter beneath the viaduct","https://www.emapeter.com/architecture/big-vancouver-house"],["Tower silhouette from above","https://bustler.net/news/8258/big-s-vancouver-house-named-best-tall-building-worldwide-at-2021-ctbuh-awards"]]},
+  {"title":"Working waterfront","road":"Marina Boulevard","route":11,"s":13980,"img":"06-11-13980","before":"06-11-13980","desc":"The moving cranes gained louvred machinery decks, open bracing, access stairs, handrails and floodlight masts. The spreader and container still travel through the centre. Low stacks leave a long view across the water.","refs":[["Deltaport crane delivery","https://www.supplypost.com/news/2025/7/first-two-replacement-cranes-arrive-at-gct-deltaport"],["Roberts Bank from the water","https://www.vancouverisawesome.com/transportation/vancouver-fraser-port-authority-opens-bids-for-roberts-bank-terminal-2-build-10921898"],["Access hardware and sheaves","https://www.tbeng.com.au/services/crane-lifting-equipment-design-manufacture"]]},
+  {"title":"Across the sound","road":"Pacific Expressway","route":0,"s":0,"img":"09-0-0","before":"00-0-0","desc":"Rock strata break through the dark canopy on the opposite shore. Slope and elevation change the balance between forest, rock and snow. The new 4K panorama resolves cloud edges above the ridge.","refs":[["Peter Lam along Highway 99","https://peterlamphotography.com/2016/11/03/from-sea-to-sky-highway-99/"],["Destination BC on the coast","https://www.supernaturalbc.com/places-routes/vancouver-area/"],["Roads between mountain and sea","https://tiogatours.nl/blog/scenic-highways-in-canada/"]]},
+  {"title":"Ocean crossing","road":"West Coast Viaduct","route":4,"s":2160,"img":"12-4-2160","before":"08-4-2160","desc":"Low rails leave the horizon in view. Look left to see the new bearings and recessed deck profile above the water. The wind farm and the bend belong to the original Meridian Coast layout.","refs":[["Storseisundet by Andrea Moscato","https://www.flickr.com/photos/andreamoscato/49451329531/"],["Visit Norway on the Atlantic coast","https://www.visitnorway.com/places-to-go/trondelag/the-seaway-between-trondheim-and-kristiansund/"],["Visualmeta4 on the Norwegian coastline","https://www.visualmeta4.com/news/chasing-extreme-roads-in-norway"]]},
+  {"title":"Mountain gallery","road":"Mountain Link","route":8,"s":24702,"img":"11-8-24702","before":null,"desc":"A metal cap, drip line, edge lamps and a conduit along the protected side give the rock gallery a rhythm. The roof follows the grade. Portal stripes mark the transition from open cutting to shelter.","refs":[["Gotthard Pass on Swiss television","https://www.srf.ch/play/tv/schweiz-aktuell/video/gotthardpass-soll-ganzes-jahr-offen-bleiben---was-das-hiesse?urn=urn%3Asrf%3Avideo%3Afd2f840f-259e-4e3f-adfa-b9968ba96cea"],["Grand-Saint-Bernard gallery works","https://www.aboutswitzerland.eda.admin.ch/fr/newnsb/WkOe670xcrkYOgY93DY1D"],["Volken gallery rehabilitation","https://www.volken-group.ch/de/volken-group/referenzen/instandsetzung-meggeri%2C-kapf-und-schallbett-765"]]},
+  {"title":"Above the snowline","road":"Alpine Pass","route":3,"s":23288,"img":"13-3-23288","before":"07-3-23288","desc":"Compare the clearance under the crossarm, the sheaves and the sag between supports. The existing cableway uses lattice steel and red cabins. The new rock textures give the distant slopes detail between snowfields.","refs":[["Squamish cableway towers","https://liftblog.com/sea-to-sky-gondola-squamish-bc/"],["Gondola grip and roller train","https://www.bergbahnen.org/en/multimedia/pic/48335/"]]},
+  {"title":"Last light","road":"Downtown Avenue","route":10,"s":14246,"img":"sunset","before":null,"desc":"The Supra in the evening on Ultra. The sharper Qwantani panorama lights the visible sky, with a separate filtered HDR environment for reflections. The damp wheel paths catch the taillights below the elevated road.","refs":[["Poly Haven sunset panorama","https://polyhaven.com/a/qwantani_sunset_puresky"]]},
+  {"title":"After dark","road":"Downtown Avenue","route":10,"s":14246,"img":"night","before":"night","desc":"Light rain on Intel graphics. Compare the rooflines and the underside of the viaduct. Reflected street light lifts the lower sky over the city and fades toward the open coast.","refs":[["Granville Bridge at blue hour","https://www.biv.com/news/transportation/expect-delays-granville-bridge-construction-detours-bus-traffic-vancouver-2024-8366497"],["Vancouver fog inversion","https://photovancouver.com/photos/foggy-night"],["North Vancouver at dusk","https://photovancouver.com/photos/reflections-of-a-gazebo"]]}
+]
+const el=id=>document.getElementById(id)
+const here=location.pathname==='/field-guide.html' && ['localhost','127.0.0.1'].includes(location.hostname)
+let current=0
+const src=name=>'media/study-'+name+'.webp'
+const buttons=views.map((v,i)=>{
+  const button=document.createElement('button'), thumb=new Image()
+  button.title=thumb.alt=v.title
+  thumb.src=src(v.img)
+  button.append(thumb)
+  button.onclick=()=>show(i)
+  el('index').append(button)
+  return button
+})
+function split(){
+  const n=+el('slider').value
+  document.documentElement.style.setProperty('--cut',n+'%')
+  el('early').hidden=!views[current].before || n<22
+  el('now').hidden=!!views[current].before && n>78
+}
+function show(i){
+  current=(i+views.length)%views.length
+  const v=views[current]
+  el('place').textContent=v.title
+  el('road').textContent=String(current+1).padStart(2,'0')+' / '+views.length+'   ·   '+v.road
+  el('detail').textContent=v.desc
+  el('sources').replaceChildren(...v.refs.map(([label,href])=>{
+    const link=document.createElement('a')
+    link.textContent=label
+    link.href=href
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    return link
+  }))
+  el('present').src=src(v.img)
+  el('present').alt=v.title+' in the current game'
+  for(const name of ['past','slider','divider'])el(name).hidden=!v.before
+  el('now').textContent=v.before?'After':'In game'
+  if(v.before){
+    el('past').src=src('before-'+v.before)
+    el('past').alt=v.title+' in the earlier build'
+  }
+  if(here){
+    el('drive').href='/?route='+v.route+'&start='+v.s
+    el('drive').hidden=el('film').hidden=false
+  }
+  buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===current)))
+  split()
+}
+el('slider').oninput=split
+el('previous').onclick=()=>show(current-1)
+el('next').onclick=()=>show(current+1)
+document.addEventListener('keydown',e=>{
+  if(e.target===el('slider') || e.altKey || e.ctrlKey || e.metaKey)return
+  if(e.key==='ArrowRight')show(current+1)
+  if(e.key==='ArrowLeft')show(current-1)
+})
+show(0)
+</script>
+</body>
+</html>

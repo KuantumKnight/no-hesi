@@ -1,5 +1,5 @@
 import {specs} from './dynamics.ts'
-import {apart,distance} from './road.ts'
+import {apart,distance,isLocal} from './road.ts'
 import {trafficModels} from './sim.ts'
 import type {Frame} from './types.ts'
 
@@ -47,6 +47,13 @@ export function createStyle(){
     if(jumped)seen.clear()
     if(jumped || hit)ended=finish()
     if(combo>1 && t>expires){combo=1;chain=0}
+    // A trip through the streets cannot turn into a highway overtake on
+    // rejoining. Preserve a clean run but discard its last crossing samples.
+    if(isLocal(p.route)){
+      if(seen.size)seen.clear()
+      lastSide=chain=0
+      return {events,ended,lost}
+    }
     for(const a of traffic){
       if(a.d<0)continue
       const ds=distance(a.s,p.s)
@@ -55,7 +62,7 @@ export function createStyle(){
       // the loop beside it. Only cars on this pavement can be passed. Forget
       // where the others were, so rejoining never looks like a crossing.
       const across=apart(p.s,p,a)
-      if(Math.abs(ds)>60 || !Number.isFinite(across)){
+      if(Math.abs(ds)>60 || !Number.isFinite(across) || isLocal(a.route)){
         if(old){old.ds=NaN;if(t-old.scored>REARM)seen.delete(a.id)}
         continue
       }

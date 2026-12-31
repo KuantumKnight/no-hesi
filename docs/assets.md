@@ -2,6 +2,12 @@
 
 All runtime files are local. A working installation needs no third-party API key, network asset request, paid subscription or manual model download. The game requests files from its own origin. The registry records the author, landing page or source file, direct download when applicable, license, changes and delivered SHA-256. It is the authoritative list for third-party credits.
 
+The expanded map reuses existing scans and models. [Metro Center and the strait](metro-scenery.md) and [Coastal scenery](coastal-scenery.md) document their sources and changes. The new road layouts, traffic fixtures, signs and relief map are generated locally from the road and terrain data. The new driving images are captures of the running game. The [photographic study](photographic-references.md) links to the reference images at their original publishers. Those images are excluded from the runtime and the repository.
+
+### Visible skies
+
+The daylight and sunset panoramas come from Poly Haven’s [Kloofendal](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) and [Qwantani](https://polyhaven.com/a/qwantani_sunset_puresky) skies, released under [CC0](https://polyhaven.com/license). Run `node scripts/sky-detail.mjs` with the optional offline `sharp` package, followed by `node scripts/registry.mjs`. The script verifies the SHA-256 of the 4K HDR inputs and encodes the upper 112.5 degrees as 4096 × 1280 log RGB in lossless WebP. Each panorama caps radiance at 22 to match the lighting texture. The full 2K HDR panoramas still drive reflections, the rainy sky and image-based lighting. The visible clear-sky maps occupy 20 MiB each when expanded to RGBA8 on the GPU. Sunset loads on demand.
+
 ## Vehicles and environments
 
 The [source audit](inspection.md) covers all 16 user-supplied GLBs. Each appears once in the local lineup. The [player converter](../scripts/players.mjs) preserves steering geometry and independent wheels and calipers. It reduces small or hidden detail, keeps UV boundaries, resizes maps and combines compatible surfaces. The [911 importer](../scripts/flat-six.mjs) retains the full mesh and provides a separate basis for its compact version. [Compare exterior and cockpit views](garage.jpg).

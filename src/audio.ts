@@ -60,17 +60,15 @@ async function mixer(ctx:AudioContext) {
   bus.connect(tunnel).connect(reverb).connect(cabin)
   const bands=['engine','exhaust','coast','lift']
   const names=[...bands.flatMap(name=>rpm.map(v=>name+'-'+v)),'road','wind','skid','pass','tunnel']
-  const decoded=new Map<string,AudioBuffer>()
+  // Trim and normalise each sample as its decoder finishes. A slow network
+  // should not batch the entire bank's PCM work onto one driving frame.
+  const sounds=new Map<string,ReturnType<typeof loop>>()
   await Promise.allSettled(names.map(async name=>{
     const response=await fetch('/sound/'+name+'.mp3')
     if(!response.ok)throw Error('Audio unavailable: '+name)
-    const data=await ctx.decodeAudioData(await response.arrayBuffer())
-    decoded.set(name,data)
-  }))
-  tunnel.buffer=decoded.get('tunnel')??null
-  const sounds=new Map(names.filter(n=>n!=='tunnel'&&decoded.has(n)).map(n=>{
-    const a=decoded.get(n)!
-    return [n,n==='wind'?loop(ctx,a,10,40):n==='skid'?loop(ctx,a,.1,1.6):n==='pass'?loop(ctx,a,2.48,3.38):loop(ctx,a)]
+    const a=await ctx.decodeAudioData(await response.arrayBuffer())
+    if(name==='tunnel')tunnel.buffer=a
+    else sounds.set(name,name==='wind'?loop(ctx,a,10,40):name==='skid'?loop(ctx,a,.1,1.6):name==='pass'?loop(ctx,a,2.48,3.38):loop(ctx,a))
   }))
   function voice(name:string,pan=false,output:AudioNode=environment) {
     const audio=sounds.get(name)
@@ -227,6 +225,7 @@ async function mixer(ctx:AudioContext) {
 export class DriveAudio {
   private ctx?: AudioContext
   private mix?:Awaited<ReturnType<typeof mixer>>
+  private preparing?:Promise<void>
   private level=.72
   private preview=false
   setPreview(enabled:boolean){
@@ -234,13 +233,27 @@ export class DriveAudio {
     this.preview=enabled
   }
   currentClip(){return this.mix?.recordings.current()??null}
-  async start(){
-    if(!this.ctx){
-      this.ctx=new AudioContext({latencyHint:'interactive'})
-      void this.ctx.resume()
-      this.mix=await mixer(this.ctx)
+  private setup(ctx:AudioContext){
+    return mixer(ctx).then(mix=>{
+      this.mix=mix
       this.setVolume(this.level)
-    }else await this.ctx.resume()
+    }).catch(error=>{
+      this.preparing=undefined
+      throw error
+    })
+  }
+  async prepare(){
+    if(this.ctx)return this.preparing
+    const ctx=this.ctx=new AudioContext({latencyHint:'interactive'})
+    // Open the output device during loading. Explicitly suspend even when
+    // browser autoplay policy already keeps the context silent.
+    await ctx.suspend()
+    return this.preparing??=this.setup(ctx)
+  }
+  async start(){
+    const ctx=this.ctx??=new AudioContext({latencyHint:'interactive'})
+    // Resume in the original click/key event even if decoding is unfinished.
+    await Promise.all([ctx.resume(),this.preparing??=this.setup(ctx)])
   }
   setVolume(value:number){
     this.level=value

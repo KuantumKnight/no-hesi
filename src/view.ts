@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { cameraProjectionMatrix,equirectUV,float,modelViewMatrix,positionLocal,positionWorldDirection,texture,uniform,vec4 } from 'three/tsl'
+import { cameraProjectionMatrix,equirectUV,exp2,float,mix,modelViewMatrix,positionLocal,positionWorldDirection,texture,uniform,vec2,vec4 } from 'three/tsl'
 import {daylight} from './daylight.ts'
 import {shadowProfile,type ShadowQuality} from './shadowProfile.ts'
 import { optics } from './optics.ts'
@@ -17,8 +17,11 @@ import {glassIsWet,keepFrame,setGlass} from './glass.ts'
 import {overcast,rainClock,rainfall} from './weather.ts'
 import {createLife} from './life.ts'
 import {createLensDrops} from './lensDrops.ts'
-import {atmosphere,createRanges} from './atmosphere.ts'
+import {atmosphere,cityGlow,createRanges} from './atmosphere.ts'
+import {createCoast} from './coast.ts'
 import {createCity} from './city.ts'
+import {cityShadows} from './cityVisibility.ts'
+import {bakeStreets} from './streetLight.ts'
 import {SUNS,type Sky} from './suns.ts'
 import {distance,road} from './road.ts'
 import {showcaseShot,type CameraMount,type Showcase} from './showcase.ts'
@@ -47,13 +50,27 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const compressed=backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
     params.get('blocks')!=='off'
   const terrain=await loadTerrain()
-  const [vehicles,highway,landscape,water,forest,city,hdr,ranges]=await Promise.all([
+  const ground=createLandscape(world,terrain,!!economy)
+  const casters=cityShadows(world)
+  async function panorama(name:Sky){
+    const image=await new T.TextureLoader().loadAsync('/map/sky-'+name+'.webp')
+    image.generateMipmaps=false
+    image.minFilter=T.LinearFilter
+    image.wrapS=T.RepeatWrapping
+    image.colorSpace=T.NoColorSpace
+    return image
+  }
+  const [vehicles,highway,landscape,water,forest,city,hdr,ranges,coast,clouds]=await Promise.all([
     createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined,!!economy),
-    createHighway(world,terrain,compressed),createLandscape(world,terrain,!!economy),createWater(world,terrain,!!economy),
-    createForest(world,terrain,!!economy),createCity(world,terrain,!!economy),new HDRLoader().loadAsync('/map/sky-day.hdr'),
-    createRanges(world)
+    createHighway(world,terrain,compressed,casters),ground,createWater(world,terrain,!!economy),
+    createForest(world,terrain,!!economy),createCity(world,terrain,!!economy,casters),new HDRLoader().loadAsync('/map/sky-day.hdr'),
+    createRanges(world,ground.then(g=>g.colors)),createCoast(world,terrain,!!economy),panorama('day')
   ])
+  coast.setConcrete(highway.concrete)
+  const selectShadows=casters.build()
+  forest.addPlantings(city.plantings)
   city.park(vehicles.horizon,vehicles.everyday.slice(0,economy?4:6))
+  bakeStreets(terrain.maps.streets,city.roofs.map)
   const life=createLife(world,terrain,city.clearance,vehicles.horizon,vehicles.everyday.slice(0,economy?3:5),!!economy)
   const snowfall=createSnowfall(scene,!!economy),rain=createSnowfall(scene,!!economy,true),splashes=economy?null:createSplashes(scene)
   const groundcover=await createGroundcover(world,terrain,landscape.details,!!economy)
@@ -101,9 +118,13 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   // source panorama directly, avoiding a second, 1024px half-float cubemap.
   const rotation=uniform(new T.Matrix4())
   const directionUV=equirectUV(rotation.mul(vec4(positionWorldDirection,0)).xyz.normalize())
-  const skyTexture=texture(hdr,directionUV,0)
+  const clearSkies:Partial<Record<Sky,T.Texture>>={day:clouds}
+  const packed=uniform(1)
+  const skyTexture=texture(clouds as T.Texture,vec2(directionUV.x,
+    mix(directionUV.y,directionUV.y.mul(1.6).sub(.6),packed)),0)
   const skyIntensity=uniform(1)
-  if(economy){
+  const skyglow=uniform(new T.Vector3())
+  {
     // The panorama is the last opaque draw. Its depth test rejects pixels
     // under the dash, road, enclosed tunnel, traffic and port.
     const material=new T.NodeMaterial()
@@ -112,7 +133,12 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     // The dome is drawn last. With reversed depth the far plane has z=0,
     // otherwise it would cover the entire opaque world on economy devices.
     material.vertexNode=vec4(clip.xy,renderer.reversedDepthBuffer?float(0):clip.w,clip.w)
-    material.colorNode=skyTexture.mul(skyIntensity)
+    const radiance=exp2(skyTexture.rgb.min(1).mul(Math.log2(89))).sub(1).mul(.25)
+    // A low cloud ceiling catches scattered light above the city. The
+    // horizon uses the same scattering colour as the geometry fog.
+    const lowSky=directionUV.y.sub(.5).max(0).mul(3.6).oneMinus().max(0)
+    material.colorNode=vec4(mix(skyTexture.rgb,radiance,packed).mul(skyIntensity)
+      .add(skyglow.mul(lowSky.mul(lowSky).mul(.84).add(.16))),1)
     material.side=T.BackSide
     material.depthWrite=false
     material.fog=false
@@ -131,7 +157,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   let sky:Sky='day'
   async function changeSky(next:Sky,wet=raining) {
     if(!skies[next]){
-      const map=await new HDRLoader().loadAsync('/map/sky-'+next+'.hdr') as T.DataTexture
+      const [map,visible]=await Promise.all([
+        new HDRLoader().loadAsync('/map/sky-'+next+'.hdr') as Promise<T.DataTexture>,
+        next==='sunset'?panorama(next):undefined
+      ])
+      if(visible)clearSkies[next]=visible
       turns[next]=facing(map,next)
       skies[next]=map
     }
@@ -145,17 +175,18 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     scene.environment=map
     scene.backgroundRotation.y=scene.environmentRotation.y=turns[sky]
     rotation.value.makeRotationFromEuler(scene.backgroundRotation).transpose()
-    if(economy){
-      skyTexture.value=map
-      skyIntensity.value=strength
-    }else scene.background=map
-    scene.backgroundIntensity=strength
-    air(sky,raining)
+    const visible=raining?undefined:clearSkies[sky]
+    skyTexture.value=visible??map
+    packed.value=visible?1:0
+    skyIntensity.value=strength
+    air.set(sky,raining)
+    skyglow.value.set(0,0,0)
     setSun(sky,raining)
     light.setSky(sky,raining)
     water.setSky(sky,raining)
     highway.setNight(lamps,damp)
     city.setNight(lamps)
+    coast.setNight(lamps)
     life.setNight(lamps)
     landscape.setNight(lamps)
     forest.setSky(sky,raining)
@@ -259,7 +290,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   }
   function selectWorld(eye:T.PerspectiveCamera,mirror=false){
     const frustum=landscape.select(eye,mirror)
-    city.select(frustum,light.volume,quality==='ultra')
+    city.select(frustum,light.volume,quality==='ultra',eye.position)
     ranges(frustum)
     forest.select(eye,mirror)
   }
@@ -282,14 +313,21 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const inCabin=showcase?.from==='cockpit' && showcase.progress<.16 && !!mount
     const instruments=vehicles.update(frame,inCabin?0:mode,t)
     player.updateWorldMatrix(false,true)
-    highway.update(p,player.matrixWorld,player.position)
+    highway.update(p,player.matrixWorld,player.position,frame.tick)
     // Load forests ahead of a jump or a menu, then a stand at a time.
     const jumped=Math.abs(distance(p.s,lastS))>60 || intro
     forest.update(player.position.x,player.position.z,jumped)
     const sunlit=sky==='night'?1:terrain.sample(terrain.light,sky==='day'?1:2,player.position.x,player.position.z)
     shadeNow=jumped?sunlit:shadeNow+(sunlit-shadeNow)*.06
-    light.update(frame,shadeNow)
+    const glow=sky==='night'?cityGlow(player.position.x,player.position.y,player.position.z):0
+    if(sky==='night'){
+      skyglow.value.set(.013+.027*raining,.022+.021*raining,.041+.013*raining).multiplyScalar(glow)
+      air.scatter(skyglow.value)
+    }
+    light.update(frame,shadeNow,glow)
+    selectShadows(light.volume)
     city.update(t,player.position)
+    coast.update(t,player.position)
     life.update(t,player.position)
     const here=road(p.s,0,p.route)
     velocity.set(Math.sin(here.yaw+p.yaw),0,Math.cos(here.yaw+p.yaw)).multiplyScalar(p.speed)

@@ -1,7 +1,14 @@
 import * as T from 'three/webgpu'
-import {cameraPosition,exp,float,mix,output,positionWorld,smoothstep,texture,uniform,vec3,vec4} from 'three/tsl'
+import {cameraPosition,exp,float,int,mix,normalWorld,output,positionWorld,smoothstep,texture,uniform,vec2,vec3,vec4} from 'three/tsl'
 import {sunMix} from './landscape.ts'
 import {SUNS,type Sky} from './suns.ts'
+
+// Broad light spill around the port and downtown. Outside the lowlands
+// the road sees moonlight and the local fixtures alone.
+export function cityGlow(x:number,y:number,z:number){
+  const radius=Math.hypot((x+2260)/2550,(z+595)/1840)
+  return (1-T.MathUtils.smoothstep(radius,.66,1.42))*(1-T.MathUtils.smoothstep(y,72,360))
+}
 
 // Integrate the marine layer along each view ray. Simpson's rule stays
 // well-conditioned on level roads and when a pass looks down into a valley.
@@ -19,7 +26,8 @@ export function atmosphere(scene:T.Scene){
   const air=tint.add(forward.mul(scattering))
   scene.fogNode=vec4(output.rgb.mul(clear).add(air.mul(clear.oneMinus())),output.a)
   const grey=new T.Color()
-  return (sky:Sky,rain=0)=>{
+  const base=new T.Vector3()
+  function set(sky:Sky,rain=0){
     sun.value.set(...SUNS[sky])
     if(sky==='day'){
       tint.value.set(.285,.431,.623)
@@ -36,25 +44,38 @@ export function atmosphere(scene:T.Scene){
     }
     grey.set({day:0x8e989f,sunset:0x6f6769,night:0x0b0f17}[sky])
     tint.value.lerp(new T.Vector3(grey.r,grey.g,grey.b),rain)
+    base.copy(tint.value)
     forward.value.multiplyScalar(1-rain)
     density.value*=1+3.6*rain+17*rain**6
   }
+  return {set,scatter(glow:T.Vector3){tint.value.copy(base).add(glow)}}
 }
 
 // The relief outside the drivable grid is baked by scripts/ranges.py.
 // One sample per 4x4 cells for shape, full resolution for snow and lighting.
-export async function createRanges(scene:T.Object3D){
-  const [data,map]=await Promise.all([
+export async function createRanges(scene:T.Object3D,ground:Promise<T.DataArrayTexture>){
+  const [data,map,colors]=await Promise.all([
     fetch('/map/range.bin').then(response=>response.arrayBuffer()),
-    new T.TextureLoader().loadAsync('/map/range.webp')
+    new T.TextureLoader().loadAsync('/map/range.webp'),ground
   ])
   const heights=new Int16Array(data),width=1024,depth=160
   if(heights.length!==(width+1)*(depth+1))throw Error('Incomplete outer range height map')
   map.flipY=false
   map.anisotropy=4
   const sample=texture(map),snow=smoothstep(.59,.94,sample.b)
-  const stone=mix(vec3(.42,.64,.44),vec3(.94,.93,.94),smoothstep(240,1100,positionWorld.y))
-  const base=mix(stone,vec3(.97,1,1.04),snow).mul(sample.b.mul(sample.b))
+  // Project strata through the slopes. Using two different planes and
+  // a horizontal crown texture keeps both cliffs and plateaus resolved.
+  const p=positionWorld
+  const bedding=texture(colors,vec2(p.x.add(p.z.mul(.64)),p.y.mul(1.3).add(p.z.mul(.21))).div(287)).depth(int(2)).r
+  const faults=texture(colors,vec2(p.z.sub(p.x.mul(.35)),p.y.add(p.x.mul(.14))).div(96)).depth(int(3)).r
+  const canopy=texture(colors,p.xz.div(46)).depth(int(1)).g
+  const elevation=smoothstep(500,1250,p.y.add(bedding.sub(.23).mul(1600)))
+  const shear=smoothstep(.18,.45,normalWorld.y.abs().oneMinus().add(bedding.sub(.23).mul(1.6)).add(faults.sub(.17).mul(.6)))
+  const stone=vec3(.85,.87,.91).mul(bedding.mul(1.55).add(faults.mul(1.7)).add(.42))
+  const forest=vec3(.22,.39,.28).mul(canopy.mul(2.3).add(.45))
+  const cover=mix(forest,stone,shear.max(elevation))
+  const ice=vec3(.96,.99,1.05).mul(faults.mul(.39).add(.94))
+  const base=mix(cover,ice,snow).mul(sample.b.mul(sample.b))
   // Cool skylight remains in shade, especially on snow. Direct light and
   // cast shadows are both encoded in the two solar visibility channels.
   const day=vec3(.09,.155,.265).add(vec3(1.48,1.35,1.22).mul(sample.r))

@@ -36,6 +36,26 @@
     "modifications": "Original 2K panorama."
   },
   {
+    "file": "map/sky-day.webp",
+    "title": "Kloofendal partly cloudy sky, visible panorama",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Cropped 4K sky, capped radiance, log RGB encoded in lossless WebP by scripts/sky-detail.mjs."
+  },
+  {
+    "file": "map/sky-sunset.webp",
+    "title": "Qwantani sunset, visible panorama",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/qwantani_sunset_puresky_4k.hdr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Cropped 4K sky, capped radiance, log RGB encoded in lossless WebP by scripts/sky-detail.mjs."
+  },
+  {
     "file": "map/sky-night.hdr",
     "title": "Night sky",
     "author": "Poly Haven contributors",

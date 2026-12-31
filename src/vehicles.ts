@@ -11,7 +11,7 @@ import { registerBlocks } from './blocks.ts'
 import { cabinRange } from './cabinRange.ts'
 import { driver } from './driver.ts'
 import { bindDriverShade, bridgeShadeGain } from './bridgeShade.ts'
-import { playerShadows, trafficShadows } from './vehicleShadows.ts'
+import { contactTexture, playerShadows, trafficShadows } from './vehicleShadows.ts'
 import { trafficModels } from './sim.ts'
 import { specs, wheelAngle } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
@@ -22,6 +22,7 @@ import { blinking, lit, playerSignals } from './signals.ts'
 import { hidesRearWheels, poseWheel } from './wheelPose.ts'
 import { rainfall } from './weather.ts'
 import { rainGlass, glassIsWet } from './glass.ts'
+import { trafficTrim, vehicleFinish } from './vehicleFinish.ts'
 import type { CarPose, Frame } from './types.ts'
 
 const models=trafficModels.map(m=>m.id)
@@ -41,35 +42,6 @@ function writeInstance(data:THREE.InstancedBufferAttribute,index:number,x:number
   data.setXYZ(index,x,y,z)
   data.addUpdateRange(index*3,3)
   data.needsUpdate=true
-}
-
-function shadowMap() {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 128
-  const ctx = canvas.getContext('2d')!
-  const g = ctx.createRadialGradient(64,64,0,64,64,64)
-  g.addColorStop(0, '#000f')
-  g.addColorStop(.62, '#000e')
-  g.addColorStop(1, '#0000')
-  ctx.fillStyle = g
-  ctx.fillRect(0,0,128,128)
-  return new THREE.CanvasTexture(canvas)
-}
-
-// A clear layer over the metallic base gives sharp reflections above a softer
-// flake highlight. Compact presets keep the imported finish and its cost.
-function lacquer(paint:THREE.MeshStandardMaterial){
-  const coat=paint as THREE.MeshPhysicalMaterial
-  if(!coat.isMeshPhysicalMaterial)return ()=>{}
-  const {clearcoat,clearcoatRoughness}=coat
-  let glossy=false
-  return (on:boolean)=>{
-    if(on===glossy)return
-    glossy=on
-    coat.clearcoat=on?1:clearcoat
-    coat.clearcoatRoughness=on?.045:clearcoatRoughness
-    coat.needsUpdate=true
-  }
 }
 
 export async function createVehicles(scene: THREE.Scene,compressed:boolean,refinedCasters=false,economy=false) {
@@ -141,11 +113,12 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       })
       const signals=playerSignals(car.player,index)
       mergeParts(car.player)
+      const setGloss=vehicleFinish(car.player,car.paint,car.windows,car.wheels,index)
       const drops=rainGlass(car.player,car.windows,car.eye,economy,index)
       const updateShadows=playerShadows(model,car.wheels,car.radii)
       const plate=mountedPlate(0,index)
       car.player.add(plate)
-      rig={...car,plate,drops,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
+      rig={...car,plate,drops,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss,signals}
       // view.render updates the driver once after the suspension and steering.
       // Mirror and shadow traversals can then reuse those same world matrices.
       car.player.updateMatrixWorld=()=>{}
@@ -172,9 +145,8 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     scene.add(mesh)
     return mesh
   }
-  const metal = new THREE.MeshStandardMaterial({ roughness: .24, metalness: .47 })
-  const trim = new THREE.MeshStandardMaterial({ vertexColors:true, roughness: .26, metalness: .36 })
-  const tire = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.22})
+  const metal = new THREE.MeshStandardMaterial({ roughness: .195, metalness: .405 })
+  const trim = trafficTrim()
   const lamps = trafficLights()
   // Existing color instancing multiplies the baked trim/wheel vertex
   // colors. Initialize to unshaded, so cars outside a crossing do not
@@ -204,12 +176,12 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     const hubs=wheel.userData.hubs as [number,number,number][]
     // Round the number of rotations per lap so wheels do not jump at s = 0.
     const rate=Math.round(LENGTH/(2*Math.PI*hubs[0][1]))*2*Math.PI/LENGTH
-    const mesh=batch(wheel.geometry,tire)
+    const mesh=batch(wheel.geometry,trim)
     mesh.receiveShadow=true
     return {mesh,hubs,rate,shade:shadeBuffer(mesh)}
   })
   const hubPose=new THREE.Object3D()
-  const contact=new THREE.MeshBasicNodeMaterial({map:shadowMap(), transparent:true, depthWrite:false})
+  const contact=new THREE.MeshBasicNodeMaterial({map:contactTexture(), transparent:true, depthWrite:false})
   contact.mrtNode=mrt({normalRough:vec4(0)})
   const shadow = batch(new THREE.PlaneGeometry(3.2,6.5).rotateX(-Math.PI/2).translate(0,.017,0),contact)
   const illuminate=lightEffects(batch)
@@ -405,7 +377,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
         batch.instanceMatrix.addUpdateRange(0,batch.count*16)
         batch.instanceMatrix.needsUpdate=true
       }
-      if(batch.instanceColor && batch.material!==metal && batch.material!==trim && batch.material!==tire){
+      if(batch.instanceColor && batch.material!==metal && batch.material!==trim){
         batch.instanceColor.clearUpdateRanges()
         batch.instanceColor.addUpdateRange(0,batch.count*3)
         batch.instanceColor.needsUpdate=true

@@ -386,7 +386,7 @@
     "license": "CC BY-NC 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
     "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
-    "sha256": "8f5da72e0e79e343d6ac19edc1a7b2f6fa7b0791c7ff4e07f822539bee4be798"
+    "sha256": "9d34be752ff3b342ccb53afe145836a5f0759592904489e5a18c2943e4c286cf"
   },
   {
     "file": "cars/190e.glb",
@@ -515,6 +515,28 @@
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "modifications": "Original 2K panorama.",
     "sha256": "d66e08231e9c09ca40c6d035214ae8efb638782745c82addbb2a063fa32cabef"
+  },
+  {
+    "file": "map/sky-day.webp",
+    "title": "Kloofendal partly cloudy sky, visible panorama",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Cropped 4K sky, capped radiance, log RGB encoded in lossless WebP by scripts/sky-detail.mjs.",
+    "sha256": "64fd6e1e2f6dcb2b283d0f6031dfe00df9e3c02068e6ec337cacf33d3a7be119"
+  },
+  {
+    "file": "map/sky-sunset.webp",
+    "title": "Qwantani sunset, visible panorama",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/qwantani_sunset_puresky_4k.hdr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Cropped 4K sky, capped radiance, log RGB encoded in lossless WebP by scripts/sky-detail.mjs.",
+    "sha256": "54001eed3fddfed5ebc6238c8b1d12bbf919ea3693adb3bceea4858a3ff76351"
   },
   {
     "file": "map/sky-night.hdr",

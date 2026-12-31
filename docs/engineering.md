@@ -1,12 +1,12 @@
 # No Hesi engineering record
 
-Updated 2026-12-31. The playable build centers on a single free-drive loop. Development priority is handling, visibility, spatial cues and frame consistency before expanding the route.
+Updated 2026-12-31. [Meridian Coast](meridian-network.md) now has a 30 km highway loop, 12 connecting routes and eight parking areas. The network guide records the junction model, verification commands, measurements and remaining work.
 
 ![Approaching the North Quay rail bridge](rail.jpg)
 
 ## Simulation boundary
 
-The dependency chain for a headless host is `road.ts`, `types.ts`, `dynamics.ts` and `sim.ts`. They have no renderer, DOM, audio, device, wall-clock or network dependencies. Coordinates are metres along a 7,000 m loop and metres right of its centerline. At the origin, +Z is forward, +X is left, +Y is up. The road table integrates tangents at metre spacing with opposite half-lap headings. Distance tests wrap at the seam. Grade, cross slope and a wetness field are shared by the simulation and presentation.
+The dependency chain for a headless host is `road.ts`, `types.ts`, `dynamics.ts` and `sim.ts`. They have no renderer, DOM, audio, device, wall-clock or network dependencies. A pose uses the route ID, a station on the 30 km loop and metres right of the road centreline. Branches share station values with other decks. Use localMetres for distance on a branch, and transfer when changing the coordinate frame at a split. Distances wrap at the loop seam. Grade, cross slope and a wetness field are shared by the simulation and presentation.
 
 ```ts
 import {createSim} from './src/sim.ts'
@@ -48,7 +48,7 @@ Three.js WebGPURenderer drives the scene. [The High rendering pass](../src/optic
 
 The 200 m road sections and 500 m districts are visibility culled. Repeated fixtures are instanced in spatial cells. Traffic uses three levels of detail. The first transition is at 46 m in front or 28 m in mirrors. The second follows projected width and field of view. Each camera builds its own visible instance ranges. Each traffic body shares one transform buffer with its trim and lenses. Per-instance paint and lamp uploads skip unchanged float32 values. See the [Three.js instance attribute binding](https://github.com/mrdoob/three.js/blob/r188/src/nodes/accessors/Instance.js#L342-L369) and [attribute updates](https://github.com/mrdoob/three.js/blob/r188/src/renderers/common/Attributes.js#L155-L174). The [integrated graphics report](integrated.md) covers the cockpit, texture, camera and upload changes. Cars fade into atmospheric fog at a distance. Geometry stays resident in this slice. Each nearby traffic car has independently transformed wheels. The van door seams, reflective liftgate stripe and Seaway markings reuse space in the plate atlas and share its draw call. The player's four wheels turn at individual simulated tread speeds. Three mirrors share one wide rear pass with separate crops. The cockpit allows a spring return glance with Q/E, mouse drag or the right stick. Filtered chassis pitch and roll shift the eye position and stabilize the horizon. The gauge and map texture updates at up to 24 Hz. The moving-map shoreline and overpasses follow the route table. Side streets are schematic.
 
-Audio uses four sample banks across three RPM bands, pitch and constant-power blending, five panned pass-by voices with relative-velocity pitch shifts, filtered cabin sound and convolution in the tunnel. The [audio code](../src/audio.ts) creates the context on the first start gesture. It suspends on pause. The gameplay recorder takes its audio track from the final volume bus.
+Audio uses four sample banks across three RPM bands, pitch and constant-power blending, five panned pass-by voices with relative-velocity pitch shifts, filtered cabin sound and convolution in the tunnel. The [audio code](../src/audio.ts) prepares a suspended context alongside the world and processes each loop when its decoder finishes. The start gesture resumes the context, and pausing suspends it again. The gameplay recorder takes its audio track from the final volume bus.
 
 ### Rear license plates
 
@@ -106,6 +106,6 @@ Remaining work in priority order follows.
 4. Extend the two HDR environments and existing tire spray into evolving weather. Animate precipitation, wipers and spray together with a deterministic road water model, then check braking and visibility again. Obtain additional freely redistributable recordings as listed in [the asset notes](assets.md).
 5. Stream district assets with a measured GPU memory budget before extending the route. Record and compare cross-engine replays before introducing transport or a second player.
 
-The current build has five drivable cars, eleven traffic models, two lighting scenarios, one route and three cameras. WebGPU on Chrome is the validated path. Other browser backends and handheld controls remain unverified.
+The current build has five drivable cars, eleven traffic models, three sky settings, thirteen road alignments and three cameras. WebGPU on Chrome is the validated path. Other browser backends and handheld controls remain unverified.
 
 [Vehicle gallery](garage.jpg) and [source credits](../assets/registry.json). The downloadable models have mixed license terms. See [asset notes](assets.md) before distribution.

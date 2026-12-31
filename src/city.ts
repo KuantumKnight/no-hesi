@@ -2,9 +2,15 @@ import * as T from 'three/webgpu'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {abs,attribute,cameraPosition,cos,exp,float,floor,Fn,fract,hash,int,max,min,mix,normalGeometry,normalize,positionGeometry,positionWorld,pow,reflect,select,sin,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3} from 'three/tsl'
 import {bakeParts} from './mergeParts.ts'
-import {layers,mountainShade,type Terrain} from './landscape.ts'
+import {CELL,GRID,layers,mountainShade,type Terrain} from './landscape.ts'
 import {wholeCar} from './life.ts'
-import {cityShadows,parkedCars} from './cityVisibility.ts'
+import {buildingOcclusion,parkedCars} from './cityVisibility.ts'
+import type {cityShadows} from './cityVisibility.ts'
+import {metroClearance,plazaSites,streetGrade} from './metroClearance.ts'
+import {arcade,metroDetails,plazaFurniture} from './metroDetails.ts'
+import {districtRoofs,metroSkyline} from './metroSkyline.ts'
+import {bridgeDetails} from './metroBridge.ts'
+import {bayOffset,berths,containerGeometry,hoists,portStructures,QUAY} from './metroHarbor.ts'
 import {BRIDGES,LENGTH,road,ROUTES} from './road.ts'
 
 // Metro Center, the port, the bayside town and everything standing on the
@@ -13,22 +19,57 @@ import {BRIDGES,LENGTH,road,ROUTES} from './road.ts'
 const seeded=(seed:number)=>()=>(seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296
 const enum Style {Glass,Bands,Brick,Balcony,Plain,Shed,Walk}
 
-function facades(terrain:Terrain,night:T.Node<'float'>,skins:T.DataArrayTexture,relief:T.DataArrayTexture,economy:boolean){
+// A single prefiltered ink mask for lettering above the local shops. Keep
+// generous margins so that the lower mips can blend without bleeding.
+const shopNames=[
+  'QUAY COFFEE','Vela Optics','NORTH  POST','Meridian  Books',
+  'COVE  CYCLES','Isla Bakery','MARKET  33','Forma Studio',
+  'THE  PRINT  ROOM','Rocha  Dental','MARINE  SUPPLY','West  End  Deli',
+  'HOTEL  PACIFIC','Mare  Bistro','CITY  PHARMACY','Port  Flowers'
+]
+function shopSigns(){
+  const sheet=document.createElement('canvas')
+  sheet.width=512
+  sheet.height=shopNames.length*64
+  const ink=sheet.getContext('2d')!
+  ink.fillStyle='#000'
+  ink.fillRect(0,0,sheet.width,sheet.height)
+  ink.textBaseline='middle'
+  ink.textAlign='center'
+  ink.fillStyle='#fff'
+  shopNames.forEach((name,i)=>{
+    ink.font=i%2?'bold 41px Georgia, serif':'bold 34px Arial, sans-serif'
+    ink.fillText(name,256,i*64+34,422)
+  })
+  const map=new T.CanvasTexture(sheet)
+  map.flipY=false
+  map.anisotropy=4
+  return map
+}
+
+function facades(terrain:Terrain,night:T.Node<'float'>,skins:T.DataArrayTexture,relief:T.DataArrayTexture,economy:boolean,roofs:ReturnType<typeof districtRoofs>){
   const mat=new T.MeshStandardNodeMaterial()
   const size=varying(attribute('size','vec4')),info=varying(attribute('info','vec4')) // turn in size.w; style, seed, tint, brightness
-  const p=positionGeometry.mul(size.xyz),n=normalGeometry,seed=info.y,grounded=step(100,info.x),style=floor(info.x.add(.5)).mod(100)
+  // Interpolated instance attributes can land just below an integer. Keep the
+  // ground-floor flag between codes so a glass lobby never flickers per pixel.
+  const p=positionGeometry.mul(size.xyz),n=normalGeometry,seed=info.y,grounded=step(99.5,info.x),style=floor(info.x.add(.5)).mod(100)
   const sideways=step(.5,abs(n.x)),top=step(.5,n.y),facing=n.x.add(n.z).sign()
-  const u=mix(p.x,p.z,sideways).add(100),v=p.y.add(size.y.mul(.5))
+  const across=mix(p.x,p.z,sideways),u=across.add(100),v=p.y.add(size.y.mul(.5))
   const is=(k:Style)=>step(abs(style.sub(k)),.4)
   const glass=is(Style.Glass),bands=is(Style.Bands),brick=is(Style.Brick),balcony=is(Style.Balcony),plain=is(Style.Plain),shed=is(Style.Shed),walk=is(Style.Walk)
   const blank=plain.add(shed).add(walk).min(1),hall=float(4.5)
   // Shops and lobbies fill the street floor of anything standing on the ground.
   const shop=grounded.mul(step(v,hall)).mul(blank.oneMinus())
-  // Window module per style, in metres.
-  const wide=mix(glass.mul(1.6).add(bands.mul(6)).add(brick.mul(2.7)).add(balcony.mul(4.2)).add(blank.mul(9)),float(5.4),shop)
-  const tall=mix(glass.mul(3.9).add(bands.mul(3.8)).add(brick.mul(3.5)).add(balcony.mul(3.1)).add(blank.mul(7)),hall,shop)
+  // Fit complete bays between the corners and complete floors below the
+  // parapet. Cutting the top row in half gave every tower a castellated roof.
+  const pitch=mix(glass.mul(1.6).add(bands.mul(5.2)).add(brick.mul(2.7)).add(balcony.mul(4.2)).add(blank.mul(9)),float(5.4),shop)
+  const storey=glass.mul(3.9).add(bands.mul(3.8)).add(brick.mul(3.5)).add(balcony.mul(3.1)).add(blank.mul(7))
+  const span=mix(size.x,size.z,sideways),lip=step(9,size.y).mul(.92)
+  const fit=(length:T.Node<'float'>,aim:T.Node<'float'>)=>length.div(floor(length.div(aim).add(.5)).max(1))
+  const wide=fit(span,pitch),available=size.y.sub(lip).sub(grounded.mul(hall)).max(1)
+  const tall=mix(fit(available,storey),hall,shop)
   const rise=v.sub(grounded.mul(hall).mul(shop.oneMinus()))
-  const module=vec2(wide,tall),cell=vec2(u,rise).div(module),id=floor(cell),f=fract(cell)
+  const module=vec2(wide,tall),cell=vec2(across.add(span.mul(.5)),rise).div(module),id=floor(cell),f=fract(cell)
   const inset=mix(glass.mul(.035).add(bands.mul(.03)).add(brick.mul(.24)).add(balcony.mul(.12)),float(.05),shop)
   const low=mix(glass.mul(.12).add(bands.mul(.34)).add(brick.mul(.24)).add(balcony.mul(.1)),float(.09),shop)
   const high=mix(glass.mul(.985).add(bands.mul(.92)).add(brick.mul(.82)).add(balcony.mul(.86)),float(.7),shop)
@@ -38,7 +79,7 @@ function facades(terrain:Terrain,night:T.Node<'float'>,skins:T.DataArrayTexture,
   // Far away the grid melts into its average instead of shimmering.
   const blur=smoothstep(.35,1.1,max(soft.x,soft.y)),share=float(1).sub(inset.mul(2)).mul(high.sub(low))
   // A parapet hides the roof edge, so no window touches the top.
-  const crown=step(size.y.sub(1.15),v).mul(step(9,size.y)),solid=top.oneMinus().mul(blank.oneMinus()).mul(crown.oneMinus())
+  const crown=step(size.y.sub(lip),v).mul(step(9,size.y)),solid=top.oneMinus().mul(blank.oneMinus()).mul(crown.oneMinus())
   const front=opening(f)
   // Look along the view ray in the plane of the wall: across, up and inwards.
   const c=cos(size.w),s=sin(size.w),ray=normalize(positionWorld.sub(cameraPosition))
@@ -48,27 +89,45 @@ function facades(terrain:Terrain,night:T.Node<'float'>,skins:T.DataArrayTexture,
   const recess=mix(glass.mul(.05).add(bands.mul(.16)).add(brick.mul(.24)).add(balcony.mul(.9)),float(.35),shop)
   const inner=f.add(go.xy.div(go.z).mul(recess).div(module)),seen=opening(inner)
   const near=blur.oneMinus()
-  const window=mix(front.mul(seen),share,blur).mul(solid),reveal=front.mul(seen.oneMinus()).mul(near).mul(solid)
+  // Thin powder-coated mullions divide ribbon windows and storefronts.
+  // Filter each strip in metres and fade it into the pane as it goes subpixel.
+  const stripe=(dist:T.Node<'float'>,pixel:T.Node<'float'>,half:number)=>
+    smoothstep(pixel.add(half),float(half).sub(pixel),abs(dist)).mul(float(half).div(pixel.max(half)))
+  const widthPx=soft.x.mul(wide),heightPx=soft.y.mul(tall)
+  const split=step(.5,bands.add(balcony).add(shop))
+  const mullion=stripe(fract(inner.x.mul(3)).sub(.5).mul(wide.div(3)),widthPx,.048).mul(split)
+  const transom=stripe(inner.y.sub(high.sub(.17)).mul(tall),heightPx,.045).mul(max(shop,brick))
+  const bars=max(mullion,transom).mul(near).mul(front).mul(seen).mul(solid)
+  const window=mix(front.mul(seen),share,blur).mul(solid).sub(bars).max(0),reveal=front.mul(seen.oneMinus()).mul(near).mul(solid)
   const dice=hash(id.x.add(id.y.mul(131)).add(seed.mul(977)).add(sideways.mul(17)).add(step(0,facing).mul(51)).add(shop.mul(7000)))
   const pickOne=(k:number)=>fract(dice.mul(k))
   // Rooms behind the glass: follow the ray to the first wall, floor or ceiling.
   const at=inner.mul(module),deep=mix(float(4.2),float(7),shop)
-  const tx=go.x.greaterThan(0).select(wide.sub(at.x),at.x.negate()).div(go.x.abs().max(.001).mul(go.x.sign())),ty=go.y.greaterThan(0).select(tall.sub(at.y),at.y.negate()).div(go.y.abs().max(.001).mul(go.y.sign())),tz=deep.div(go.z)
+  const tx=go.x.greaterThan(0).select(wide.sub(at.x),at.x).div(go.x.abs().max(.001)),ty=go.y.greaterThan(0).select(tall.sub(at.y),at.y).div(go.y.abs().max(.001)),tz=deep.div(go.z)
   const t=min(min(tx.abs(),ty.abs()),tz),hit=vec3(at.add(go.xy.mul(t)),go.z.mul(t))
   const floorHit=step(ty.abs(),min(tx.abs(),tz)),ceiling=floorHit.mul(step(0,go.y))
   const paper=mix(vec3(.62,.56,.47),mix(vec3(.45,.52,.56),vec3(.66,.6,.55),pickOne(3.7)),pickOne(9.1))
   // Furniture and shelves as dark blocks against the back wall.
-  const things=step(hit.y,tall.mul(.2).add(hash(id.x.mul(3).add(floor(hit.x.mul(1.1))).add(seed.mul(311))).mul(tall).mul(.36))).mul(floorHit.oneMinus())
+  // On a side wall hit.x is constant. Use depth there to avoid quantising
+  // floating point roundoff at the edges of the room into noisy silhouettes.
+  const along=mix(hit.x,hit.z,step(tx.abs(),tz)),shelf=hash(id.x.mul(3).add(floor(along.mul(1.1))).add(seed.mul(311)))
+  const things=smoothstep(.08,-.08,hit.y.sub(tall.mul(shelf.mul(.34).add(.19)))).mul(floorHit.oneMinus())
   const room=mix(mix(paper,vec3(.27,.2,.15),floorHit.mul(ceiling.oneMinus())),vec3(.7,.7,.68),ceiling).mul(things.mul(.62).oneMinus()).mul(exp(hit.z.mul(-.2))).mul(.62)
-  const blind=step(inner.y.oneMinus(),pickOne(5.3).mul(1.5).sub(.5).mul(.8).max(0).add(high.oneMinus()).mul(step(.35,pickOne(5.3)))).mul(shop.oneMinus()).mul(brick.add(balcony).min(1))
+  // One lease spans several bays. Let blinds line up across the office
+  // with smaller variation at each desk, unlike the apartments.
+  const suite=hash(floor(id.x.mul(.2)).add(id.y.mul(23)).add(sideways.mul(251)).add(seed.mul(997)))
+  const office=glass.add(bands)
+  const closure=mix(pickOne(5.3),suite.mul(.74).add(dice.mul(.26)),office)
+  const end=high.sub(closure.mul(1.53).sub(.78).max(0).mul(high.sub(low)))
+  const blind=smoothstep(end.sub(soft.y),end.add(soft.y),inner.y).mul(shop.oneMinus())
   // The compact preset uses a flat curtain color in place of rooms.
-  const inside=mix(economy?paper.mul(.4):room,vec3(.6,.57,.5),blind)
+  const inside=mix(economy?paper.mul(.4):room,paper.mul(.83),blind)
   // Scanned materials, one per style.
   const layer=select(blank.lessThan(.5),select(brick.greaterThan(.5),float(0),select(balcony.greaterThan(.5),float(1),float(2))),select(shed.greaterThan(.5),float(3),select(walk.greaterThan(.5),float(4),float(2))))
   const tile=mix(mix(vec2(u,v),vec2(p.x,p.z),top).div(select(walk.greaterThan(.5),float(3.2),select(brick.greaterThan(.5),float(1.9),float(3.6)))),vec2(u,v).div(3),shed.mul(top.oneMinus()))
   const skin=texture(skins,tile).depth(layer.toInt()).rgb,bumps=texture(relief,tile).depth(layer.toInt())
   const grey=skin.dot(vec3(.3,.59,.11))
-  const paint=mix(mix(vec3(.78,.75,.68),vec3(.6,.64,.67),info.z),vec3(.68,.5,.39),step(.72,fract(info.z.mul(7.3))).mul(balcony))
+  const paint=mix(mix(vec3(.57,.53,.455),vec3(.32,.37,.4),info.z),vec3(.47,.32,.23),step(.72,fract(info.z.mul(7.3))).mul(balcony))
   const steelPaint=mix(vec3(.5,.5,.47),mix(vec3(.13,.2,.27),vec3(.3,.12,.08),step(.75,info.z)),step(.5,info.z))
   const brickTone=skin.mul(mix(vec3(1.05,.92,.84),vec3(1.55,1.4,1.2),info.z))
   let wall=mix(paint.mul(grey.div(.3).mul(.75).add(.25)),brickTone,brick)
@@ -77,8 +136,10 @@ function facades(terrain:Terrain,night:T.Node<'float'>,skins:T.DataArrayTexture,
   wall=mix(wall,vec3(.33,.325,.31).mul(grey.div(.16).mul(.8).add(.2)),walk)
   // Sills, floor lines and a stone crown, then rain streaks and street dirt.
   const sill=smoothstep(low.sub(.055),low.sub(.05),f.y).mul(step(f.y,low)).mul(step(inset.sub(.03),f.x)).mul(step(f.x,inset.oneMinus().add(.03))).mul(brick.add(balcony).min(1)).mul(near)
-  wall=mix(wall,vec3(.62,.6,.55),sill.max(crown.mul(blank.oneMinus()).mul(.7)))
-  const grime=texture(terrain.maps.ground,vec2(u.div(83).add(seed),v.div(61))).b.mul(.14).add(.9)
+  const cornice=smoothstep(.18,.08,size.y.sub(v)).mul(crown)
+  wall=mix(wall,vec3(.41,.395,.36),sill.max(crown.mul(blank.oneMinus()).mul(.36)))
+  const joint=stripe(f.y.sub(.065).mul(tall),heightPx,.056).mul(solid).mul(shop.oneMinus()).mul(near)
+  const grime=joint.mul(.42).add(cornice.mul(.48)).oneMinus()
   const streaks=texture(skins,vec2(u.div(7.3).add(seed),v.div(64))).depth(int(1)).g.sub(.35).mul(1.1).clamp(-.18,.12)
   wall=wall.mul(info.w).mul(grime).mul(smoothstep(0,7,v).mul(.24).add(.76)).mul(streaks.add(1))
   // Sheds: roller doors along the base, a dado stripe and rust at the seams.
@@ -87,39 +148,61 @@ function facades(terrain:Terrain,night:T.Node<'float'>,skins:T.DataArrayTexture,
   wall=mix(wall,mix(vec3(.4,.41,.4),vec3(.12,.17,.2),step(.6,fract(seed.mul(5.7)))).mul(slats),door)
   wall=mix(wall,vec3(.07,.08,.09),shed.mul(step(size.y.sub(1.3),v)).mul(.75).add(shed.mul(step(v,.5)).mul(.5)).mul(top.oneMinus()))
   wall=wall.mul(mix(float(1),smoothstep(0,.012,abs(fract(u.div(6)).sub(.5))).mul(.3).add(.7),shed))
+  // A rooftop enclosure has metal louvres below its flashing. Keep the
+  // overall tonal difference once individual blades become sub-pixel.
+  const plant=plain.mul(grounded.oneMinus()).mul(step(1.5,span)).mul(top.oneMinus())
+  const blades=step(.34,v).mul(step(v,size.y.sub(.32)))
+  const posts=stripe(fract(u.div(2.6)).sub(.5).mul(2.6),widthPx,.094)
+  const slotted=blades.mul(posts.oneMinus()).mul(mix(slats,float(.91),smoothstep(.02,.17,heightPx)))
+  wall=mix(wall,vec3(.205,.226,.236).mul(slotted.mul(.73).oneMinus()),plant)
   // A lit fascia over every shop.
-  const board=shop.mul(step(.74,f.y)).mul(step(f.y,.93)).mul(solid),brand=mix(mix(vec3(.3,.05,.04),vec3(.04,.09,.17),step(.4,pickOne(2.3))),mix(vec3(.05,.13,.09),vec3(.42,.39,.33),step(.4,pickOne(6.7))),step(.4,pickOne(4.9))).mul(pickOne(8.1).mul(.6).add(.5))
-  wall=mix(wall,brand,board)
+  const board=shop.mul(step(.74,f.y)).mul(step(f.y,.93)).mul(solid)
+  const brand=mix(mix(vec3(.165,.05,.031),vec3(.026,.054,.078),step(.4,pickOne(2.3))),
+    mix(vec3(.024,.071,.058),vec3(.113,.095,.071),step(.4,pickOne(6.7))),step(.4,pickOne(4.9)))
+  const readRight=step(0,n.z.sub(n.x)),row=floor(dice.mul(shopNames.length))
+  const letterUV=vec2(mix(f.x.oneMinus(),f.x,readRight),row.add(float(.93).sub(f.y).div(.19)).div(shopNames.length))
+  const letters=economy?float(0):texture(shopSigns(),letterUV).r.mul(smoothstep(.12,.018,soft.y)).mul(board)
+  wall=mix(wall,brand,board).add(vec3(.71,.66,.56).mul(letters))
   const gravel=grey.div(.2).mul(.3).add(.7),roof=mix(vec3(.33,.325,.31),vec3(.19,.195,.2),step(.6,fract(seed.mul(9.7)))).mul(info.w).mul(gravel)
-  const tint=mix(vec3(.2,.29,.33),vec3(.4,.49,.52),info.z)
-  const average=mix(vec3(.16,.17,.17),tint.mul(.62),glass),pane=mix(mix(inside.mul(.8),tint.mul(dice.mul(.3).add(.72)),glass.mul(.72)),average,blur)
-  // Break up the reflections with the opposite skyline, retaining the
-  // recessed shopfronts and interiors behind the glass.
-  const bounced=reflect(local,n)
-  const opposite=positionWorld.add(bounced.mul(float(68).div(go.z.max(.16))))
-  const neighbour=hash(floor(mix(opposite.x,opposite.z,sideways).div(38)).add(seed.mul(31)))
-  const skyline=smoothstep(-3,3,opposite.y.sub(neighbour.mul(94).add(32)))
-  const floorBand=smoothstep(.08,.17,fract(opposite.y.div(3.7))).mul(near)
-  const mirror=mix(vec3(.069,.102,.135).mul(neighbour.add(.35)).mul(floorBand.mul(.62).add(.38)),
-    vec3(.37,.575,.735).mul(bounced.y.mul(.45).add(.88)),skyline)
-  const glazing=economy?pane:mix(pane,mirror,glass.mul(.32).add(.13).mul(near))
-  const surface=mix(mix(wall,wall.mul(.62),reveal),glazing,window)
+  const tint=mix(vec3(.108,.169,.19),vec3(.225,.324,.377),info.z)
+  const average=mix(vec3(.085,.11,.13),tint.mul(.68),glass)
+  const pane=mix(mix(inside.mul(.38),tint.mul(dice.mul(.36).add(.5)),glass.mul(.53)),average,blur)
+  // Project a reflected ray across the street into the actual city height
+  // field. The HDR sky supplies specular lighting above neighbouring roofs.
+  const bounced=reflect(ray,vec3(n.x.mul(c).add(n.z.mul(s)),n.y,n.z.mul(c).sub(n.x.mul(s))))
+  const opposite=positionWorld.add(bounced.mul(float(65).div(go.z.max(.46))))
+  const neighbour=roofs.sample(opposite)
+  const skyline=smoothstep(-4,5,opposite.y.sub(neighbour.x.mul(510)))
+  const floorBand=smoothstep(.08,.19,fract(opposite.y.div(3.7))).mul(near)
+  const mirror=mix(vec3(.049,.068,.084).mul(neighbour.y.add(.4)).mul(floorBand.mul(.45).add(.55)),
+    vec3(.195,.305,.407).mul(bounced.y.mul(.45).add(.8)),skyline)
+  const coating=near.mul(closure.sub(.5)).mul(.45).add(.88)
+  const glazing=(economy?pane:mix(pane,mirror,glass.mul(.24).add(.32).mul(near))).mul(coating)
+  const surface=mix(mix(wall.mul(reveal.mul(.56).oneMinus()),glazing,window),vec3(.028,.036,.042),bars)
   mat.colorNode=mix(surface,mix(roof,wall,walk),top)
-  const fresnel=pow(go.z.oneMinus(),4)
-  mat.metalnessNode=window.mul(mix(fresnel.mul(.7).add(.12),float(.72),glass))
-  mat.roughnessNode=mix(mix(bumps.b.mul(.3).add(.62),float(.5),shed),float(.06),window)
+  const fresnel=pow(go.z.oneMinus().max(0),4)
+  mat.metalnessNode=window.mul(mix(fresnel.mul(.51).add(.17),float(.58),glass))
+  mat.roughnessNode=mix(mix(bumps.b.mul(.3).add(.62),float(.5),shed.add(plant)),blur.mul(.18).add(.105).add(blind.mul(.11)),window)
   // No two panes sit perfectly flat, which breaks reflections up by floor.
-  const wobble=vec3(dice.sub(.5),hash(id.y.add(seed.mul(31))).sub(.5).mul(.6),pickOne(7.3).sub(.5)).mul(window.mul(.045))
+  const wobble=vec3(dice.sub(.5),hash(id.y.add(seed.mul(31))).sub(.5).mul(.6),pickOne(7.3).sub(.5)).mul(window.mul(.045)).mul(near)
   const dent=bumps.rg.mul(2).sub(1).mul(window.oneMinus()).mul(economy?.5:.9).mul(smoothstep(260,60,positionWorld.distance(cameraPosition)))
   const tangent=mix(vec3(dent.x,dent.y,0),vec3(0,dent.y,dent.x),sideways),bent=normalize(mix(n.add(tangent),n.add(vec3(dent.x,0,dent.y)),top))
   mat.normalNode=transformNormalToView(normalize(vec3(bent.x.mul(c).add(bent.z.mul(s)),bent.y,bent.z.mul(c).sub(bent.x.mul(s))).add(wobble)))
-  const lit=max(step(dice,glass.mul(.16).add(.26)).mul(step(.18,pickOne(13.7))),shop.mul(step(.2,dice))),warm=mix(vec3(1,.72,.42),vec3(.75,.88,1),step(.7,pickOne(5.1)))
-  const shine=mix(inside.mul(2.3),vec3(.55),blur)
-  mat.emissiveNode=warm.mul(shine).mul(mix(lit,float(.3),blur)).mul(window).mul(night).mul(pickOne(41).mul(1.1).add(.45)).mul(shop.mul(.45).oneMinus())
-    .add(warm.mul(inside).mul(window).mul(shop).mul(night.oneMinus()).mul(.22)).add(brand.mul(board).mul(night).mul(.85)).add(wall.mul(vec3(1,.7,.42)).mul(exp(v.mul(-.22))).mul(grounded).mul(night).mul(blank.oneMinus().max(walk)).mul(window.oneMinus()).mul(.42))
+  // Office tenants occupy neighbouring bays. Average brightness and colour
+  // together as the whole suite shrinks below a pixel.
+  const tenant=mix(dice,suite,glass)
+  const lit=max(step(tenant,glass.mul(.16).add(.26)).mul(step(.18,pickOne(13.7))),shop.mul(step(.2,dice))),warm=mix(vec3(1,.72,.42),vec3(.75,.88,1),step(.7,fract(tenant.mul(5.1))))
+  const shine=mix(warm.mul(inside).mul(1.8).mul(lit).mul(pickOne(41).mul(1.27).add(.23)),vec3(.107,.091,.078),blur)
+  mat.emissiveNode=shine.mul(window).mul(night).mul(shop.mul(.45).oneMinus())
+    .add(vec3(1,.83,.58).mul(letters).mul(night).mul(2.6))
+    .add(warm.mul(inside).mul(window).mul(shop).mul(night.oneMinus()).mul(.22))
+    .add(brand.mul(board).mul(night).mul(.85))
+    .add(wall.mul(vec3(1,.7,.42)).mul(exp(v.mul(-.22))).mul(grounded).mul(night)
+      .mul(blank.oneMinus().max(walk.mul(.17))).mul(window.oneMinus()).mul(.42))
   const shade=mountainShade(terrain)
   mat.receivedShadowNode=Fn(([live]:[T.Node<'float'>])=>float(live).mul(shade.sun)) as unknown as typeof mat.receivedShadowNode
-  mat.aoNode=mix(smoothstep(-2,16,v).mul(.4).add(.6),float(1),top).mul(reveal.mul(.45).oneMinus())
+  const skyAccess=economy?float(1):mix(float(1),skyline.mul(.43).add(.57),window)
+  mat.aoNode=mix(smoothstep(-1,18,v).mul(.51).add(.49),float(1),top).mul(reveal.mul(.45).oneMinus()).mul(skyAccess)
   mat.envMapIntensity=1.05
   return mat
 }
@@ -158,55 +241,76 @@ function cottages(terrain:Terrain,night:T.Node<'float'>,skins:T.DataArrayTexture
   return {wallMaterial,roofMaterial}
 }
 
-export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolean){
+export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolean,casters:ReturnType<typeof cityShadows>){
   const loader=new GLTFLoader()
   const [crane,ship,light,rocks]=await Promise.all(['quay-crane','container-ship','lighthouse','rocks'].map(id=>loader.loadAsync('/map/'+id+'.glb')))
-  const [skins,relief]=await Promise.all([layers('/map/wall-color.webp',true),layers('/map/wall-detail.webp',false)])
-  const night=uniform(0),rand=seeded(77)
-  // Distance to the nearest carriageway, from a coarse grid of road samples.
-  const near=new Map<string,[number,number,number][]>()
-  const note=(s:number,d:number,route:number,half:number)=>{
-    const p=road(s,d,route),key=Math.floor(p.x/80)+','+Math.floor(p.z/80)
-    if(!near.has(key))near.set(key,[])
-    near.get(key)!.push([p.x,p.z,half])
-  }
-  for(let s=0;s<LENGTH;s+=12)note(s,0,0,19)
-  for(const [i,a] of ROUTES.entries())for(let s=a.from;s<a.to;s+=12)note(s,8.2,i+1,10.5)
-  const clearance=(x:number,z:number)=>{
-    let best=160
-    const i=Math.floor(x/80),j=Math.floor(z/80)
-    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const [px,pz,half] of near.get((i+a)+','+(j+b))??[])
-      best=Math.min(best,Math.hypot(px-x,pz-z)-half)
-    return best
-  }
+  const [skins,relief,steel]=await Promise.all([layers('/map/wall-color.webp',true),layers('/map/wall-detail.webp',false),
+    new T.TextureLoader().loadAsync('/port/container_side_diff_1k.jpg')])
+  steel.colorSpace=T.SRGBColorSpace
+  const night=uniform(0),clock=uniform(0),rand=seeded(77)
+  const clearance=metroClearance(),trim=metroDetails()
+  bridgeDetails(trim)
 
   interface Box {x:number,y:number,z:number,w:number,h:number,l:number,turn:number,style:Style,tint:number,glow:number}
   const boxes:Box[]=[]
   const put=(x:number,y:number,z:number,w:number,h:number,l:number,turn:number,style:Style,tint=rand(),glow=.82+rand()*.36)=>
     boxes.push({x,y:y+h/2,z,w,h,l,turn,style,tint,glow})
   const TURN=.14,cos=Math.cos(TURN),sin=Math.sin(TURN)
-  function tower(x:number,y:number,z:number,w:number,l:number,h:number){
+  const roofMap=districtRoofs(),skyline=metroSkyline(trim,TURN,roofMap)
+  // A horizontal lot needs a skirt at its downhill edge. Check the whole
+  // perimeter, including the midsides that may straddle a road cutting.
+  function bottom(x:number,z:number,w:number,l:number){
+    let low=terrain.height(x,z)
+    for(const side of [-1,1])for(let k=-4;k<=4;k++){
+      const a=w*side*.5,b=l*k/8,c=w*k/8,d=l*side*.5
+      low=Math.min(low,terrain.height(x+a*cos+b*sin,z-a*sin+b*cos),
+        terrain.height(x+c*cos+d*sin,z-c*sin+d*cos))
+    }
+    return low-.15
+  }
+  function tower(x:number,y:number,z:number,w:number,l:number,h:number,room:number,maxW:number,maxL:number,foot:number){
     const tint=rand(),glow=.85+rand()*.3,kind=h>95?(rand()<.72?Style.Glass:Style.Bands):h>42?[Style.Glass,Style.Bands,Style.Balcony,Style.Balcony][Math.floor(rand()*4)]:[Style.Brick,Style.Brick,Style.Bands,Style.Balcony][Math.floor(rand()*4)]
-    if(h>42)put(x,y,z,Math.min(w*1.28,58),7+rand()*7,Math.min(l*1.28,50),TURN,rand()<.5?Style.Bands:Style.Glass,tint,glow)
+    // Respect split parcels as well as the clearance envelope at street level.
+    const pw=Math.min(w*1.28,58,maxW),pl=Math.min(l*1.28,50,maxL)
+    const podium=h>42&&room>Math.hypot(pw,pl)/2+3?7+rand()*7:0
+    if(foot<y)put(x,foot,z,podium?pw:w,y-foot,podium?pl:l,TURN,Style.Plain,.55,.86)
+    if(podium)put(x,y,z,pw,podium,pl,TURN,rand()<.5?Style.Bands:Style.Glass,tint,glow)
+    if(room<(economy?60:97))arcade(trim,x,y,z,TURN,podium?pw:w,podium?pl:l,podium||Math.min(h,17),tint)
     const steps=h>110 && rand()<.6?2+Math.floor(rand()*2):1
-    let base=0,sw=w,sl=l
+    let base=podium,sw=w,sl=l
     for(let k=0;k<steps;k++){
       const part=k===steps-1?h-base:h*(.5+.12*k)-base
       put(x,y+base,z,sw,part,sl,TURN,kind,tint,glow)
       base+=part;sw*=.8;sl*=.82
     }
     // Plant rooms, lift housings and the odd mast.
-    put(x,y+h,z,sw*.55,3+rand()*5,sl*.5,TURN,Style.Plain,tint,.7)
-    for(let k=0;k<3;k++)put(x+(rand()-.5)*w*.6,y+h-(steps>1?0:0),z+(rand()-.5)*l*.6,2.4+rand()*3,1.4+rand()*1.6,2.4+rand()*3,TURN,Style.Plain,.5,.95)
-    if(h>130)put(x,y+h+6,z,.9,18+rand()*22,.9,TURN,Style.Plain,.5,.8)
+    const plantHeight=3+rand()*5
+    put(x,y+h,z,sw*.55,plantHeight,sl*.5,TURN,Style.Plain,tint,.7)
+    // The roof shrinks at every setback. Locate the service aisle relative
+    // to the last occupied floor, with the mast seated on its lift housing.
+    for(let k=0;k<3;k++){
+      const a=sw*(.425+.048*rand())*(tint>.5?1:-1),b=sl*((k-1)*.35+.04*(rand()-.5))
+      put(x+a*cos+b*sin,y+h,z-a*sin+b*cos,Math.min(2.4+rand()*3,sw*.24),1.4+rand()*1.6,
+        Math.min(2.4+rand()*3,sl*.29),TURN,Style.Plain,.5,.95)
+    }
+    if(h>130)put(x,y+h+plantHeight,z,.66,18+rand()*22,.66,TURN,Style.Plain,.5,.8)
   }
   const kerbs:Box[]=[],GX=98,GZ=78
   for(let i=-10;i<72;i++)for(let j=-26;j<34;j++){
     const a=i*GX,b=j*GZ,e=300+a*cos-b*sin,n=-300+a*sin+b*cos,x=-e,z=n
     if(terrain.sample(terrain.extra,0,x,z)<.9 || n<-1150 || terrain.height(x,z)<14)continue
     const y=terrain.height(x,z),core=Math.exp(-(((e-2350)/1050)**2+((n+80)/640)**2)),park=Math.sin(i*1.7)*Math.cos(j*2.3+i)>.86 && core<.5
-    if(clearance(x,z)>44)kerbs.push({x,y:y+.04,z,w:GX-15,h:.36,l:GZ-15,turn:TURN,style:Style.Walk,tint:.2,glow:1})
+    const room=clearance(x,z),low=bottom(x,z,GX-15,GZ-15)
+    if(low<0)continue // do not overhang the coastline
+    if(room>53)kerbs.push({x,y:(y+.22+low)/2,z,w:GX-15,h:y+.22-low,l:GZ-15,turn:TURN,style:Style.Walk,tint:.2,glow:1})
+    if(room>49&&skyline.place(i,j,x,y,z)){
+      put(x,y,z,68,11,51,TURN,Style.Bands)
+      arcade(trim,x,y,z,TURN,68,51,11,.75)
+      continue
+    }
     if(park)continue
+    // Where the road clips the full sidewalk, support only the building.
+    const foot=room<=53&&low<y-.36?low:y
     const industry=e>4350,split=core>.45 && rand()<.6?1:industry?1:2
     for(let q=0;q<split;q++)for(let r=0;r<(split===2?2:1);r++){
       const lx=(GX-24)/split,lz=(GZ-24)/(split===2?2:1),ox=(q-(split-1)/2)*(lx+3),oz=split===2?(r-.5)*(lz+3):0
@@ -215,12 +319,13 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
       if(room<Math.hypot(w,l)/2+5)continue
       if(industry){
         const h=7+rand()*8
+        if(foot<y)put(bx,foot,bz,w,y-foot,l,TURN,Style.Plain,.55,.86)
         put(bx,y,bz,w,h,l,TURN,rand()<.75?Style.Shed:Style.Bands,rand(),.9+rand()*.2)
         put(bx,y+h,bz,w*.7,1.6,3,TURN,Style.Plain,.5,1.1)
         continue
       }
       const h=core>.45?38+core*150*(.45+rand()**1.5*.95):core>.12?16+rand()*52*core*2.2+rand()*14:8+rand()*13
-      tower(bx,y,bz,Math.min(w,core>.45?44:60),Math.min(l,core>.45?40:46),h)
+      tower(bx,y,bz,Math.min(w,core>.45?44:60),Math.min(l,core>.45?40:46),h,room,lx,lz,foot)
     }
   }
   // Transit sheds between the elevated road and the container stacks.
@@ -231,8 +336,10 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
     put(x,4.2,n,76,h,l,0,Style.Shed,tint,glow)
     for(let k=-1;k<2;k++)put(x+k*23,4.2+h,n,5,1.5,l*.8,0,Style.Plain,.5,1)
   }
-  const material=facades(terrain,night,skins,relief,economy),unit=new T.BoxGeometry()
-  const casters=cityShadows(scene)
+  for(const b of boxes)if(b.h>5)
+    roofMap.add(b.x,b.z,b.w,b.l,b.turn,b.y+b.h*.5,b.tint)
+  const material=facades(terrain,night,skins,relief,economy,roofMap),unit=new T.BoxGeometry()
+  const occluded=buildingOcclusion(boxes)
   const parking:ReturnType<typeof parkedCars>[]=[]
   function field(list:Box[],casts:boolean){
     const cells=new Map<string,Box[]>()
@@ -261,6 +368,7 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   }
   field(boxes,true)
   field(kerbs,false)
+  const warmSkyline=skyline.finish(scene,night)
 
   // Small things vanish well before the haze would hide them.
   const nearby:[T.InstancedMesh,number][]=[]
@@ -291,9 +399,12 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
       if(reach)nearby.push([mesh,reach])
     }
   }
-  const QUAY=-1905,cranes:Spot[]=[],ships:Spot[]=[]
-  for(const e of [760,1500,2240,2980,3560])ships.push([-e,0,QUAY-31,e%3?Math.PI:0])
-  for(const e of [700,790,1440,1540,2180,2290,2920,3030,3520])cranes.push([-e,4.3,QUAY+16,Math.PI/2])
+  const {ships,cranes}=berths(clearance)
+  portStructures(trim,clearance,cranes,ships)
+  const warmHoists=hoists(scene,crane.scene,cranes,clock,steel)
+  const wheelhouse=(ship.scene.getObjectByName('windows') as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>).material
+  wheelhouse.emissive.setHex(0xffdfac)
+  wheelhouse.emissiveIntensity=0
   models(crane.scene,cranes)
   models(ship.scene,ships)
   models(light.scene,[[4985,terrain.height(4985,-3900)-.6,-3900,2.2]])
@@ -312,33 +423,47 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   // More stacks and trailers under and beside the harbour viaduct.
   for(let e=640;e<3900;e+=14.5)for(let n=-1300;n>-1450;n-=8){
     const x=-e
-    if(terrain.height(x,n)>7 || clearance(x,n)<5 || e%116<22 || rand()<.35)continue
+    if(terrain.height(x,n)>7 || clearance(x,n)<8 || e%116<22 || rand()<.35)continue
     const h=1+Math.floor(rand()*3)
     for(let y=0;y<h;y++)stack.push([x,4.5+y*2.6,n,0,Math.floor(rand()*8)])
   }
   for(const [x,,z,turn] of ships)for(let bay=0;bay<9;bay++)for(let c=0;c<9;c++){
-    const h=3+Math.floor(rand()*4),along=(-51+bay*13.6)*(turn?-1:1)
+    const along=bayOffset(bay,turn)
+    const h=c===4&&cranes.some(([cx])=>cx===x+along)?6:3+Math.floor(rand()*4)
     for(let y=0;y<h;y++)stack.push([x+along,12+y*2.6,z+(c-4)*2.62,0,Math.floor(rand()*8)])
   }
-  const steel=await new T.TextureLoader().loadAsync('/port/container_side_diff_1k.jpg')
-  steel.colorSpace=T.SRGBColorSpace
-  const boxMesh=new T.InstancedMesh(new T.BoxGeometry(12.2,2.55,2.44),new T.MeshStandardMaterial({map:steel,roughness:.62,metalness:.15}),stack.length)
+  const container=containerGeometry(),finish=new T.MeshStandardMaterial({map:steel,roughness:.62,metalness:.15})
   const o=new T.Object3D(),tint=new T.Color()
-  stack.forEach(([x,y,z,turn,c],i)=>{
-    o.position.set(x,y+1.28,z);o.rotation.set(0,turn,0);o.scale.setScalar(1);o.updateMatrix()
-    boxMesh.setMatrixAt(i,o.matrix)
-    boxMesh.setColorAt(i,tint.setHex(colors[c]).multiplyScalar(1.7))
-  })
-  boxMesh.receiveShadow=true
-  casters.add(boxMesh)
-  const selectShadows=casters.build()
-  scene.add(boxMesh)
+  // Avoid sending the full four-kilometre terminal down the pipeline when
+  // driving between stacks. The original shadow batching remains shared.
+  const yards=new Map<number,typeof stack>()
+  for(const row of stack){
+    const cell=Math.floor(-row[0]/620)*2+Number(row[2]<-1600)
+    if(!yards.has(cell))yards.set(cell,[])
+    yards.get(cell)!.push(row)
+  }
+  let boxMesh:T.InstancedMesh|undefined
+  for(const stacks of yards.values()){
+    const mesh=new T.InstancedMesh(container,finish,stacks.length)
+    stacks.forEach(([x,y,z,turn,c],i)=>{
+      o.position.set(x,y+1.28,z);o.rotation.set(0,turn,0);o.scale.setScalar(1);o.updateMatrix()
+      mesh.setMatrixAt(i,o.matrix)
+      mesh.setColorAt(i,tint.setHex(colors[c]).multiplyScalar(1.7))
+    })
+    mesh.receiveShadow=true
+    mesh.computeBoundingSphere()
+    casters.add(mesh)
+    scene.add(mesh)
+    boxMesh??=mesh
+  }
   const white=new T.MeshStandardMaterial({color:0xdadbd6,roughness:.55}),tank=new T.CylinderGeometry(17,17,14,40)
   const tanks=new T.InstancedMesh(tank,white,12)
+  tanks.count=0
   for(let i=0;i<12;i++){
     const e=4250+(i%4)*46,n=-1690+Math.floor(i/4)*48
+    if(clearance(-e,n)<20)continue
     o.position.set(-e,terrain.height(-e,n)+7,n);o.updateMatrix()
-    tanks.setMatrixAt(i,o.matrix)
+    tanks.setMatrixAt(tanks.count++,o.matrix)
   }
   tanks.castShadow=tanks.receiveShadow=true
   scene.add(tanks)
@@ -533,7 +658,7 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   for(let i=0;i<count;i++)place.set([...flocks[Math.floor(i/9)],rand()*100+1],i*4)
   bird.setAttribute('flock',new T.InstancedBufferAttribute(place,4))
   bird.instanceCount=count
-  const clock=uniform(0),spot=attribute('flock','vec4'),own=spot.w,reach=fract(own.mul(3.7)).mul(26).add(9)
+  const spot=attribute('flock','vec4'),own=spot.w,reach=fract(own.mul(3.7)).mul(26).add(9)
   const angle=clock.mul(fract(own.mul(5.1)).mul(.25).add(.28)).add(own),beat=T.TSL.sin(clock.mul(7).add(own.mul(9))).mul(smoothstep(-.2,.5,T.TSL.sin(clock.mul(.6).add(own)))).mul(.5).add(.12)
   const wing=positionGeometry,turnC=T.TSL.cos(angle),turnS=T.TSL.sin(angle),body=new T.MeshStandardNodeMaterial({side:T.DoubleSide,roughness:.9})
   const flat=vec3(wing.x.mul(1.15),wing.y.add(wing.x.abs().mul(beat)).add(wing.x.mul(-.35)),wing.z.mul(1.15))
@@ -552,8 +677,8 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
     [(i+.5)*GX+8,j*GZ+20,Math.PI],[(i+.5)*GX-8,j*GZ-20,0],[i*GX+24,(j+.5)*GZ+8,Math.PI/2],[i*GX-24,(j+.5)*GZ-8,-Math.PI/2]] as const){
     const x=-(300+a*cos-b*sin),z=-300+a*sin+b*cos,room=clearance(x,z)
     if(z<-1100 || terrain.sample(terrain.extra,0,x,z)<.95 || room<7 || room>(economy?110:155))continue
-    const y=terrain.height(x,z)
-    if(y>=14)masts.push([x,y,z,turn+TURN+Math.PI])
+    const y=plazaHeight(x,z)
+    if(y>=14 && streetGrade(plazaHeight,x,z)<.095)masts.push([x,y,z,turn+TURN+Math.PI])
   }
   const iron=new T.MeshStandardNodeMaterial({roughness:.5,metalness:.4}),mast=new T.Group(),glowing=iron
   const head=step(.5,varying(positionGeometry.x)).mul(step(varying(positionGeometry.y),7.58)).mul(step(1.15,varying(positionGeometry.x)))
@@ -561,6 +686,26 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   iron.emissiveNode=vec3(1,.66,.36).mul(night.mul(26)).mul(head)
   mast.add(new T.Mesh(new T.CylinderGeometry(.07,.11,7.6,6).translate(0,3.8,0),iron),new T.Mesh(new T.BoxGeometry(1.7,.08,.08).translate(.8,7.55,0),iron),new T.Mesh(new T.BoxGeometry(.8,.13,.36).translate(1.6,7.5,0),glowing))
   models(mast,masts,600,economy?260:520,false)
+  // Align the plinths to the actual two terrain triangles per cell. Bilinear
+  // interpolation misses raised corners on the steep sides of the cutting.
+  function plazaHeight(x:number,z:number){
+    const col=(-x-200)/CELL+GRID*.5-.5,row=(z-600)/CELL+GRID*.5-.5
+    const i=Math.floor(col),j=Math.floor(row),u=col-i,v=row-j,k=j*GRID+i
+    const h=terrain.heights,b=h[k+1],c=h[k+GRID]
+    return u+v<=1?h[k]*(1-u-v)+b*u+c*v:h[k+GRID+1]*(u+v-1)+b*(1-v)+c*(1-u)
+  }
+  const sites=plazaSites(plazaHeight,clearance,[...boxes,...kerbs],masts)
+  const plantings=plazaFurniture(trim,sites,economy)
+  // Separate the avenue cutting from the streets above it with groups of
+  // broadleaves on the steeper banks. Leave sight lines at intersections.
+  for(let s=13685;s<15085;s+=6/road(s,8,10).scale)for(const side of [-1,1]){
+    const phase=Math.sin(s*.19+side)
+    const {x,z}=road(s,8.2+side*(26+4*phase),10)
+    const grade=streetGrade(plazaHeight,x,z)
+    if(grade<.13 || grade>.69 || clearance(x,z)<6 || sites.some(p=>(x-p.x)**2+(z-p.z)**2<56))continue
+    if(masts.some(([a,,b])=>(a-x)**2+(b-z)**2<23))continue
+    plantings.push({x,z,y:plazaHeight(x,z)-.3,size:.39+.13*phase})
+  }
 
   // Cars left along the kerbs, close enough to a fast road to be seen.
   function park(horizon:T.Object3D,kinds:number[]){
@@ -572,8 +717,8 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
       const a=along?i*GX+t:(i+.5)*GX+side*6.35,b=along?(j+.5)*GZ+side*6.35:j*GZ+t
       const x=-(300+a*cos-b*sin),z=-300+a*sin+b*cos
       if(z<-1100 || terrain.sample(terrain.extra,0,x,z)<.95)continue
-      const room=clearance(x,z),y=terrain.height(x,z)
-      if(room<20 || room>(economy?55:150) || y<14)continue
+      const room=clearance(x,z),y=plazaHeight(x,z)
+      if(room<20 || room>(economy?55:150) || y<14 || streetGrade(plazaHeight,x,z)>.036)continue
       const heading=(along?Math.PI/2:0)+TURN+(side>0?Math.PI:0)
       spots[Math.floor(rand()*kinds.length)].push([x,y+.03,z,heading])
     }
@@ -599,23 +744,29 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
         mesh.receiveShadow=true
         mesh.castShadow=!economy
         mesh.computeBoundingSphere()
-        parking.push(parkedCars(mesh))
+        parking.push(parkedCars(mesh,occluded))
         scene.add(mesh)
         nearby.push([mesh,economy?120:380])
       }
     })
   }
+  const warmTrim=trim.finish(scene,night,nearby,economy)
   const routes=Array.from({length:BOATS},(_,i)=>({e:[-2300,-3000,1200,-6300,2800,-600][i%6]+rand()*700,n:[-1150,-900,-3300,-600,-3000,-3400][i%6]-rand()*500,r:180+rand()*260,v:(4+rand()*7)*(i%2?1:-1),p:rand()*6}))
   return {
-    park,clearance,
-    select(frustum:T.Frustum,volume:T.Sphere,temporal:boolean){
+    park,clearance,roofs:roofMap,plantings,
+    select(frustum:T.Frustum,volume:T.Sphere,temporal:boolean,eye:T.Vector3){
       for(const batch of rockBatches)batch.select(frustum)
-      for(const select of parking)select(frustum,volume,temporal)
-      selectShadows(volume)
+      for(const select of parking)select(frustum,volume,temporal,eye)
     },
-    setNight(power:number){night.value=power},
+    setNight(power:number){night.value=power;wheelhouse.emissiveIntensity=power*.85},
     // Compile both the main and mirror variants before the first city sightline.
-    setWarming(on:boolean){walls.frustumCulled=roofs.frustumCulled=boxMesh.frustumCulled=sheds.frustumCulled=chimneys.frustumCulled=!on},
+    setWarming(on:boolean){
+      warmSkyline(on)
+      warmTrim(on)
+      warmHoists(on)
+      if(boxMesh)boxMesh.frustumCulled=!on
+      walls.frustumCulled=roofs.frustumCulled=sheds.frustumCulled=chimneys.frustumCulled=!on
+    },
     update(t:number,eye:T.Vector3){
       if(rockEye.distanceToSquared(eye)>12*12){
         rockEye.copy(eye)

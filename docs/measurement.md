@@ -1,5 +1,9 @@
 # Measurement record
 
+The [photographic study and performance check](photographic-references.md#performance-check) covers the updated architecture, street lighting, scenery, vehicle finishes and their cost on both adapters.
+
+[Meridian Coast road network](meridian-network.md#downtown-avenue-measurements) covers the Downtown Avenue runs on both adapters, the resolution changes during each drive and the limits of this sample.
+
 [Frame pacing, distant clarity and integrated GPU results](frame-pacing.md) covers the traffic update, matched production runs, camera comparisons and remaining limits.
 
 The current build uses MSAA on High and temporal upscaling on Ultra. Older entries describe their respective branches at the time of measurement.

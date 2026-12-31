@@ -23,22 +23,29 @@ export async function createWater(scene:T.Object3D,terrain:Terrain,economy:boole
   geometry.setAttribute('normal',new T.Float32BufferAttribute(position.map((_,i)=>i%3===1?1:0),3))
   geometry.setIndex(index)
   const time=uniform(0),deep=uniform(new T.Color()),shallow=uniform(new T.Color()),light=uniform(1)
+  const wind=uniform(0)
   const p=positionWorld.xz,range=positionWorld.distance(cameraPosition)
   const wave=(size:number,x:number,z:number)=>texture(waves,p.div(size).add(vec2(x,z).mul(time))).xy.mul(2).sub(1)
   const swell=wave(173,.006,.0035),chop=wave(41,-.011,.017),ripple=wave(11.3,.031,-.024)
   // Fade each scale out before it becomes noise.
   const near=smoothstep(260,40,range),middle=smoothstep(1700,250,range)
   const current=wave(670,-.001,.0006)
-  const slope=swell.mul(.21).add(chop.mul(middle.mul(.15).add(.03))).add(ripple.mul(near.mul(.12))).add(current.mul(.072))
+  const slope=swell.mul(.21).add(chop.mul(middle.mul(.15).add(.03))).add(ripple.mul(near.mul(.12))).add(current.mul(.072)).mul(wind.mul(.45).add(1))
   const at=mapUV(p),onMap=step(.002,at.x).mul(step(at.x,.998)).mul(step(.002,at.y)).mul(step(at.y,.998))
   const depth=mix(float(24),float(24).sub(texture(terrain.maps.shape,at).b.mul(30)),onMap).max(0)
-  const clear=exp(depth.mul(-.15))
-  const body=mix(deep,shallow,clear).mul(current.x.mul(.29).add(1)).add(slope.x.mul(.02))
-  // Surf rolls in along the depth contours, broken up by the waves above it.
-  const beat=sin(depth.mul(2.6).add(time.mul(1.15)).add(swell.x.mul(9)).add(chop.y.mul(3)))
-  const lace=chop.x.mul(1.4).add(ripple.y).add(.35).clamp(0,1)
-  const surf=smoothstep(3.1,.15,depth).mul(smoothstep(-.1,.9,beat).mul(.75).add(.25)).mul(lace.mul(.8).add(.2))
-  const caps=smoothstep(.46,.72,swell.y.mul(.8).add(chop.x.mul(.8))).mul(smoothstep(3,12,depth)).mul(middle.mul(.35))
+  // The shallow shelf shows between the reef and the deep Pacific. The
+  // larger eddies break up the contour without lifting the water off shore.
+  const clear=exp(depth.mul(current.x.mul(.068).sub(.128)))
+  const body=mix(deep,shallow,clear).mul(current.x.mul(.42).add(1)).add(slope.x.mul(.018)).max(0)
+  // Curl the breakers into the beach, keeping the lace confined to the
+  // foreground. Farther out the wind picks foam off exposed wave crests.
+  const beat=sin(depth.mul(2.35).add(time.mul(1.12)).add(swell.x.mul(6)).add(chop.y.mul(2)).add(current.y.mul(8)))
+  const lace=chop.x.mul(1.65).add(ripple.y.mul(near)).add(.49).clamp(0,1)
+  const wash=smoothstep(.05,1.3,depth).oneMinus()
+  const breaker=smoothstep(0,.93,beat).mul(smoothstep(.25,4.6,depth).oneMinus())
+  const surf=breaker.mul(.66).add(wash.mul(.72)).mul(lace.mul(.82).add(.18))
+  const crest=swell.y.mul(.93).add(chop.x.mul(.74)).add(current.y.mul(.34)).add(wind.mul(.13))
+  const caps=smoothstep(.38,.59,crest).mul(smoothstep(3,10,depth)).mul(middle.mul(.54))
   const foam=surf.add(caps).clamp(0,1)
   const material=new T.MeshStandardNodeMaterial({metalness:0})
   const shade=mountainShade(terrain)
@@ -56,6 +63,7 @@ export async function createWater(scene:T.Object3D,terrain:Terrain,economy:boole
     deep.value.set(sky==='day'?0x0a3a54:sky==='sunset'?0x16283c:0x02060c)
     shallow.value.set(sky==='day'?0x2f9c9c:sky==='sunset'?0x4a7476:0x07161c)
     light.value=(sky==='day'?.95:sky==='sunset'?.42:.12)*(1-.5*rain)
+    wind.value=rain
     const grey=new T.Color(sky==='night'?0x05080c:0x3c4a50)
     deep.value.lerp(grey,rain*.55);shallow.value.lerp(grey,rain*.6)
   }
