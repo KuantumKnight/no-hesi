@@ -7,7 +7,10 @@ import {dirname,join} from 'node:path'
 const out='.tools/polyhaven',agent={headers:{'User-Agent':'Mozilla/5.0'}}
 const hdris={kloofendal_48d_partly_cloudy_puresky:'2k',qwantani_sunset_puresky:'2k',qwantani_night_puresky:'2k'}
 const textures={rock_face_03:'2k',aerial_rocks_02:'2k',snow_02:'2k',aerial_grass_rock:'2k',forest_floor:'1k',coast_sand_01:'1k'}
-const models={fir_tree_01:'1k',tree_small_02:'1k',boulder_01:'1k',coast_rocks_05:'1k',rock_moss_set_01:'1k',coast_land_rocks_04:'1k'}
+const models={
+  fir_tree_01:'1k',tree_small_02:'1k',boulder_01:'1k',coast_rocks_05:'1k',rock_moss_set_01:'1k',coast_land_rocks_04:'1k',
+  fir_sapling_medium:'1k',fir_sapling:'1k',shrub_03:'1k',grass_medium_02:'1k',fern_02:'1k'
+}
 async function get(entry,file){
   if(existsSync(file))return
   const data=Buffer.from(await (await fetch(entry.url,agent)).arrayBuffer())

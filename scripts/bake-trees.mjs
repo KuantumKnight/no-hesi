@@ -25,18 +25,20 @@ const browser=await chromium.launch({channel:'chrome',args:['--force-high-perfor
 try{
   const page=await browser.newPage();page.on('pageerror',e=>console.error(e.message));page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,300))})
   await page.goto('http://localhost:4499/');await page.waitForFunction(()=>window.ready)
-  const root='/.tools/polyhaven/',CW=192,CH=512
-  const specs=JSON.parse(process.env.SPECS??'[["fir_tree_01",0],["fir_tree_01",1],["tree_small_02",0]]').map(([id,k])=>[root+id+'/'+id+'.gltf',k])
+  const understory=process.argv.includes('--understory'),prefix=understory?'understory':'tree'
+  const root='/.tools/polyhaven/',CW=understory?256:192,CH=understory?320:512
+  const plants=understory?[['fir_sapling_medium',0],['fir_sapling_medium',1],['fir_sapling',0],['shrub_03',1],['grass_medium_02',3],['fern_02',0]]:[['fir_tree_01',0],['fir_tree_01',1],['tree_small_02',0]]
+  const specs=(process.env.SPECS?JSON.parse(process.env.SPECS):plants).map(([id,k])=>[root+id+'/'+id+'.gltf',k])
   const {info,shots}=await page.evaluate(([s,w,h])=>bake(s,w,h),[specs,CW,CH])
   console.log(JSON.stringify(info,null,0))
   const W=CW*8,H=CH*specs.length
   // Bleed foliage color into the transparent surround so mipmaps stay clean.
-  for(const [k,name] of ['tree-color','tree-normal'].entries()){
+  for(const [k,name] of [prefix+'-color',prefix+'-normal'].entries()){
     const img=sharp(Buffer.from(shots[k],'base64')).resize(W,H,{kernel:'lanczos3'}).ensureAlpha(),{data}=await img.raw().toBuffer({resolveWithObject:true})
     const fill=await sharp(data,{raw:{width:W,height:H,channels:4}}).resize(W/16,H/16,{kernel:'cubic'}).resize(W,H,{kernel:'cubic'}).raw().toBuffer()
     for(let i=0;i<W*H;i++){const a=data[i*4+3]/255;for(let c=0;c<3;c++){const under=fill[i*4+3]>3?fill[i*4+c]:(k?128:60);data[i*4+c]=data[i*4+c]*a+under*(1-a)}}
     await sharp(data,{raw:{width:W,height:H,channels:4}}).webp({quality:88,alphaQuality:90,exact:true}).toFile('public/map/'+name+'.webp')
   }
-  await writeFile('src/trees.json',JSON.stringify(info.map(i=>({half:+i.half.toFixed(3),height:+i.height.toFixed(3)}))))
-  await sharp('public/map/tree-color.webp').flatten({background:'#9bc'}).png().toFile('artifacts/trees.png')
+  await writeFile(understory?'src/understory.json':'src/trees.json',JSON.stringify(info.map(i=>({half:+i.half.toFixed(3),height:+i.height.toFixed(3)}))))
+  await sharp('public/map/'+prefix+'-color.webp').flatten({background:'#9bc'}).resize({width:900}).png().toFile('artifacts/'+prefix+'-preview.png')
 }finally{await browser.close();server.close()}

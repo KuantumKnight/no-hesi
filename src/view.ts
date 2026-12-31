@@ -133,12 +133,13 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     water.setSky(sky)
     highway.setNight(lamps,damp)
     city.setNight(lamps)
-    forest.setGlow(sky==='day'?.16:sky==='sunset'?.09:0)
+    forest.setSky(sky)
     snowfall.setGlow(sky==='day'?1:sky==='sunset'?.75:.3)
     lastMirror=-1000
     lastMode=-1
   }
   const rear=new T.PerspectiveCamera(31,4,.15,2600)
+  rear.layers.enable(4)
   // All three mirror UV crops fit this subrectangle. Keep the original
   // texel density while omitting the unused outer rows and columns.
   rear.setViewOffset(768,192,96,28,576,136)
@@ -276,7 +277,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
         rear.quaternion.copy(player.quaternion)
         player.visible=false
         vehicles.prepare(frame,rear,mode,t,mirror.height,true)
-        landscape.select(rear)
+        landscape.select(rear,true)
+        forest.select(rear,true)
         renderer.setRenderTarget(mirror)
         renderer.render(scene,rear)
         renderer.setRenderTarget(null)
@@ -302,6 +304,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     light.capture()
     vehicles.prepare(frame,camera,mode,t,targetHeight)
     landscape.select(camera)
+    forest.select(camera)
     water.update(camera.position,t)
     if(quality==='high'){
       advanced??=optics(renderer,scene,camera)
