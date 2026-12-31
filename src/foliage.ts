@@ -69,7 +69,13 @@ export async function foliage(terrain:Terrain,atlas:keyof typeof fadeLength,rows
   // all at once when its opacity crosses the depth-writing alpha threshold.
   const spot=floor(positionGeometry.xy.mul(vec2(24,96)))
   const gate=fract(fract(spot.dot(vec2(.06711056,.00583715))).mul(52.982)).mul(.8)
-  mat.colorNode=vec4(albedo.mul(depth).mul(lighting),leaf.a.mul(smoothstep(gate,gate.add(.2),kind.x)))
+  const alpha=leaf.a.mul(smoothstep(gate,gate.add(.2),kind.x))
+  mat.colorNode=vec4(albedo.mul(depth).mul(lighting),alpha)
+  // Resolve fine twigs into the available MSAA samples. Center Three's
+  // derivative ramp on the old cutout instead of shrinking each silhouette.
+  mat.alphaToCoverage=true
+  mat.alphaTestNode=Fn(builder=>builder.renderer.currentSamples>1?
+    alpha.fwidth().min(.5).mul(-.5).add(.32):T.TSL.float(.32))()
   mat.mrtNode=quiet
   function setSky(s:Sky,rain=0){
     sun.value.set(...SUNS[s])
@@ -106,6 +112,49 @@ export function plantPatch(trees:number[],looks:number[],widths:number[],bounds:
   return {data,bounds,total:widths.length,count:widths.length,casts:false}
 }
 type Patch=ReturnType<typeof plantPatch>
+
+// A streaming tile can straddle both cameras. Partition *after* assigning
+// fade distances, so the same trees stay on the skyline at every distance.
+// Counting sort preserves descending range in every contiguous subarray.
+export function splitGrove(tile:Patch,x:number,z:number,size:number):Patch[]{
+  if(tile.total<128)return [tile]
+  const side=4,scale=side/size
+  const cell=new Uint8Array(tile.total),end=new Uint32Array(side*side)
+  const data=new Float32Array(tile.data.length)
+  for(let i=0;i<tile.total;i++){
+    const col=Math.max(0,Math.min(side-1,Math.floor((tile.data[i*9]-x)*scale)))
+    const row=Math.max(0,Math.min(side-1,Math.floor((tile.data[i*9+2]-z)*scale)))
+    cell[i]=row*side+col
+    end[cell[i]]++
+  }
+  let offset=0
+  for(let j=0;j<end.length;j++){
+    const n=end[j]
+    end[j]=offset
+    offset+=n
+  }
+  for(let i=0;i<tile.total;i++){
+    const to=end[cell[i]]++*9
+    for(let k=0;k<9;k++)data[to+k]=tile.data[i*9+k]
+  }
+  const out:Patch[]=[]
+  let from=0
+  for(const to of end){
+    if(to===from)continue
+    let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
+    for(let i=from*9;i<to*9;i+=9){
+      const px=data[i],py=data[i+1],pz=data[i+2],w=data[i+8]
+      x0=Math.min(x0,px-w);x1=Math.max(x1,px+w)
+      z0=Math.min(z0,pz-w);z1=Math.max(z1,pz+w)
+      y0=Math.min(y0,py);y1=Math.max(y1,py+data[i+3])
+    }
+    const bounds=new T.Sphere(new T.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),
+      Math.hypot(x1-x0,y1-y0,z1-z0)/2+.01)
+    out.push({data:data.subarray(from*9,to*9),bounds,total:to-from,count:to-from,casts:false})
+    from=to
+  }
+  return out
+}
 
 // Ranges decrease with rank. Include every plant that can become visible
 // before the next upload, even if the driver reverses or turns around.

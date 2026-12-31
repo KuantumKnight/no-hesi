@@ -4,6 +4,7 @@ import {abs,attribute,cameraPosition,cos,exp,float,floor,Fn,fract,hash,int,max,m
 import {bakeParts} from './mergeParts.ts'
 import {layers,mountainShade,type Terrain} from './landscape.ts'
 import {wholeCar} from './life.ts'
+import {cityShadows,parkedCars} from './cityVisibility.ts'
 import {BRIDGES,LENGTH,road,ROUTES} from './road.ts'
 
 // Metro Center, the port, the bayside town and everything standing on the
@@ -231,6 +232,8 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
     for(let k=-1;k<2;k++)put(x+k*23,4.2+h,n,5,1.5,l*.8,0,Style.Plain,.5,1)
   }
   const material=facades(terrain,night,skins,relief,economy),unit=new T.BoxGeometry()
+  const casters=cityShadows(scene)
+  const parking:ReturnType<typeof parkedCars>[]=[]
   function field(list:Box[],casts:boolean){
     const cells=new Map<string,Box[]>()
     for(const b of list){
@@ -249,7 +252,7 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
       }
       g.setAttribute('size',new T.InstancedBufferAttribute(size,4))
       g.setAttribute('info',new T.InstancedBufferAttribute(info,4))
-      mesh.castShadow=casts
+      if(casts)casters.add(mesh)
       mesh.receiveShadow=true
       mesh.renderOrder=1
       mesh.computeBoundingSphere()
@@ -326,7 +329,9 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
     boxMesh.setMatrixAt(i,o.matrix)
     boxMesh.setColorAt(i,tint.setHex(colors[c]).multiplyScalar(1.7))
   })
-  boxMesh.castShadow=boxMesh.receiveShadow=true
+  boxMesh.receiveShadow=true
+  casters.add(boxMesh)
+  const selectShadows=casters.build()
   scene.add(boxMesh)
   const white=new T.MeshStandardMaterial({color:0xdadbd6,roughness:.55}),tank=new T.CylinderGeometry(17,17,14,40)
   const tanks=new T.InstancedMesh(tank,white,12)
@@ -594,6 +599,7 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
         mesh.receiveShadow=true
         mesh.castShadow=!economy
         mesh.computeBoundingSphere()
+        parking.push(parkedCars(mesh))
         scene.add(mesh)
         nearby.push([mesh,economy?120:380])
       }
@@ -602,7 +608,11 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   const routes=Array.from({length:BOATS},(_,i)=>({e:[-2300,-3000,1200,-6300,2800,-600][i%6]+rand()*700,n:[-1150,-900,-3300,-600,-3000,-3400][i%6]-rand()*500,r:180+rand()*260,v:(4+rand()*7)*(i%2?1:-1),p:rand()*6}))
   return {
     park,clearance,
-    select(frustum:T.Frustum){for(const batch of rockBatches)batch.select(frustum)},
+    select(frustum:T.Frustum,volume:T.Sphere,temporal:boolean){
+      for(const batch of rockBatches)batch.select(frustum)
+      for(const select of parking)select(frustum,volume,temporal)
+      selectShadows(volume)
+    },
     setNight(power:number){night.value=power},
     // Compile both the main and mirror variants before the first city sightline.
     setWarming(on:boolean){walls.frustumCulled=roofs.frustumCulled=boxMesh.frustumCulled=sheds.frustumCulled=chimneys.frustumCulled=!on},

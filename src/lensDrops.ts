@@ -45,6 +45,7 @@ export function createLensDrops(scene:T.Scene,economy:boolean){
   g.setAttribute('look',look) // angle, strength, seed
   const aspect=uniform(1.78),shine=uniform(1),at=attribute('place','vec4'),how=attribute('look','vec4')
   const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,depthTest:false,fog:false,side:T.DoubleSide})
+  m.forceSinglePass=true
   // In units of the drop: +x is the way it runs, with the tail behind it.
   const p=vec2(positionGeometry.x.mul(at.w.mul(.5).add(1.25)).sub(at.w.mul(.5)),positionGeometry.y.mul(1.25)),c=how.x.cos(),s=how.x.sin()
   const turned=vec2(p.x.mul(c).sub(p.y.mul(s)),p.x.mul(s).add(p.y.mul(c))).mul(at.z).add(at.xy)

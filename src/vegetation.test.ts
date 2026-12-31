@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three/webgpu'
-import {LEAD,plantBatches,plantPatch,visiblePlants} from './foliage.ts'
+import {LEAD,plantBatches,plantPatch,splitGrove,visiblePlants} from './foliage.ts'
 import {EDGE,LENGTH,road,ROUTES,TUNNEL} from './road.ts'
 import {treeRange} from './forest.ts'
 import {brushRange,coastalOpening,roadExclusion} from './understory.ts'
@@ -33,6 +33,31 @@ test('forest batches keep both camera views and nearby shadows separate without 
   batch.select(camera,false,false)
   assert.equal(view(3).instanceCount,1)
   assert.equal(buffer().version,version+1)
+})
+
+test('tighter grove bounds enclose all billboard corners, preserving every plant and its fade rank',()=>{
+  const trees:number[]=[],looks:number[]=[],widths:number[]=[]
+  for(let i=0;i<513;i++){
+    trees.push((i*171)%640-320,i,(i*39)%640-320,11)
+    looks.push(i/515,2,.1,.3)
+    widths.push(3+i%5)
+  }
+  const tile=plantPatch(trees,looks,widths,new T.Sphere(),rank=>900-500*rank)
+  const groups=splitGrove(tile,-320,-320,640),found=new Set<number>()
+  assert.equal(groups.length,16)
+  for(const {data,bounds} of groups){
+    for(let k=0;k<data.length;k+=9){
+      const [x,y,z,h,limit]=data.subarray(k,k+5)
+      assert.deepEqual(data.subarray(k,k+9),tile.data.subarray(9*y,9*y+9))
+      if(k)assert(limit<data[k-5])
+      found.add(y)
+      for(const side of [-1,1])for(const top of [0,h]){
+        assert(bounds.containsPoint(new T.Vector3(x+side*data[k+8],y+top,z)))
+        assert(bounds.containsPoint(new T.Vector3(x,y+top,z+side*data[k+8])))
+      }
+    }
+  }
+  assert.equal(found.size,tile.total)
 })
 
 test('a plant keeps its seeded photo and finishes fading before it leaves the batch',()=>{

@@ -33,6 +33,7 @@ export function createSnowfall(scene:T.Scene,economy:boolean,rain=false){
   const true0=seed.w.mul(rain?0:.012).add(rain?size0.mul(.00095).add(.0011):.011).mul(outside)
   const size=true0.max(floorWidth.mul(outside)),thin=true0.div(size.max(1e-5)).sqrt()
   const material=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false})
+  material.forceSinglePass=true
   material.positionNode=place.add(across.mul(positionGeometry.x.mul(size))).add(along.mul(positionGeometry.y.mul(streak).mul(outside)))
   const uv=positionGeometry.xy,fade=varying((rain?thin:float(1)).mul(smoothstep(rain?23:21,rain?11:9,place.distance(cameraPosition)).mul(smoothstep(.5,1.6,place.distance(cameraPosition)))))
   material.colorNode=(rain?vec3(.62,.67,.72):vec3(.93,.96,1)).mul(glow)
@@ -45,6 +46,7 @@ export function createSnowfall(scene:T.Scene,economy:boolean,rain=false){
   mesh.layers.set(3)
   scene.add(mesh)
   let last=0
+  const wind=new T.Vector3(1.4,rain?0:-1.9,.8),breeze=new T.Vector3(1.4,0,.8)
   return {setGlow(value:number){glow.value=value},
     update(strength:number,vehicle:T.Matrix4,velocity:T.Vector3,time:number){
       const dt=Math.min(.1,Math.max(0,time-last))
@@ -60,8 +62,8 @@ export function createSnowfall(scene:T.Scene,economy:boolean,rain=false){
       }
       mesh.visible=strength>.01
       // Flakes fall and blow across the road. The car drives through them.
-      drift.value.add(new T.Vector3(1.4,rain?0:-1.9,.8).multiplyScalar(dt))
-      speed.value.copy(velocity).multiplyScalar(-1).add(new T.Vector3(1.4,0,.8))
+      drift.value.addScaledVector(wind,dt)
+      speed.value.copy(velocity).multiplyScalar(-1).add(breeze)
       inverse.value.copy(vehicle).invert()
     }}
 }
@@ -80,6 +82,7 @@ export function createSplashes(scene:T.Scene){
   const base=vec3(spot.x,y,spot.y),range=base.distance(cameraPosition),side=normalize(cross(vec3(0,1,0),cameraPosition.sub(base)))
   const big=hash(turn.add(.25)).pow(2).mul(.75).add(.35),rise=age.mul(age.oneMinus()).mul(4)
   const material=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide})
+  material.forceSinglePass=true
   material.positionNode=base.add(side.mul(positionGeometry.x.mul(big).mul(age.mul(.045).add(.018)))).add(vec3(0,1,0).mul(positionGeometry.y.mul(big).mul(rise.mul(.075).add(.012))))
   // Droplets fly out along a shallow V with a bright foot.
   const x=positionGeometry.x.abs(),h=positionGeometry.y,crown=smoothstep(.2,.02,x.sub(h.mul(.75).add(.12)).abs()),dots=step(.35,hash(floor(h.mul(5)).add(floor(positionGeometry.x.mul(4)).mul(7)).add(varying(turn))))

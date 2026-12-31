@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu'
+import {dFdx,dFdy,texture,uv} from 'three/tsl'
 import { BRIDGES, districtName, LENGTH, road, ROUTES } from './road.ts'
 import { BMW, FACES, instruments, PORSCHE, SUPRA } from './instruments.ts'
 import { createTelemetry } from './telemetry.ts'
@@ -38,8 +39,62 @@ function surface(width:number,height:number,scale:number,mips:boolean) {
   map.magFilter=THREE.LinearFilter
   map.minFilter=mips?THREE.LinearMipmapLinearFilter:THREE.LinearFilter
   map.anisotropy=mips?8:1
-  return {canvas,c,map,material:new THREE.MeshBasicMaterial({map,toneMapped:false,fog:false})}
+  const material=new THREE.MeshBasicNodeMaterial({map,toneMapped:false,fog:false})
+  if(!mips){
+    // An economy gauge can be four texels across a single screen pixel.
+    // Filter printed details and needles in screen space without rebuilding
+    // the mip pyramid on every canvas upload. The kernel rotates with the dial.
+    const at=uv(),dx=dFdx(at),dy=dFdy(at)
+    const a=dx.mul(.375).add(dy.mul(.125)),b=dy.mul(.375).sub(dx.mul(.125))
+    const panel=texture(map)
+    const pair=(delta:THREE.Node<'vec2'>)=>panel.sample(at.add(delta)).add(panel.sample(at.sub(delta)))
+    material.colorNode=pair(a).add(pair(b)).mul(.25)
+  }
+  return {canvas,c,map,material}
 }
+
+// The dashboard clip is applied after stroking. Keep the original samples but
+// submit only nearby stretches, including other routes that cross this one.
+function navigation() {
+  function line(from:number,to:number,step:number,branch=0){
+    const points:number[]=[]
+    for(let s=from;s<=to;s+=step){
+      const {x,z}=road(s,branch?8:0,branch)
+      points.push(x,z)
+    }
+    return new Float64Array(points)
+  }
+  const bridges=BRIDGES.map(b=>line(b.from,b.to,20))
+  const branches=ROUTES.map((r,i)=>line(r.from,r.to,15,i+1))
+  // Include one more segment after the seam to preserve the round join at 0.
+  const loop=[line(0,LENGTH+15,15)]
+  let x=Infinity,z=Infinity
+  function nearby(lines:Float64Array[]){
+    const path=new Path2D()
+    for(const points of lines){
+      let drawing=false
+      for(let i=0;i<points.length;i+=2){
+        const a=points[i],b=points[i+1]
+        // Furthest corner 837 m, half the water stroke 210 m, 100 m
+        // of travel between rebuilds, and at most 20 m per segment.
+        if(Math.abs(a-x)>1200 || Math.abs(b-z)>1200){drawing=false;continue}
+        if(drawing)path.lineTo(a,b)
+        else path.moveTo(a,b)
+        drawing=true
+      }
+    }
+    return path
+  }
+  let paths:{quays:Path2D,streets:Path2D,route:Path2D}
+  return (px:number,pz:number)=>{
+    if(Math.abs(px-x)>100 || Math.abs(pz-z)>100){
+      x=px;z=pz
+      paths={quays:nearby(bridges),streets:nearby(branches),route:nearby(loop)}
+    }
+    return paths
+  }
+}
+let mapAt:ReturnType<typeof navigation>|undefined
 
 export function dashboard(model:number,economy=false) {
   const [W,H]=FACES[model],face=surface(W,H,economy?.62:1,!economy)
@@ -53,22 +108,10 @@ export function dashboard(model:number,economy=false) {
     c.fillText(t,x,y)
   }
 
-  // Build the map once in world coordinates. Apply the vehicle transform
-  // to the display so the bridges and exits stay registered to the road.
-  const quays=new Path2D(),streets=new Path2D(),route=new Path2D()
-  const point=(path:Path2D,s:number,d:number,start=false,branch=0)=>{
-    const v=road(s,d,branch)
-    if(start)path.moveTo(v.x,v.z)
-    else path.lineTo(v.x,v.z)
-  }
-  for(const {from,to} of BRIDGES)for(let s=from;s<=to;s+=20)point(quays,s,0,s===from)
-  for(const [i,alt] of ROUTES.entries())for(let s=alt.from;s<=alt.to;s+=15)point(streets,s,8,s===alt.from,i+1)
-  for(let s=0;s<=LENGTH;s+=15)point(route,s,0,s===0)
-  route.closePath()
-
   // `zoom` is pixels per metre. The car sits at x, y in the clipped area.
   function chart(t:CanvasRenderingContext2D,p:Player,area:readonly [number,number,number,number],x:number,y:number,zoom:number,thin=1) {
     const here=road(p.s,p.d,p.route),sin=Math.sin(here.yaw),cos=Math.cos(here.yaw)
+    const {quays,streets,route}=(mapAt??=navigation())(here.x,here.z)
     t.save()
     t.beginPath();t.rect(...area);t.clip()
     t.save()
@@ -182,36 +225,43 @@ export function dashboard(model:number,economy=false) {
   const paint=instruments(face.c,model),printed=document.createElement('canvas')
   printed.width=face.canvas.width;printed.height=face.canvas.height
   printed.getContext('2d',{alpha:false})!.drawImage(face.canvas,0,0)
-  let previous=-Infinity,lastPosition=-Infinity,lastGear=0,lastSpeed=0,lastRpm=0,lastMap=-Infinity,lastRoute=0
+  const dialPeriod=1/(economy?22:30),mapPeriod=model===2?.5:1/12
+  let previous=-Infinity,lastPosition=-Infinity,lastGear=0,lastSpeed=0,lastRpm=0
+  let lastFrame=-Infinity,nextMap=0,lastRoute=0
   function update(p:Player,time:number) {
     // Paused inspections can change speed at the same station and tick.
     const replaced=time===previous && (p.speed!==lastSpeed || p.rpm!==lastRpm)
-    if(!replaced && p.gear===lastGear && time>=previous && time-previous<1/(economy?22:30) && Math.abs(lastPosition-p.s)<5)return false
-    // Stroking the map costs more than the dials. Refresh it at about a third
-    // of their rate, and at once after a jump.
-    const chartDue=replaced || time<lastMap || time-lastMap>(model===2?.5:1/12) || Math.abs(lastPosition-p.s)>=9 || lastRoute!==(p.route??0)
-    lastPosition=p.s
-    lastGear=p.gear
-    lastSpeed=p.speed
-    lastRpm=p.rpm
-    previous=time
-    const r=telemetry(p,time,road(p.s,0,p.route).snow)
-    face.c.save()
-    face.c.setTransform(1,0,0,1,0,0)
-    face.c.drawImage(printed,0,0)
-    face.c.restore()
-    // The M4 Competition carries its map between the two scales.
-    if(model===1)chart(face.c,p,[510,116,390,312],682,372,.5,.8)
-    paint(p,r)
-    face.map.needsUpdate=true
-    temperature=r.outside;clock=r.clock;range=r.range
+    const moved=Math.abs(lastPosition-p.s),jump=replaced || time<lastFrame || moved>=9 || lastRoute!==(p.route??0)
+    const dialDue=jump || moved>=5 || p.gear!==lastGear || time-previous>=dialPeriod
+    // Give the two canvas uploads separate deadlines. If both would fall on
+    // the next frame, draw the map one frame early and keep its usual phase.
+    const next=time+Math.min(1/30,time-lastFrame)
+    const chartDue=jump || time>=nextMap || (!dialDue && next>=nextMap && next-previous>=dialPeriod)
+    lastFrame=time
+    if(dialDue){
+      lastPosition=p.s
+      lastGear=p.gear
+      lastSpeed=p.speed
+      lastRpm=p.rpm
+      previous=time
+      const r=telemetry(p,time,road(p.s,0,p.route).snow)
+      face.c.save()
+      face.c.setTransform(1,0,0,1,0,0)
+      face.c.drawImage(printed,0,0)
+      face.c.restore()
+      // The M4 Competition carries its map between the two scales.
+      if(model===1)chart(face.c,p,[510,116,390,312],682,372,.5,.8)
+      paint(p,r)
+      face.map.needsUpdate=true
+      temperature=r.outside;clock=r.clock;range=r.range
+    }
     if(chartDue){
       centre(p)
       screen.map.needsUpdate=true
-      lastMap=time
+      nextMap=(jump || time-nextMap>=mapPeriod?time:nextMap)+mapPeriod
       lastRoute=p.route??0
     }
-    return true
+    return dialDue || chartDue
   }
   return {cluster:face.material,centre:screen.material,update,
     show(on:boolean){face.material.visible=screen.material.visible=on}}

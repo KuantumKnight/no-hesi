@@ -1,0 +1,1066 @@
+[
+  {
+    "build": "7c07903",
+    "mode": "frames",
+    "kind": "intel",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 12560,
+    "start": 361,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 914,
+      "mean": 13.121,
+      "p50": 12.5,
+      "p95": 24.9,
+      "p99": 25.1,
+      "max": 41.7
+    },
+    "cpu": {
+      "n": 914,
+      "mean": 6.379,
+      "p50": 6,
+      "p95": 9.6,
+      "p99": 12.1,
+      "max": 42.4
+    },
+    "gpu": null,
+    "fps": 76.2,
+    "over20": 77,
+    "over33": 1,
+    "stalls": [
+      [
+        1722,
+        325,
+        41.7,
+        42.4
+      ]
+    ]
+  },
+  {
+    "build": "updated",
+    "mode": "frames",
+    "kind": "intel",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 12463,
+    "start": 360,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 976,
+      "mean": 12.288,
+      "p50": 12.5,
+      "p95": 20.8,
+      "p99": 25,
+      "max": 29.2
+    },
+    "cpu": {
+      "n": 976,
+      "mean": 6.236,
+      "p50": 5.9,
+      "p95": 9,
+      "p99": 10.6,
+      "max": 13.4
+    },
+    "gpu": null,
+    "fps": 81.4,
+    "over20": 66,
+    "over33": 0,
+    "stalls": []
+  },
+  {
+    "build": "7c07903",
+    "mode": "timestamp",
+    "kind": "intel",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 12048,
+    "start": 360,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 903,
+      "mean": 13.29,
+      "p50": 12.5,
+      "p95": 25,
+      "p99": 29.2,
+      "max": 37.4
+    },
+    "cpu": {
+      "n": 903,
+      "mean": 6.748,
+      "p50": 6.3,
+      "p95": 10.1,
+      "p99": 11.7,
+      "max": 38.9
+    },
+    "gpu": {
+      "n": 902,
+      "mean": 12.279,
+      "p50": 11.8,
+      "p95": 15.53,
+      "p99": 16.65,
+      "max": 20.05
+    },
+    "fps": 75.2,
+    "over20": 94,
+    "over33": 1,
+    "stalls": [
+      [
+        1726,
+        326,
+        37.4,
+        38.9
+      ]
+    ]
+  },
+  {
+    "build": "updated",
+    "mode": "timestamp",
+    "kind": "intel",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 12144,
+    "start": 361,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 958,
+      "mean": 12.527,
+      "p50": 12.5,
+      "p95": 20.8,
+      "p99": 25.1,
+      "max": 29.3
+    },
+    "cpu": {
+      "n": 958,
+      "mean": 6.606,
+      "p50": 6.3,
+      "p95": 9.7,
+      "p99": 11.7,
+      "max": 15.8
+    },
+    "gpu": {
+      "n": 957,
+      "mean": 11.583,
+      "p50": 11.34,
+      "p95": 14.35,
+      "p99": 15.34,
+      "max": 18.42
+    },
+    "fps": 79.8,
+    "over20": 60,
+    "over33": 0,
+    "stalls": []
+  },
+  {
+    "build": "7c07903",
+    "mode": "frames",
+    "kind": "storm",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 16664,
+    "start": 361,
+    "tick": 1801,
+    "station": 14055.536033108583,
+    "hit": 0,
+    "frame": {
+      "n": 652,
+      "mean": 18.407,
+      "p50": 16.7,
+      "p95": 33.2,
+      "p99": 37.5,
+      "max": 41.7
+    },
+    "cpu": {
+      "n": 652,
+      "mean": 9.071,
+      "p50": 8.5,
+      "p95": 12.8,
+      "p99": 13.9,
+      "max": 16.8
+    },
+    "gpu": null,
+    "fps": 54.3,
+    "over20": 255,
+    "over33": 18,
+    "stalls": [
+      [
+        439,
+        13799,
+        37.6,
+        8.1
+      ],
+      [
+        471,
+        13805,
+        37.5,
+        10.8
+      ],
+      [
+        661,
+        13841,
+        37.4,
+        8.5
+      ],
+      [
+        677,
+        13844,
+        37.5,
+        6.2
+      ],
+      [
+        756,
+        13859,
+        33.4,
+        11.6
+      ],
+      [
+        819,
+        13871,
+        37.5,
+        8.8
+      ],
+      [
+        944,
+        13894,
+        37.6,
+        6.3
+      ],
+      [
+        960,
+        13897,
+        41.7,
+        7.6
+      ],
+      [
+        991,
+        13903,
+        37.5,
+        8.5
+      ],
+      [
+        1055,
+        13915,
+        37.5,
+        8.6
+      ],
+      [
+        1209,
+        13944,
+        37.5,
+        6.9
+      ],
+      [
+        1320,
+        13965,
+        37.5,
+        8.6
+      ],
+      [
+        1462,
+        13992,
+        37.6,
+        8.6
+      ],
+      [
+        1540,
+        14006,
+        41.7,
+        9.8
+      ],
+      [
+        1571,
+        14012,
+        33.4,
+        7.5
+      ],
+      [
+        1635,
+        14024,
+        33.4,
+        9.3
+      ],
+      [
+        1651,
+        14027,
+        37.4,
+        7
+      ],
+      [
+        1730,
+        14042,
+        37.6,
+        7.3
+      ]
+    ]
+  },
+  {
+    "build": "updated",
+    "mode": "frames",
+    "kind": "storm",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 16932,
+    "start": 360,
+    "tick": 1801,
+    "station": 14055.536033108583,
+    "hit": 0,
+    "frame": {
+      "n": 788,
+      "mean": 15.23,
+      "p50": 16.6,
+      "p95": 20.8,
+      "p99": 29.2,
+      "max": 33.3
+    },
+    "cpu": {
+      "n": 788,
+      "mean": 8.932,
+      "p50": 8.4,
+      "p95": 13.2,
+      "p99": 14.1,
+      "max": 15.3
+    },
+    "gpu": null,
+    "fps": 65.7,
+    "over20": 67,
+    "over33": 0,
+    "stalls": []
+  },
+  {
+    "build": "7c07903",
+    "mode": "timestamp",
+    "kind": "storm",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 16453,
+    "start": 363,
+    "tick": 1800,
+    "station": 14055.347884316268,
+    "hit": 0,
+    "frame": {
+      "n": 651,
+      "mean": 18.435,
+      "p50": 16.7,
+      "p95": 25.1,
+      "p99": 37.5,
+      "max": 41.7
+    },
+    "cpu": {
+      "n": 651,
+      "mean": 9.284,
+      "p50": 8.8,
+      "p95": 12.8,
+      "p99": 13.5,
+      "max": 18.6
+    },
+    "gpu": {
+      "n": 651,
+      "mean": 15.893,
+      "p50": 15.07,
+      "p95": 18.74,
+      "p99": 19.46,
+      "max": 21.89
+    },
+    "fps": 54.2,
+    "over20": 257,
+    "over33": 22,
+    "stalls": [
+      [
+        415,
+        13795,
+        37.5,
+        9.5
+      ],
+      [
+        467,
+        13804,
+        37.5,
+        8.9
+      ],
+      [
+        570,
+        13824,
+        37.5,
+        8.6
+      ],
+      [
+        587,
+        13827,
+        33.4,
+        9
+      ],
+      [
+        810,
+        13869,
+        37.5,
+        7.2
+      ],
+      [
+        880,
+        13882,
+        37.6,
+        8.8
+      ],
+      [
+        928,
+        13891,
+        37.5,
+        11.2
+      ],
+      [
+        946,
+        13895,
+        37.5,
+        9.2
+      ],
+      [
+        979,
+        13901,
+        33.4,
+        9
+      ],
+      [
+        1099,
+        13923,
+        37.4,
+        7.4
+      ],
+      [
+        1151,
+        13933,
+        33.4,
+        9.2
+      ],
+      [
+        1184,
+        13939,
+        37.6,
+        7.2
+      ],
+      [
+        1233,
+        13949,
+        33.4,
+        9.1
+      ],
+      [
+        1266,
+        13955,
+        33.4,
+        8
+      ],
+      [
+        1424,
+        13985,
+        37.4,
+        9.6
+      ],
+      [
+        1440,
+        13988,
+        33.4,
+        10.9
+      ],
+      [
+        1561,
+        14010,
+        37.4,
+        8.4
+      ],
+      [
+        1614,
+        14020,
+        37.4,
+        13.5
+      ],
+      [
+        1629,
+        14023,
+        41.6,
+        7.4
+      ],
+      [
+        1715,
+        14039,
+        33.4,
+        9.1
+      ],
+      [
+        1733,
+        14043,
+        37.5,
+        9.9
+      ],
+      [
+        1800,
+        14055,
+        41.7,
+        9.1
+      ]
+    ]
+  },
+  {
+    "build": "updated",
+    "mode": "timestamp",
+    "kind": "storm",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 16111,
+    "start": 361,
+    "tick": 1800,
+    "station": 14055.347884316268,
+    "hit": 0,
+    "frame": {
+      "n": 785,
+      "mean": 15.272,
+      "p50": 16.6,
+      "p95": 20.8,
+      "p99": 29.2,
+      "max": 33.4
+    },
+    "cpu": {
+      "n": 785,
+      "mean": 8.897,
+      "p50": 8.4,
+      "p95": 12.9,
+      "p99": 14.3,
+      "max": 21.1
+    },
+    "gpu": {
+      "n": 788,
+      "mean": 13.282,
+      "p50": 12.65,
+      "p95": 15.6,
+      "p99": 16.12,
+      "max": 18.09
+    },
+    "fps": 65.5,
+    "over20": 71,
+    "over33": 2,
+    "stalls": [
+      [
+        1192,
+        13941,
+        33.4,
+        11.5
+      ],
+      [
+        1582,
+        14014,
+        33.4,
+        10.6
+      ]
+    ]
+  },
+  {
+    "build": "7c07903",
+    "mode": "frames",
+    "kind": "nvidia",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "quality": "high",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1920,
+      1200
+    ],
+    "samples": 4,
+    "readyMs": 15817,
+    "start": 360,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 1585,
+      "mean": 7.566,
+      "p50": 8.3,
+      "p95": 12.5,
+      "p99": 12.6,
+      "max": 70.8
+    },
+    "cpu": {
+      "n": 1585,
+      "mean": 6.877,
+      "p50": 6.4,
+      "p95": 9.9,
+      "p99": 12.3,
+      "max": 38.2
+    },
+    "gpu": null,
+    "fps": 132.2,
+    "over20": 5,
+    "over33": 2,
+    "stalls": [
+      [
+        1724,
+        325,
+        37.5,
+        38.2
+      ],
+      [
+        1739,
+        328,
+        70.8,
+        8.1
+      ]
+    ]
+  },
+  {
+    "build": "updated",
+    "mode": "frames",
+    "kind": "nvidia",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "quality": "high",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1920,
+      1200
+    ],
+    "samples": 4,
+    "readyMs": 17937,
+    "start": 360,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 1480,
+      "mean": 8.1,
+      "p50": 8.3,
+      "p95": 12.5,
+      "p99": 12.6,
+      "max": 17.6
+    },
+    "cpu": {
+      "n": 1480,
+      "mean": 7.439,
+      "p50": 7,
+      "p95": 10.3,
+      "p99": 13.7,
+      "max": 15.4
+    },
+    "gpu": null,
+    "fps": 123.5,
+    "over20": 0,
+    "over33": 0,
+    "stalls": []
+  },
+  {
+    "build": "7c07903",
+    "mode": "timestamp",
+    "kind": "nvidia",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "quality": "high",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1920,
+      1200
+    ],
+    "samples": 4,
+    "readyMs": 14008,
+    "start": 360,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 1589,
+      "mean": 7.547,
+      "p50": 8.3,
+      "p95": 12.5,
+      "p99": 12.6,
+      "max": 75
+    },
+    "cpu": {
+      "n": 1589,
+      "mean": 6.781,
+      "p50": 6.3,
+      "p95": 9.7,
+      "p99": 12.4,
+      "max": 37.5
+    },
+    "gpu": {
+      "n": 1587,
+      "mean": 6.812,
+      "p50": 6.68,
+      "p95": 8.39,
+      "p99": 11.67,
+      "max": 14.29
+    },
+    "fps": 132.5,
+    "over20": 2,
+    "over33": 2,
+    "stalls": [
+      [
+        1721,
+        325,
+        37.6,
+        37.5
+      ],
+      [
+        1738,
+        328,
+        75,
+        5.6
+      ]
+    ]
+  },
+  {
+    "build": "updated",
+    "mode": "timestamp",
+    "kind": "nvidia",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "quality": "high",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1920,
+      1200
+    ],
+    "samples": 4,
+    "readyMs": 17262,
+    "start": 360,
+    "tick": 1800,
+    "station": 339.64991876463336,
+    "hit": 0,
+    "frame": {
+      "n": 1516,
+      "mean": 7.911,
+      "p50": 8.3,
+      "p95": 12.5,
+      "p99": 12.6,
+      "max": 20.9
+    },
+    "cpu": {
+      "n": 1516,
+      "mean": 7.174,
+      "p50": 6.7,
+      "p95": 10.1,
+      "p99": 13.1,
+      "max": 21.3
+    },
+    "gpu": {
+      "n": 1514,
+      "mean": 7.099,
+      "p50": 6.95,
+      "p95": 9.63,
+      "p99": 11.53,
+      "max": 15.4
+    },
+    "fps": 126.4,
+    "over20": 2,
+    "over33": 0,
+    "stalls": []
+  },
+  {
+    "build": "7c07903",
+    "mode": "stress",
+    "kind": "intel-tape",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 11734,
+    "start": 601,
+    "tick": 2040,
+    "station": 587.3944255317671,
+    "hit": 1,
+    "frame": {
+      "n": 891,
+      "mean": 13.455,
+      "p50": 12.5,
+      "p95": 24.9,
+      "p99": 29.2,
+      "max": 45.9
+    },
+    "cpu": {
+      "n": 891,
+      "mean": 7.026,
+      "p50": 6.5,
+      "p95": 10.8,
+      "p99": 13.5,
+      "max": 45
+    },
+    "gpu": {
+      "n": 889,
+      "mean": 12.201,
+      "p50": 11.73,
+      "p95": 15.4,
+      "p99": 16.78,
+      "max": 18.94
+    },
+    "fps": 74.3,
+    "over20": 97,
+    "over33": 2,
+    "stalls": [
+      [
+        1538,
+        429,
+        37.5,
+        38.8
+      ],
+      [
+        1988,
+        570,
+        45.9,
+        45
+      ]
+    ],
+    "events": [
+      [
+        24,
+        "createRenderPipeline",
+        "renderPipeline_MeshStandardNodeMaterial_146",
+        "vertex",
+        "fragment"
+      ],
+      [
+        311,
+        "createShaderModule",
+        "vertex_ShadowMaterial",
+        1636
+      ],
+      [
+        311,
+        "createShaderModule",
+        "fragment_ShadowMaterial",
+        1186
+      ],
+      [
+        311,
+        "createRenderPipeline",
+        "renderPipeline_ShadowMaterial_270",
+        "vertex_ShadowMaterial",
+        "fragment_ShadowMaterial"
+      ],
+      [
+        1539,
+        "createTexture",
+        256,
+        256,
+        "rgba8unorm-srgb",
+        ""
+      ],
+      [
+        1539,
+        "createRenderPipeline",
+        "renderPipeline_MeshStandardNodeMaterial_319",
+        "vertex",
+        "fragment"
+      ],
+      [
+        1990,
+        "createTexture",
+        256,
+        256,
+        "rgba8unorm-srgb",
+        ""
+      ]
+    ]
+  },
+  {
+    "build": "updated",
+    "mode": "stress",
+    "kind": "intel-tape",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "quality": "low",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "browser": "159.0.8154.113",
+    "render": [
+      1280,
+      800
+    ],
+    "readyMs": 12991,
+    "start": 600,
+    "tick": 2040,
+    "station": 587.3944255317671,
+    "hit": 2,
+    "frame": {
+      "n": 967,
+      "mean": 12.398,
+      "p50": 12.5,
+      "p95": 20.8,
+      "p99": 25,
+      "max": 29.3
+    },
+    "cpu": {
+      "n": 967,
+      "mean": 6.667,
+      "p50": 6.4,
+      "p95": 9.6,
+      "p99": 10.9,
+      "max": 13.3
+    },
+    "gpu": {
+      "n": 964,
+      "mean": 11.582,
+      "p50": 11.34,
+      "p95": 14.22,
+      "p99": 15.14,
+      "max": 15.99
+    },
+    "fps": 80.7,
+    "over20": 53,
+    "over33": 0,
+    "stalls": [],
+    "events": []
+  }
+]

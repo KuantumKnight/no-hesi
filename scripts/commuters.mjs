@@ -13,6 +13,7 @@ import {Matrix4} from 'three'
 // is straight, unlike the 28.7-degree steering pose of its front wheels.
 const rubber=[2,3,3],glass=[3,5,7],dark=[4,5,6],steel=[32,36,40],silver=[92,99,106]
 const box=[151,157,161],red=[255,3,1],white=[168,204,255],orange=[144,36,2],grey=[54,58,61]
+const black=[6,7,7],gloss=[12,13,14],shade=[2,2,3],disc=[34,36,38]
 const cars=[
   {
     id:'e180',source:'2014_toyota_corolla_e180_eu_with_interior.glb',
@@ -73,7 +74,10 @@ const cars=[
     paint:[2120],dark:[2063,2066,2072,2078,2081,2084,2087,2090,2093,2096,2099,2102,2129],
     silver:[2060],orange:[2137],
     split:{2135:(x,y,z)=>z>2.09&&y<1.03?white:glass,2139:(x,y,z)=>z<-1.96||y>1.7?red:dark},
-    wheelGroup:[518,902]
+    wheelGroup:[518,902],
+    // Keep the real spokes and rebuild the rest: simplifying the whole wheel
+    // left lumpy tires and a shredded rim. Radii and widths in metres.
+    round:{rim:.302,width:.157,face:.018,spokes:10,caliper:[118,7,6]}
   },{
     id:'190e',source:'1990_mercedes-benz_190e_2.5-16_evolution_ii.glb',
     hash:'27a95a23abd35b9d726aacdd9b27dac167c0f230d56121f74a2247ff856132b9',
@@ -134,8 +138,10 @@ function exterior(car,nodes,hubs){
         if(wheel){
           const radius=Math.hypot(Y-y,Z-z)
           if(Math.abs(X-x)>.21||radius>r+.018)continue
+          if(car.round&&(radius>car.round.rim||X-x<car.round.face))continue
           group=parts.wheel
-          if(car.tire)rgb=car.tire.includes(id)?rubber:car.rim.includes(id)?grey:steel
+          if(car.round)rgb=radius>.27?gloss:black
+          else if(car.tire)rgb=car.tire.includes(id)?rubber:car.rim.includes(id)?grey:steel
           else{
             // Some sources have the rim and the tyre on the same material.
             const edge=[a,b,c].some(v=>Math.hypot(pos[v+1]-y,pos[v+2]-z)>.79*r)
@@ -269,6 +275,75 @@ function reduce(src,target,far,wheel=false){
   return out
 }
 
+// Revolve a profile of [across, radius] points around the axle. Normals face
+// away from the left of the path, or toward the axle when inward is set.
+function revolve(dst,profile,sectors,color,inward=false){
+  const flip=inward?-1:1
+  for(let k=0;k+1<profile.length;k++){
+    const [x0,r0]=profile[k],[x1,r1]=profile[k+1],start=dst.p.length/3
+    const len=Math.hypot(x1-x0,r1-r0),nx=-(r1-r0)/len*flip,nr=(x1-x0)/len*flip
+    for(let i=0;i<=sectors;i++){
+      const a=i/sectors*2*Math.PI,c=Math.cos(a),s=Math.sin(a)
+      for(const [px,pr] of [[x0,r0],[x1,r1]]){
+        dst.p.push(px,pr*c,pr*s)
+        dst.n.push(nx,nr*c,nr*s)
+        dst.color.push(...color)
+      }
+      if(i<sectors){
+        const v=start+2*i
+        for(const [a,b,c] of [[v,v+2,v+1],[v+1,v+2,v+3]])dst.indices.push(...(inward?[a,c,b]:[a,b,c]))
+      }
+    }
+  }
+}
+// Round tire, wheel well and brake disc for a car whose source spokes are kept.
+function roundWheel(dst,car,r,far){
+  const {rim,width:w,spokes}=car.round,sectors=far?18:36
+  const tire=far?[[-w,rim],[-w*.86,r],[w*.86,r],[w,rim+.02],[w*.9,rim-.008]]
+    :[[-w*.92,rim],[-w,rim+.045],[-w*.9,r-.012],[-w*.72,r],[w*.72,r],[w*.9,r-.012],[w,rim+.045],[w*.92,rim-.006]]
+  revolve(dst,tire,sectors,rubber)
+  // Close the back, which shows under the car on the far side.
+  revolve(dst,[[-w*.9,.001],[-w*.9,rim+.004]],sectors,shade)
+  // One clean lip covers the seam between the rim and the tire.
+  revolve(dst,far?[[w+.001,rim+.022],[w*.88,rim-.03]]:[[w-.004,rim+.013],[w+.002,rim+.006],[w+.002,rim-.008],[w*.9,rim-.02]],sectors,gloss)
+  if(far){
+    revolve(dst,[[.03,rim],[.03,.001]],sectors,shade)
+    revolve(dst,[[.028,rim-.028],[w*.9,rim-.028]],sectors,shade,true)
+    // Paired spokes, narrow at the hub and forked at the rim.
+    for(let i=0;i<spokes;i++){
+      const a=(i+.5)/spokes*2*Math.PI,start=dst.p.length/3
+      for(const [rad,half,x] of [[.03,.012,.1],[.03,-.012,.1],[rim-.015,.021,w*.86],[rim-.015,-.021,w*.86]]){
+        dst.p.push(x,rad*Math.cos(a)-half*Math.sin(a),rad*Math.sin(a)+half*Math.cos(a))
+        dst.n.push(1,0,0)
+        dst.color.push(...black)
+      }
+      dst.indices.push(start,start+1,start+2,start+1,start+3,start+2)
+    }
+  }else{
+    revolve(dst,[[-w*.92,rim-.004],[w*.8,rim-.02]],sectors,shade,true)
+    revolve(dst,[[-.035,.215],[-.035,.06]],sectors,disc)
+    revolve(dst,[[-.06,rim],[-.06,.001]],18,shade)
+  }
+}
+// The brake calipers stay with the body while the wheels turn.
+function calipers(dst,car,hubs){
+  for(const [x,y,z] of hubs){
+    const side=Math.sign(x),behind=z>0?-1:1,start=dst.p.length/3,steps=5
+    for(let i=0;i<=steps;i++){
+      const a=(i/steps-.5)*1.05,c=Math.cos(a)*behind,s=Math.sin(a)
+      for(const rad of [.15,.238]){
+        dst.p.push(x+side*.004,y+rad*s,z+rad*c)
+        dst.n.push(side,0,0)
+        dst.color.push(...car.round.caliper)
+      }
+      if(i<steps){
+        const v=start+2*i
+        for(const t of [[v,v+1,v+2],[v+1,v+3,v+2]])dst.indices.push(...(side*behind>0?[t[0],t[2],t[1]]:t))
+      }
+    }
+  }
+}
+
 function placeWheels(dst,wheel,hubs){
   for(const [x,y,z] of hubs){
     const sign=Math.sign(x),start=dst.p.length/3
@@ -281,7 +356,9 @@ function placeWheels(dst,wheel,hubs){
   }
 }
 
-for(const car of cars){
+// ONLY=g63 rebuilds one car and leaves the others and their credits alone.
+const only=process.env.ONLY
+for(const car of only?cars.filter(c=>c.id===only):cars){
   const src=await readFile('3d model hunt-sarvesh/'+car.source)
   assert.equal(createHash('sha256').update(src).digest('hex'),car.hash)
   const input=(await io.readBinary(src)).getRoot()
@@ -304,7 +381,13 @@ for(const car of cars){
     let triangles=0
     for(const [type,target] of Object.entries(limits)){
       const data=reduce(parts[type],target,far,type==='wheel')
-      if(type==='trim'&&far)placeWheels(data,reduce(parts.wheel,220,true,true),hubs)
+      if(type==='trim'&&far){
+        const wheel=car.round?part():reduce(parts.wheel,220,true,true)
+        if(car.round)roundWheel(wheel,car,y,true)
+        placeWheels(data,wheel,hubs)
+      }
+      if(car.round&&type==='wheel')roundWheel(data,car,y,false)
+      if(car.round&&type==='trim'&&!far)calipers(data,car,hubs)
       const {indices,p,n,color}=data
       const name=(far?'far_':'near_')+type
       assert(indices.length&&p.length===n.length&&p.length/3<65536,car.id+'/'+name)
@@ -330,4 +413,4 @@ for(const car of cars){
   await writeFile('public/'+file,await io.writeBinary(output))
   credits.push(credit)
 }
-await writeFile('assets/commuters.json',JSON.stringify(credits,null,2)+'\n')
+if(!only)await writeFile('assets/commuters.json',JSON.stringify(credits,null,2)+'\n')

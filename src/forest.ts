@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {fadeLength,foliage,LEAD,plantPatch,plantBatches,plantView,visiblePlants} from './foliage.ts'
+import {fadeLength,foliage,LEAD,plantPatch,plantBatches,plantView,splitGrove,visiblePlants} from './foliage.ts'
 import {STREETS,type Terrain} from './landscape.ts'
 import type {Sky} from './suns.ts'
 import {coastalOpening,roadExclusion,understory} from './understory.ts'
@@ -115,7 +115,7 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
     }
     const patch=trees.length?plantPatch(trees,looks,widths,new T.Sphere(
       new T.Vector3((ci+.5)*CHUNK,(low+high)/2+12,(cj+.5)*CHUNK),Math.hypot(CHUNK*.71+15,(high-low)/2+24)),end):null
-    return {patch,x:(ci+.5)*CHUNK,z:(cj+.5)*CHUNK}
+    return {groves:patch?splitGrove(patch,ci*CHUNK,cj*CHUNK,CHUNK):[],x:(ci+.5)*CHUNK,z:(cj+.5)*CHUNK}
   }
   let lastX=Infinity,lastZ=Infinity,refresh=false,pending=true
   function update(x:number,z:number,jump=false){
@@ -138,11 +138,14 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
     for(const [key,chunk] of chunks){
       const d=Math.hypot(Math.max(0,Math.abs(chunk.x-x)-CHUNK/2),Math.max(0,Math.abs(chunk.z-z)-CHUNK/2))
       if(d>reach+CHUNK*1.6){chunks.delete(key);continue}
-      const patch=chunk.patch
-      if(!patch || d>=reach+LEAD)continue
-      patch.count=visiblePlants(patch,d)
-      patch.casts=d<140
-      batch.patches.push(patch)
+      if(d>=reach+LEAD)continue
+      for(const patch of chunk.groves){
+        const {center,radius}=patch.bounds
+        const nearest=Math.max(d,Math.sqrt((center.x-x)**2+(center.z-z)**2)-radius)
+        patch.count=visiblePlants(patch,nearest)
+        patch.casts=d<140 && nearest<230
+        if(patch.count)batch.patches.push(patch)
+      }
     }
     const streaming=(!jump && wanted.length>1) || pendingBrush
     refresh=jump || (pending && !streaming)

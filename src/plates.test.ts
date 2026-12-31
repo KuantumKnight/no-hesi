@@ -38,6 +38,11 @@ test('plates and all truck markings inherit only their own car shade in each vie
   checkGains([...Array(5).fill(1),...Array(13).fill(.8)])
   assert.equal(Math.floor(16*uv.getX(0)),3)
   assert.equal(Math.floor(32*(1-uv.getY(0))),0)
+  // Warm-up must neither re-draw a stale plate nor submit zero indices.
+  batch.flush(true)
+  assert.equal(mesh.visible,true)
+  assert.equal(mesh.geometry.drawRange.count,6)
+  assert.ok(p.array.slice(0,12).every(n=>n===0))
   checkGains([])
   assert.equal(mesh.visible,false)
 })

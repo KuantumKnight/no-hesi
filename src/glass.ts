@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {abs,acos,atan,dFdx,dFdy,exp,float,floor,fract,hash,max,min,mix,mrt,normalGeometry,positionGeometry,screenUV,sin,smoothstep,step,uniform,varying,vec2,vec3,vec4,velocity,viewportMipTexture,texture} from 'three/tsl'
+import {Fn,If,abs,acos,atan,dFdx,dFdy,exp,float,floor,fract,hash,max,min,mix,mrt,normalGeometry,positionGeometry,screenUV,sin,smoothstep,step,uniform,varying,vec2,vec3,vec4,velocity,viewportMipTexture,texture} from 'three/tsl'
 import {rainClock} from './weather.ts'
 import {blades,wipers as motor} from './wipers.ts'
 
@@ -214,16 +214,31 @@ export function rainGlass(player:T.Object3D,windows:readonly T.Material[],eye:T.
     const on=screen.mul(smoothstep(REST-.01,REST+.06,turn)).mul(smoothstep(REST+ARC+.03,REST+ARC-.02,turn))
     const bead=sin(turn.mul(reach*260)).mul(sin(turn.mul(reach*97).add(2))).mul(.6).add(.75).max(.15).mul(.0034),rim=range.sub(reach+.003)
     wet=over(wet,{tilt:out.mul(rim.div(bead).clamp(-1,1)),mask:smoothstep(bead.add(pixel),bead.mul(.35),abs(rim)).mul(on).mul(pouring.min(1)).mul(.8)})
-    // Drops thrown off the tip as it passes, slowed at once by the glass.
-    for(let k=0;k<(economy?3:5);k++){
-      const cell=.058,id=floor(turn.div(cell).add(k*.37)),key=id.add(k*41+reach*900),r=(n:number)=>hash(key.add(n*613).add(500))
-      const middle=id.sub(k*.37).add(r(1).mul(.5).add(.25)).mul(cell),{age:t,way}=since(middle),went=exp(t.mul(-9)).oneMinus()
-      const x=turn.sub(middle).mul(range).sub(way.mul(went).mul(r(2)).mul(.009)),y=range.sub(reach+.004).sub(went.mul(r(3).mul(.11).add(.014)))
-      const size=r(4).mul(.0036).add(.0022),fast=exp(t.mul(-7)),p2=vec2(x,y.mul(mix(float(1),y.greaterThan(0).select(float(.8),float(.2)),fast))).div(size),edge=p2.length()
-      const shown=step(r(5),pouring.mul(.9).add(.12)).mul(smoothstep(r(6).mul(.7).add(.55),.25,t)).mul(on)
-      wet=over(wet,{tilt:along.mul(p2.x).add(out.mul(p2.y)).div(edge.max(1)),mask:smoothstep(1,float(1).sub(pixel.div(size).mul(1.7).add(.25)).max(0),edge).mul(shown)})
-    }
-    return wet
+    // Thrown water travels 4–128 mm beyond the tip. Even the longest
+    // stretched bead adds at most 5.8 / 0.2 = 29 mm. Skip those layers
+    // across the rest of the windscreen and on every door window.
+    const layers=economy?3:5
+    const result=Fn(()=>{
+      const base=vec3(wet.tilt,wet.mask).toVar()
+      // An empty layer still premultiplies the underlying tilt by its mask.
+      let empty=base.xy
+      for(let k=0;k<layers;k++)empty=empty.mul(base.z)
+      const water=vec3(empty,base.z).toVar()
+      If(on.greaterThan(0).and(range.greaterThan(reach-.03)).and(range.lessThan(reach+.16)),()=>{
+        let spray:Water={tilt:base.xy,mask:base.z}
+        for(let k=0;k<layers;k++){
+          const cell=.058,id=floor(turn.div(cell).add(k*.37)),key=id.add(k*41+reach*900),r=(n:number)=>hash(key.add(n*613).add(500))
+          const middle=id.sub(k*.37).add(r(1).mul(.5).add(.25)).mul(cell),{age:t,way}=since(middle),went=exp(t.mul(-9)).oneMinus()
+          const x=turn.sub(middle).mul(range).sub(way.mul(went).mul(r(2)).mul(.009)),y=range.sub(reach+.004).sub(went.mul(r(3).mul(.11).add(.014)))
+          const size=r(4).mul(.0036).add(.0022),fast=exp(t.mul(-7)),p2=vec2(x,y.mul(mix(float(1),y.greaterThan(0).select(float(.8),float(.2)),fast))).div(size),edge=p2.length()
+          const shown=step(r(5),pouring.mul(.9).add(.12)).mul(smoothstep(r(6).mul(.7).add(.55),.25,t)).mul(on)
+          spray=over(spray,{tilt:along.mul(p2.x).add(out.mul(p2.y)).div(edge.max(1)),mask:smoothstep(1,float(1).sub(pixel.div(size).mul(1.7).add(.25)).max(0),edge).mul(shown)})
+        }
+        water.assign(vec3(spray.tilt,spray.mask))
+      })
+      return water
+    })().toVar()
+    return {tilt:result.xy,mask:result.z}
   }
   let water=beads(.0062,9001,.8,.34,.3)
   water=over(water,beads(.0125,5003,.7,.4,.9))
@@ -266,6 +281,8 @@ export function rainGlass(player:T.Object3D,windows:readonly T.Material[],eye:T.
     .max(plain.mul(.64))
   const hazed=economy?vec3(.62,.68,.74).mul(glare):mix(mix(plain,bent,smear.min(1)),vec3(.62,.68,.74).mul(glare),film.mul(.07))
   const material=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false})
+  // Each pane is a sheet, so no second back-to-front draw is needed.
+  material.forceSinglePass=true
   // The compact preset blends over the picture. Weigh the haze and the drop by
   // what each one covers, or the soft rim of every drop turns into a pale ring.
   // Its picture of the road is a frame old and already holds this very drop, so
@@ -304,6 +321,7 @@ export function rainGlass(player:T.Object3D,windows:readonly T.Material[],eye:T.
   }
   const sweeping=passing(0x0b0c0d,.42,.026),rubber=passing(0x050505,.75,.02,3),fittings=passing(0x0b0c0d,.42,.026,3)
   const fanned=new T.MeshBasicNodeMaterial({color:0x08090a,transparent:true,depthWrite:false,side:T.DoubleSide})
+  fanned.forceSinglePass=true
   {
     const r=positionGeometry.x.max(.01),blur=r.mul(rate).mul(.02),q=positionGeometry.y.abs().div(blur.mul(.5).add(.012))
     fanned.opacityNode=smoothstep(1,0,q).mul(smeared(.026)).mul(smeared(.026).oneMinus()).mul(2.4).min(.62)

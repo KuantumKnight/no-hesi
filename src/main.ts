@@ -3,7 +3,8 @@ import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
-import {distance,follow,STARTS,wrap,districtName,TUNNEL} from './road.ts'
+import {follow,STARTS,wrap,districtName,TUNNEL} from './road.ts'
+import {createPresentation} from './presentation.ts'
 import {createHud} from './hud.ts'
 import {jolt} from './style.ts'
 import {lit} from './signals.ts'
@@ -26,11 +27,12 @@ const audio = new DriveAudio()
 const keys = new Set<string>()
 let laneChangeSensitivity=1, brakePower=2, assist=true, rain=0, manual=false, signal=0, signalFrom=0
 const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
-let current:Frame, previous:Frame, at=0
+const {receive,sample:interpolated}=createPresentation()
+let current:Frame
+let racers:{id:number,model:number}[]=[]
 worker.onmessage = ({data}) => {
-  previous=current
-  current=data.frame
-  at=data.at
+  if(data.racers)racers=data.racers
+  current=receive(data.frame,data.at-performance.timeOrigin)
 }
 function fail(e:unknown){
   console.error(e)
@@ -41,30 +43,6 @@ function fail(e:unknown){
   status.textContent=String(e instanceof Error ? e.message : e)
 }
 worker.onerror=e=>fail(e.message)
-// Presentation owns this scratch space. The two worker frames stay immutable.
-const blendedTraffic:Frame['traffic']=[]
-function interpolated(now:number) {
-  if(!previous || previous.tick>=current.tick) return current
-  // The worker can publish several simulation steps at once. Present one
-  // tick behind its timeline, even after several ticks of catch-up.
-  const steps=current.tick-previous.tick
-  const blend=Math.min(1,Math.max(0,1+((now+performance.timeOrigin-at)*.12-1)/steps))
-  if(blend===1)return current
-  const p=current.player,q=previous.player
-  if(p.model!==q.model || Math.abs(distance(p.s,q.s))>5) return current
-  const mix=(a:number,b:number)=>a+(b-a)*blend
-  const player={...p,s:wrap(q.s+distance(p.s,q.s)*blend),d:mix(q.d,p.d),steer:mix(q.steer,p.steer),
-    yaw:Math.abs(q.yaw-p.yaw)<3?mix(q.yaw,p.yaw):p.yaw,pitch:mix(q.pitch,p.pitch),roll:mix(q.roll,p.roll)}
-  const time=steps*(blend-1)/120
-  for(let i=0;i<current.traffic.length;i++){
-    const car=current.traffic[i]
-    const pose=blendedTraffic[i]??={...car}
-    Object.assign(pose,car)
-    pose.s=wrap(car.s+time*car.speed*Math.cos(car.yaw))
-  }
-  blendedTraffic.length=current.traffic.length
-  return {tick:mix(previous.tick,current.tick),player,traffic:blendedTraffic}
-}
 function activePad(){return navigator.getGamepads?.().find(g=>g?.connected)}
 function controls(pad:Gamepad|null|undefined):DriverInput {
   const button=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
@@ -155,7 +133,7 @@ async function main() {
     updateGraphics()
     if(test)changes.push({tick:current.tick,...view.dimensions()})
   }
-  let padButtons=0, lastFeedback=0, lastStation=0
+  let padButtons=0, lastFeedback=0
   const showFps=document.querySelector<HTMLInputElement>('#showFps')!
   const fps=document.querySelector<HTMLElement>('#fps')!
   const reading=fps.querySelector('b')!
@@ -615,10 +593,10 @@ async function main() {
         audio.update(frame,mode===0,around)
         showSignals()
         // Score the worker's own frames. Presented poses are interpolated.
-        for(const {kind,combo,side,gap} of hud.update(current,now)){
+        for(const {kind,combo,side,gap,chain} of hud.update(current,now)){
           if(kind==='pass')continue
           const strength=kind==='close'?.55:kind==='razor'?.85:1
-          audio.accent(side,strength,combo)
+          audio.accent(side,strength,combo,chain)
           view.pulse(jolt(gap))
           if(pad?.vibrationActuator?.playEffect){
             lastFeedback=now
@@ -639,7 +617,7 @@ async function main() {
       if(!warmed) {
         // Cover both light environments and rear-camera material variants.
         // These are presentation-only frames. The worker is still paused at tick 0.
-        view.setWarming(true)
+        view.setWarming(true,racers)
         view.render(previewFrame(TUNNEL[0]+160),0,now-100,+fov.value)
         view.render(frame,0,now,+fov.value)
         view.setWarming(false)

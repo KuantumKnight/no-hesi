@@ -1,4 +1,5 @@
 import {createSim} from './sim.ts'
+import {DT} from './dynamics.ts'
 import type {DriverInput} from './types.ts'
 
 const sim = createSim(43)
@@ -8,7 +9,7 @@ let input: DriverInput = {steer:0, throttle:0, brake:0, handbrake:false, analog:
 let tape:{first:number,inputs:DriverInput[]}|undefined
 let model = 0
 let playing = false, reset = false, shift = 0
-const step = 1000/120
+const step = 1000*DT
 let next = performance.now()
 
 function publish() {
@@ -32,7 +33,9 @@ function pump(){
     } while (now>=next)
     publish()
   }
-  timer=setTimeout(pump,Math.max(1,next-performance.now()))
+  // A fractional delay is truncated. Waking just before the deadline
+  // would cost another clamped timer before we can publish that tick.
+  timer=setTimeout(pump,Math.max(1,Math.ceil(next-performance.now())))
 }
 let timer: ReturnType<typeof setTimeout>
 onmessage = ({data})=>{
@@ -54,4 +57,7 @@ onmessage = ({data})=>{
     else publish()
   }
 }
-publish()
+// IDs and body types stay fixed when traffic recycles. Send this small roster
+// just once so the renderer can stamp the raised plates during loading.
+const racers=sim.snapshot().cars.filter(car=>car.highSpeed).map(({id,model})=>({id,model}))
+postMessage({frame:sim.read(),at:performance.timeOrigin+next-step,racers})

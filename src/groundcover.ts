@@ -75,6 +75,9 @@ export async function createGroundcover(scene:T.Object3D,terrain:Terrain,details
     const lift=positionGeometry.y.mul(.62).add(.42)
     m.colorNode=leaf.rgb.mul(tint).mul(lift)
     m.opacityNode=leaf.a
+    m.alphaToCoverage=true
+    m.alphaTestNode=T.TSL.Fn(builder=>builder.renderer.currentSamples>1?
+      leaf.a.fwidth().min(.6).mul(-.5).add(.38):float(.38))()
     m.normalNode=transformNormalToView(normalize(vec3(look.z.sub(.5).mul(.5),1,look.x.div(8).sub(.45).mul(.5))))
     m.aoNode=shade.sky.mul(lift)
     m.emissiveNode=leaf.rgb.mul(tint).mul(lift).mul(shade.sun).mul(glow)

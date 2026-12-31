@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { Fn, abs, attribute, cameraPosition, clamp, color, cos, float, fract, max, min, mix, normalMap, normalWorld, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
+import { Fn, If, abs, attribute, cameraPosition, clamp, color, cos, float, fract, max, min, mix, normalMap, normalWorld, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
 import {BlockLoader} from './blocks.ts'
 import { OUTDOOR_LAMPS, TUNNEL_LAMPS } from './roadLights.ts'
 import { mountainShade, type Terrain } from './landscape.ts'
@@ -65,19 +65,32 @@ export async function pavement(terrain:Terrain,compressed=false) {
   const rubber=texture(patchMap,vec2(d.mul(1.82),s.mul(.027))).r
   const polish=smoothstep(.65,.06,wheel).mul(travelled)
   const track=polish.mul(smoothstep(.81,.58,rubber).mul(.7).add(.53))
-  const aa=max(float(.012),marks.fwidth().mul(.58))
-  const line=(x:typeof edge)=>smoothstep(float(.08).add(aa),float(.08).sub(aa),x)
-  const broken=line(dash).mul(smoothstep(.34,.29,fract(s.div(12.5))))
+  // Integrate paint over the pixel footprint in road metres. A distant stripe
+  // narrower than a pixel can cover at most its own width divided by that pixel.
+  const across=d.fwidth().max(.024).reciprocal(),depth=s.fwidth().max(.024),along=depth.reciprocal()
+  const line=(x:T.Node<'float'>,width=.16,scale=across)=>
+    float(width*.5).sub(x).mul(scale).add(.5).min(scale.mul(width)).clamp()
+  // Integral of a repeating dash, with its mean removed to stay continuous
+  // across the wrap. Beyond one whole period only the mean coverage remains.
+  const dashes=(period:number,duty:number)=>{
+    const phase=fract(s.div(period)),half=depth.mul(.5/period).min(.5)
+    const integral=(at:T.Node<'float'>)=>{
+      const t=fract(at)
+      return t.min(duty).sub(t.mul(duty))
+    }
+    return integral(phase.add(half)).sub(integral(phase.sub(half))).mul(period).mul(along).add(duty).clamp()
+  }
+  const broken=line(dash).mul(dashes(12.5,.315))
   // Beside an exit the solid edge opens into short, close dashes.
-  const open=mix(float(1),smoothstep(.56,.5,fract(s.div(5))),step(.5,place.x).mul(step(0,d)))
+  const open=mix(float(1),dashes(5,.53),step(.5,place.x).mul(step(0,d)))
   const white=max(broken,line(edge).mul(open)),amber=line(shoulder)
   const chips=texture(cavities,vec2(d.mul(1.6),s.mul(.88))).r
   const stripe=max(white,amber).mul(smoothstep(.36,.69,chips)).mul(smoothstep(.53,.76,rubber).mul(.36).add(.64))
-  const paint=mix(color(0xe9e8dd),color(0xf5ab22),amber)
-  const joint=smoothstep(.036,.012,abs(fract(s.div(50)).sub(.5)).mul(50))
+  const paint=mix(color(0xf5ab22),color(0xe9e8dd),step(3.6,marks))
+  const joint=line(abs(fract(s.div(50)).sub(.5)).mul(50),.048,along)
   // Sealed cracks and older repairs, darker than the sun-bleached surface.
   const fault=abs(fract(d.mul(.227).add(wander.mul(.84)).add(chips.sub(.8).mul(.045))).sub(.5)).mul(4.4)
-  const seal=smoothstep(.049,.014,fault).mul(smoothstep(.698,.756,texture(patchMap,vec2(d.mul(.12),s.mul(.023))).r))
+  const seal=line(fault,.063).mul(smoothstep(.698,.756,texture(patchMap,vec2(d.mul(.12),s.mul(.023))).r))
   const bleach=texture(patchMap,vec2(d.mul(.13),s.mul(.043))).r.sub(.71)
   const mottled=base.mul(vec3(3.85,3.88,3.94)).mul(bleach.mul(1.75).add(1))
   const verge=smoothstep(12.96,13,marks).add(smoothstep(1.65,1.6,marks))
@@ -89,10 +102,10 @@ export async function pavement(terrain:Terrain,compressed=false) {
     .mul(track.mul(.32).oneMinus()).mul(joint.mul(.7).oneMinus()).mul(seal.mul(.64).oneMinus())
   // A recessed rumble strip along the outside shoulder and reflective
   // pavement markers in the gaps between broken lane lines.
-  const rumble=smoothstep(.23,.16,abs(marks.sub(13.29))).mul(smoothstep(.13,.036,s.fwidth()))
+  const rumble=smoothstep(.23,.16,abs(marks.sub(13.29))).mul(smoothstep(.13,.036,depth))
     .mul(smoothstep(.1,.049,abs(fract(s.div(.32)).sub(.5)).mul(.32))).mul(open)
   const stud=smoothstep(.087,.054,dash).mul(smoothstep(.095,.048,abs(fract(s.div(12.5)).sub(.68)).mul(12.5)))
-    .mul(smoothstep(.28,.09,s.fwidth()))
+    .mul(smoothstep(.28,.09,depth))
   const residual=texture(patchMap,vec2(d.mul(.27),s.mul(.14))).r.sub(.71)
   const falling=rainfall.mul(place.y.oneMinus()).mul(surface.y.oneMinus())
   const damp=max(surface.x,dampness.mul(place.y.oneMinus())).max(falling.mul(.8))
@@ -106,8 +119,13 @@ export async function pavement(terrain:Terrain,compressed=false) {
   const asphaltColor=tarmac.mul(rumble.mul(.53).oneMinus()).mul(water.mul(.38).oneMinus())
   mat.colorNode=mix(mix(asphaltColor,paint,stripe.mul(.78).max(stud)),snowy,cover)
   mat.roughnessNode=mix(clamp(float(.78).sub(water.mul(.68)).add(grain.sub(.83).mul(1.3)).sub(track.mul(.15)).sub(seal.mul(.24)),.1,.95),float(.6),cover)
-  const rings=ripples(vec2(d,s)).mul(falling).mul(water.mul(.75).add(.12)).mul(smoothstep(34,8,positionWorld.distance(cameraPosition)))
-  // Rings live in the road's own coordinates, like the scanned surface under them.
+  // Skip both procedural wave fields on dry, covered and distant pavement.
+  const rings=Fn(()=>{
+    const result=vec2(0).toVar()
+    const strength=falling.mul(smoothstep(34,8,positionWorld.distance(cameraPosition))).toVar()
+    If(strength.greaterThan(0),()=>{result.assign(ripples(vec2(d,s)).mul(strength))})
+    return result.mul(water.mul(.75).add(.12))
+  })()
   mat.normalNode=normalMap(texture(normal,u).rgb.add(vec3(rings.mul(.6),0)),vec2(.82).mul(float(1).sub(water.mul(.8))))
   mat.envMapIntensity=.8
   mat.receivedShadowNode=shaded as unknown as typeof mat.receivedShadowNode
@@ -134,7 +152,7 @@ export async function pavement(terrain:Terrain,compressed=false) {
   snow.receivedShadowNode=shaded as unknown as typeof snow.receivedShadowNode
   // Wall panel baking needs a drawable image. Only its baked output is uploaded.
   const panel=concrete instanceof T.CompressedTexture?await loader.loadAsync('/surface/concrete_diff_2k.jpg'):concrete
-  const lamps:T.MeshStandardMaterial[]=[],signs:T.MeshBasicMaterial[]=[]
+  const lamps:T.MeshStandardMaterial[]=[],signs:T.MeshBasicNodeMaterial[]=[]
   let power=0
   return {mat,barrier,divider,bridgeMaterial,panel,snow,lamps,signs,get night(){return power},
     setNight(value:number,wetness:number){

@@ -174,7 +174,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   // All three mirror UV crops fit this subrectangle. Keep the original
   // texel density while omitting the unused outer rows and columns.
   rear.setViewOffset(768,192,96,28,576,136)
-  const mirror=new T.RenderTarget(576,136,{type:T.HalfFloatType})
+  // Each refresh clears the mirror. Only the resolved color survives.
+  const mirror=new T.RenderTarget(576,136,{type:T.HalfFloatType,resolveDepthBuffer:false,
+    storeMultisampledColorBuffer:false,storeMultisampledDepthBuffer:false})
   mirror.texture.repeat.set(768/576,192/136)
   mirror.texture.offset.set(-96/576,-28/136)
   async function loadDriver(index:number,preset:string) {
@@ -254,7 +256,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   }
   function selectWorld(eye:T.PerspectiveCamera,mirror=false){
     const frustum=landscape.select(eye,mirror)
-    city.select(frustum)
+    city.select(frustum,light.volume,quality==='ultra')
     ranges(frustum)
     forest.select(eye,mirror)
   }
@@ -386,7 +388,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       const advanced=pipelines[pipeline]??=optics(renderer,scene,camera,pipeline)
       const continuous=mode===lastMode && mode>=0 && mode<3 && !jumped && dt>0 && dt<.1
       const amount=continuous?Math.min(.85,shutter/(dt*1000))*T.MathUtils.smoothstep(Math.abs(p.speed),2,14):0
-      advanced.render(amount,scale,mode)
+      advanced.render(amount,scale,mode,vehicles.wetGlass || lens.wet)
     }else renderer.render(scene,camera)
     if(!cinematic() && (mode===0?glassIsWet():lens.wet))keepFrame(renderer)
     lastMode=mode
@@ -400,8 +402,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     },()=>{pendingProbe=false;probeSupported=false})
     return (now===lastMirror?1:0) | (instruments?2:0)
   }
-  function setWarming(on:boolean){
-    vehicles.setWarming(on)
+  function setWarming(on:boolean,racers?:readonly {id:number,model:number}[]){
+    vehicles.setWarming(on,racers)
     city.setWarming(on)
     highway.setWarming(on)
   }

@@ -41,7 +41,7 @@ Run `npm run dev` and add `?car=wing&start=10380` to the local URL it prints. Yo
 
 Keep the Prius on your right. Let the G 63 draw alongside on your left, then pull ahead. At 97.2 km/h and up, close passes build the combo. Each scoring pass resets its five-second clock. A collision banks the run.
 
-To score **Threaded**, pass two cars on opposite sides less than 0.7 seconds apart, leaving under 1.9 m to each. [Full scoring rules](docs/guide.md#scoring)
+To score **Threaded**, pass two cars on opposite sides less than 0.7 seconds apart, leaving under 2.3 m to each. [Full scoring rules](docs/guide.md#scoring)
 
 </details>
 
