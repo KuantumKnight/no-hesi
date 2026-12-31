@@ -17,9 +17,9 @@ function aim(sky:Sky){
 aim('day')
 // Sun color and strength, sky fill, environment strength and exposure.
 const looks={
-  day:{sun:0xfff1dc,power:3.3,sky:0xbfdcff,ground:0x6f6a5c,fill:.34,world:.62,exposure:.82,shadow:.97},
+  day:{sun:0xfff2dc,power:3.55,sky:0xbddfff,ground:0x918578,fill:.51,world:.69,exposure:.84,shadow:.96},
   sunset:{sun:0xff9347,power:3.6,sky:0xa7b6e6,ground:0x5b463c,fill:.22,world:.3,exposure:.9,shadow:.95},
-  night:{sun:0x9fb8e6,power:.24,sky:0x4a5f8c,ground:0x15171c,fill:.14,world:.06,exposure:1.5,shadow:.6}
+  night:{sun:0x9fb8e6,power:.31,sky:0x536fa0,ground:0x1f2a3b,fill:.21,world:.08,exposure:1.48,shadow:.6}
 }
 
 export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean,

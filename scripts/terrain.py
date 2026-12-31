@@ -162,6 +162,53 @@ for k in range(70):
 height = height*(1-.6*wild)+nd.gaussian_filter(height, .8)*.6*wild
 say('erosion')
 
+# Sculpt asymmetric road cuts after erosion. The broad road levelling above
+# otherwise flattens both the inland spur and the drop towards the water.
+def coastal_cut(start, stop, side, lift, drop):
+    loop = np.asarray(paths['loop'], dtype=np.float32)
+    stations = (np.arange(start, stop, 6)//6) % len(loop)
+    line = loop[stations, :2]
+    tangent = np.gradient(line, axis=0)
+    # Work only inside the corridor, and taper to zero before the end caps.
+    lo, hi = line.min(axis=0)-580, line.max(axis=0)+580
+    region = np.s_[np.searchsorted(n,lo[1]):np.searchsorted(n,hi[1]),
+                   np.searchsorted(e,lo[0]):np.searchsorted(e,hi[0])]
+    coords = np.stack([E[region], Nn[region]], -1)
+    dist, k = cKDTree(line).query(coords)
+    offset = coords-line[k]
+    inland = side*(offset[...,0]*tangent[k,1]-offset[...,1]*tangent[k,0]) > 0
+    along = k*6
+    fade = smooth(np.minimum(along, len(line)*6-along)/300)*smooth((570-dist)/280)
+    fade *= smooth((coast[region]-12)/80)
+    # Keep the original grading at other roads and the tunnel mouth.
+    for key, (other, _, _) in roads.items():
+        if key != 'loop':
+            fade *= smooth((other[region]-38)/145)
+    crag = ridges[region]
+    seam = fine[region]
+    shoulder = np.maximum(0, dist-25)
+    spur = np.clip(.69+.24*np.sin(along/148)+.15*np.sin(along/61)+crag*.55, .05, 1.35)
+    # Inclined ledges alternate with near-vertical joints in the blasted face.
+    # Offset the lip of each bench so the silhouette breaks at different
+    # heights, with wide shelves where soil and conifers can accumulate.
+    fault = 5*np.sin(along/23+seam*4)+9*seam+4*np.sin(along/57)
+    run = shoulder+fault*smooth(shoulder/20)
+    lower = (22+9*seam)*smooth((run-1)/14)
+    middle = (33+11*seam)*smooth((run-30+fault*.45)/18)
+    upper = (42+18*seam)*smooth((run-66-fault)/25)
+    bench = lower+middle+upper+np.maximum(0,run-104)*.68
+    bench += smooth(shoulder/23)*(6*crag+9*seam)
+    ridge = np.minimum(bench, lift*spur*(.7+.3*smooth(shoulder/140)))
+    fall = np.minimum(shoulder*(.68+.26*seam),drop*(.86+.12*np.sin(along/130)))
+    old = height[region]
+    target = np.where(inland, old+ridge, np.maximum(2.,old-fall))
+    old += (target-old)*fade*smooth(shoulder/12)
+
+# Loop samples are six metres apart. Negative indices wrap the start line.
+coastal_cut(-870, 3480, -1, 164, 46)
+coastal_cut(22260, 25620, 1, 185, 52)
+say('coastal cuts')
+
 # Coast: cliffs where the ground is high, beaches where it is low.
 low = smooth((58-nd.gaussian_filter(height, 14))/40)
 shore = np.where(coast > 0, 1, 0)
@@ -197,7 +244,7 @@ def grade(h, d, y, kind, halfwidth, lower):
     return np.minimum(h, cap)
 for lower in (True, False):
     for name, (d, y, kind) in roads.items():
-        height = grade(height, d, y, kind, 19.5 if name == 'loop' else 11, lower)
+        height = grade(height, d, y, kind, 19.5 if name == 'loop' else 13.5, lower)
 say('earthworks')
 
 # Surface classes.
@@ -211,13 +258,14 @@ snow = np.clip(snow+smooth((soft-240)/80)*smooth(curve/4)*.5, 0, 1)*(slope < 1.9
 rock = np.clip(smooth((slope-.62-.18*patch)/.38)+smooth((soft-560)/260)*.55, 0, 1)
 near = np.minimum.reduce([r[0]-(19.5 if k == 'loop' else 11) for k, r in roads.items()])
 urban = np.clip(np.maximum.reduce([town, factory, quay*1.2]), 0, 1)
-forest = smooth((.95-slope)/.4)*smooth((610+130*broad-soft)/170)*smooth((height-7)/9)*(1-urban)
-forest *= smooth((broad*.9+patch*.55+.62)/.5)*smooth((near-9)/14)
-# Open the view to the sea, and clear the hillside town by the bay.
-forest *= 1-.93*smooth((640-coast)/200)*smooth((420-near)/160)
-west = smooth((-5080-E+.12*np.abs(Nn-1500))/160)*smooth((3700-Nn)/300)*smooth((Nn+300)/200)
-forest *= 1-.93*west
-forest *= 1-.9*smooth((E+1500)/300)*smooth((1900-E)/300)*smooth((Nn-2000)/150)*smooth((2690-Nn)/40)*smooth((210-near)/90)
+# A continuous coastal forest broken by small wind-exposed clearings. Trees
+# reach the foot of the cut and the upper shore, but never the paved bench.
+forest = smooth((1.27-slope)/.52)*smooth((715+85*broad-soft)/185)*smooth((height-3.5)/5)*(1-urban)
+forest *= (.24+.76*smooth((broad*.44+patch*.46+.64)/.48))*smooth((near-5)/8)
+opening = smooth((490-coast)/175)*smooth((-patch-.29)/.25)
+forest *= 1-.82*opening
+# Lower the canopy around the town, retaining wooded gaps between the blocks.
+forest *= 1-.58*smooth((E+1500)/300)*smooth((1900-E)/300)*smooth((Nn-2000)/150)*smooth((2690-Nn)/40)*smooth((210-near)/90)
 bayside = smooth((E+3350)/250)*smooth((-900-E)/250)*smooth((Nn-120)/120)*smooth((1050-Nn)/250)*(slope < .4)
 forest *= 1-.72*bayside
 beach = smooth((5.5-height)/3)*(coast > -60)*(slope < .5)
@@ -245,6 +293,18 @@ for a in np.linspace(0, 2*np.pi, 12, endpoint=False):
 sky = nd.zoom(sky/12, 2, order=1)
 wet = np.clip(beach*.7+smooth((130-rd)/60)*.6, 0, 1)
 say('light')
+
+# A seven-metre terrain triangle can cross a banked shoulder even when
+# the centreline is clear. Trim only the cells touching those shoulders.
+east, north, deck = np.array(json.loads(Path('artifacts/edges.json').read_text())).T
+col, row = (east-EAST)/CELL+N/2-.5, (north-NORTH)/CELL+N/2-.5
+i, j = np.floor(col).astype(int), np.floor(row).astype(int)
+u, v = col-i, row-j
+a, b, c, d = height[j,i], height[j,i+1], height[j+1,i], height[j+1,i+1]
+surface = a+(b-a)*u+(c-a)*v+np.maximum(0,u+v-1)*(a+d-b-c)
+trim = surface > deck-.28
+for di, dj in ((0,0), (1,0), (0,1), (1,1)):
+    np.minimum.at(height, (j[trim]+dj, i[trim]+di), deck[trim]-.45)
 
 out = Path('public/map'); out.mkdir(parents=True, exist_ok=True)
 stored = np.clip((height-LOW)/(HIGH-LOW)*65535, 0, 65535).astype('<u2')

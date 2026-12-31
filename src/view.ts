@@ -10,6 +10,7 @@ import {createLandscape,loadTerrain,setSun} from './landscape.ts'
 import {createWater} from './water.ts'
 import {createForest} from './forest.ts'
 import {createSnowfall} from './snowfall.ts'
+import {atmosphere,createRanges} from './atmosphere.ts'
 import {createCity} from './city.ts'
 import {SUNS,type Sky} from './suns.ts'
 import {distance,road} from './road.ts'
@@ -30,7 +31,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.03
   const scene=new T.Scene()
-  const camera=new T.PerspectiveCamera(64,1,.06,18000)
+  const camera=new T.PerspectiveCamera(64,1,.06,21500)
   // Small reflectors and distant glints sit on layer 3. The mirrors skip them.
   camera.layers.enable(3)
   const world=new T.Object3D()
@@ -41,7 +42,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const [vehicles,highway,landscape,water,forest,city,hdr]=await Promise.all([
     createVehicles(scene,compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined),
     createHighway(world,terrain,compressed),createLandscape(world,terrain,!!economy),createWater(world,terrain,!!economy),
-    createForest(world,terrain,!!economy),createCity(world,terrain,!!economy),new HDRLoader().loadAsync('/map/sky-day.hdr')
+    createForest(world,terrain,!!economy),createCity(world,terrain,!!economy),new HDRLoader().loadAsync('/map/sky-day.hdr'),
+    createRanges(world)
   ])
   const snowfall=createSnowfall(scene,!!economy)
   // Static transforms are fixed in road coordinates. Block visibility,
@@ -91,7 +93,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const material=new T.NodeMaterial()
     const direction=modelViewMatrix.mul(vec4(positionLocal,0))
     const clip=cameraProjectionMatrix.mul(vec4(direction.xyz,1))
-    material.vertexNode=vec4(clip.xy,clip.w,clip.w)
+    // The dome is drawn last. With reversed depth the far plane has z=0,
+    // otherwise it would cover the entire opaque world on economy devices.
+    material.vertexNode=vec4(clip.xy,renderer.reversedDepthBuffer?float(0):clip.w,clip.w)
     material.colorNode=skyTexture.mul(skyIntensity)
     material.side=T.BackSide
     material.depthWrite=false
@@ -101,12 +105,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     dome.frustumCulled=false
     scene.add(dome)
   }
-  const fog=new T.FogExp2(0xb4cbdd,.00007)
-  scene.fog=fog
+  const setHaze=atmosphere(scene)
   const light=daylight(renderer,scene,!!economy,vehicles.prepareShadows,shadowQuality)
   const skies={day:hdr} as Record<Sky,T.DataTexture>
-  // Backdrop strength, haze color and thickness, lamps, road moisture.
-  const moods={day:[1,0xb4cbdd,.00007,0,0],sunset:[.42,0xa9826f,.00009,.35,.16],night:[.075,0x0a1120,.00012,1,.3]} as const
+  // Backdrop strength, lamps, road moisture.
+  const moods={day:[1,0,0],sunset:[.48,.38,.29],night:[.075,1,.49]} as const
   let sky:Sky='day'
   async function changeSky(next:Sky) {
     if(!skies[next]){
@@ -115,7 +118,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       skies[next]=map
     }
     sky=next
-    const [strength,haze,thickness,lamps,damp]=moods[sky]
+    const [strength,lamps,damp]=moods[sky]
     scene.environment=skies[sky]
     scene.backgroundRotation.y=scene.environmentRotation.y=turns[sky]
     rotation.value.makeRotationFromEuler(scene.backgroundRotation).transpose()
@@ -124,8 +127,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       skyIntensity.value=strength
     }else scene.background=skies[sky]
     scene.backgroundIntensity=strength
-    fog.color.set(haze)
-    fog.density=thickness
+    setHaze(sky)
     setSun(sky)
     light.setSky(sky)
     water.setSky(sky)

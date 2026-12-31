@@ -1,6 +1,8 @@
 import * as T from 'three/webgpu'
-import {Fn,attribute,cameraPosition,float,int,max,mix,mrt,normalize,positionWorld,smoothstep,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
+import {Fn,attribute,cameraPosition,float,int,max,mix,mrt,normalize,positionPrevious,positionWorld,smoothstep,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
 import type {Sky} from './suns.ts'
+import {road,TUNNEL} from './road.ts'
+import {createOutcrops} from './outcrops.ts'
 
 // Matches scripts/terrain.py. Columns run west to east and rows south to north,
 // while world X points west.
@@ -108,9 +110,9 @@ async function layers(url:string,color:boolean){
   return map
 }
 
-// Quadtree over the height map. One 64 by 64 patch is drawn once per node, and
+// Quadtree over the height map. One 32 by 32 patch is drawn once per node, and
 // its vertices read their height on the GPU, so the whole map is a single draw.
-const PATCH=64
+const PATCH=32
 export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:boolean){
   const [colors,details]=await Promise.all([layers('/map/ground-color.webp',true),layers('/map/ground-detail.webp',false)])
   const geometry=new T.InstancedBufferGeometry(),grid:number[]=[],index:number[]=[],span=PATCH+3
@@ -122,16 +124,33 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   }
   geometry.setAttribute('position',new T.Float32BufferAttribute(grid,3))
   geometry.setIndex(index)
-  const nodes=new T.InstancedBufferAttribute(new Float32Array(256*3),3)
+  const nodes=new T.InstancedBufferAttribute(new Float32Array(512*3),3)
   nodes.setUsage(T.DynamicDrawUsage)
   geometry.setAttribute('node',nodes)
   geometry.instanceCount=0
 
   const material=new T.MeshStandardNodeMaterial()
+  // A height field cannot overhang a road. Hide the rising ground inside
+  // each portal until it clears the concrete liner, preserving the ridge.
+  const outsidePortal=(s:number,dir:number)=>{
+    const p=road(s)
+    const offset=world.sub(vec2(p.x,p.z))
+    const along=offset.dot(vec2(Math.sin(p.yaw),Math.cos(p.yaw))).mul(dir)
+    const lateral=offset.dot(vec2(-Math.cos(p.yaw),Math.sin(p.yaw))).abs()
+    return along.lessThan(-1).or(along.greaterThan(36))
+      .or(lateral.greaterThan(16.6)).or(positionWorld.y.greaterThan(p.y+10))
+  }
+  material.maskNode=outsidePortal(TUNNEL[0],1).and(outsidePortal(TUNNEL[1],-1))
   const node=attribute('node','vec3'),cell=node.xy.add(attribute('position','vec3').xy.mul(node.z)).min(GRID-1)
   const lift=texture(terrain.maps.height,cell.add(.5).div(GRID)).level(int(0)).r
   const skirt=attribute('position','vec3').z.mul(node.z).mul(5)
-  material.positionNode=vec3(cell.x.sub(GRID/2-.5).mul(CELL).add(EAST).negate(),lift.sub(skirt),cell.y.sub(GRID/2-.5).mul(CELL).add(NORTH))
+  material.positionNode=Fn(()=>{
+    const p=vec3(cell.x.sub(GRID/2-.5).mul(CELL).add(EAST).negate(),lift.sub(skirt),cell.y.sub(GRID/2-.5).mul(CELL).add(NORTH)).toVar()
+    // This vertex belongs to a static mountain. The original patch index
+    // is not a world position and would produce false TAA motion vectors.
+    positionPrevious.assign(p)
+    return p
+  })()
 
   const at=mapUV(world),classes=texture(terrain.maps.ground,at),extra=texture(terrain.maps.extra,at)
   const slope=texture(terrain.maps.shape,at).rg.mul(2).sub(1)
@@ -161,7 +180,8 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   // Pull the scanned sandstone towards the grey granite of this coast.
   const scanned=mix(scree,cliff(colors).rgb,smoothstep(.9,.7,up))
   const stone=mix(vec3(scanned.dot(vec3(.3,.55,.15))),scanned,.3).mul(vec3(1.22,1.2,1.2))
-  let ground=mix(grass,floor,classes.g.mul(.75))
+  const canopy=smoothstep(.14,.89,classes.g)
+  let ground=mix(grass,floor,classes.g.mul(.86)).mul(mix(vec3(1),vec3(.34,.44,.33),canopy))
   ground=mix(ground,stone,smoothstep(.25,.72,bare.add(broad.sub(.5).mul(.5))))
   ground=mix(ground,sand,extra.b)
   ground=mix(ground,vec3(.105,.106,.108).mul(broad.mul(.5).add(.75)).mul(pick(colors,vec2(world.div(5)),5).g.mul(.8).add(.6)),extra.r.mul(steep.oneMinus()))
@@ -177,6 +197,7 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   // Rotate the detail into the slope well enough for a height field.
   material.normalNode=transformNormalToView(normalize(vec3(flat.x.sub(tilt.x),flat.y,flat.z.add(tilt.y))))
   const shade=mountainShade(terrain)
+  const selectOutcrops=createOutcrops(scene,terrain,colors,details,shade)
   material.aoNode=shade.sky.mul(.75).add(.25)
   material.receivedShadowNode=Fn(([live]:[T.Node<'float'>])=>float(live).mul(shade.sun)) as unknown as typeof material.receivedShadowNode
   material.envMapIntensity=.9
@@ -205,7 +226,7 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     }
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.Box3(),eye=new T.Vector3()
-  const detail=economy?1.15:1.6
+  let detail=0
   let count=0
   function visit(level:number,i:number,j:number,limit:number){
     const n=GRID/PATCH>>level,size=PATCH<<level,k=(j*n+i)*2,m=size*CELL
@@ -221,9 +242,11 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     }
     if(count<nodes.count)nodes.setXYZ(count++,i*size,j*size,1<<level)
   }
-  function select(camera:T.PerspectiveCamera){
-    camera.updateMatrixWorld()
+  function select(camera:T.PerspectiveCamera,mirror=false){
+    // vehicles.prepare has already updated this camera for the current pass.
+    detail=mirror?1.1:economy?2.05:2.85
     eye.setFromMatrixPosition(camera.matrixWorld)
+    selectOutcrops(eye)
     matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(matrix,camera.coordinateSystem,camera.reversedDepth)
     count=0

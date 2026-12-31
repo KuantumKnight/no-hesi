@@ -28,11 +28,12 @@ export async function createWater(scene:T.Object3D,terrain:Terrain,economy:boole
   const swell=wave(173,.006,.0035),chop=wave(41,-.011,.017),ripple=wave(11.3,.031,-.024)
   // Fade each scale out before it becomes noise.
   const near=smoothstep(260,40,range),middle=smoothstep(1700,250,range)
-  const slope=swell.mul(.16).add(chop.mul(middle.mul(.15).add(.03))).add(ripple.mul(near.mul(.12)))
+  const current=wave(670,-.001,.0006)
+  const slope=swell.mul(.21).add(chop.mul(middle.mul(.15).add(.03))).add(ripple.mul(near.mul(.12))).add(current.mul(.072))
   const at=mapUV(p),onMap=step(.002,at.x).mul(step(at.x,.998)).mul(step(.002,at.y)).mul(step(at.y,.998))
   const depth=mix(float(24),float(24).sub(texture(terrain.maps.shape,at).b.mul(30)),onMap).max(0)
-  const clear=exp(depth.mul(-.21))
-  const body=mix(deep,shallow,clear).add(slope.x.mul(.02))
+  const clear=exp(depth.mul(-.15))
+  const body=mix(deep,shallow,clear).mul(current.x.mul(.29).add(1)).add(slope.x.mul(.02))
   // Surf rolls in along the depth contours, broken up by the waves above it.
   const beat=sin(depth.mul(2.6).add(time.mul(1.15)).add(swell.x.mul(9)).add(chop.y.mul(3)))
   const lace=chop.x.mul(1.4).add(ripple.y).add(.35).clamp(0,1)
@@ -46,13 +47,13 @@ export async function createWater(scene:T.Object3D,terrain:Terrain,economy:boole
   material.emissiveNode=body.mul(foam.oneMinus()).mul(light).mul(shade.sun.mul(.45).add(.55))
   material.roughnessNode=mix(smoothstep(80,3500,range).mul(.2).add(.055),float(.75),foam)
   material.normalNode=transformNormalToView(normalize(vec3(slope.x.negate(),1,slope.y.negate())))
-  material.envMapIntensity=1.1
+  material.envMapIntensity=.64
   const mesh=new T.Mesh(geometry,material)
   mesh.frustumCulled=false
   mesh.renderOrder=2
   scene.add(mesh)
   function setSky(sky:Sky){
-    deep.value.set(sky==='day'?0x07304a:sky==='sunset'?0x16283c:0x02060c)
+    deep.value.set(sky==='day'?0x0a3a54:sky==='sunset'?0x16283c:0x02060c)
     shallow.value.set(sky==='day'?0x2f9c9c:sky==='sunset'?0x4a7476:0x07161c)
     light.value=sky==='day'?.95:sky==='sunset'?.42:.12
   }

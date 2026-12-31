@@ -14,6 +14,15 @@ for(const [i,a] of ROUTES.entries()){
   paths['branch'+(i+1)]=rows
 }
 mkdirSync('artifacts',{recursive:true})
+// Shoulder heights include banking and the narrow ends of each merge.
+const edges=[]
+for(const [route,{from,to}] of [{from:0,to:LENGTH},...ROUTES].entries()){
+  for(let s=from;s<to;s++){
+    if(!route && within(s,TUNNEL))continue
+    for(const d of [route ? .35:-15.65,15.65])edges.push(row(s,d,route,0).slice(0,3))
+  }
+}
+writeFileSync('artifacts/edges.json',JSON.stringify(edges))
 writeFileSync('artifacts/paths.json',JSON.stringify(paths))
 writeFileSync('artifacts/suns.json',JSON.stringify(Object.fromEntries(Object.entries(SUNS).map(([k,v])=>[k,[-v[0],v[2],v[1]]]))))
 console.log(Object.entries(paths).map(([k,v])=>k+' '+v.length).join(', '))
