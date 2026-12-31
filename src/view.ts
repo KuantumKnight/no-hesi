@@ -36,11 +36,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   camera.layers.enable(3)
   const world=new T.Object3D()
   scene.add(world)
-  const compressed=!!economy && backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
+  const compressed=backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
     params.get('blocks')!=='off'
   const terrain=await loadTerrain()
   const [vehicles,highway,landscape,water,forest,city,hdr]=await Promise.all([
-    createVehicles(scene,compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined),
+    createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined),
     createHighway(world,terrain,compressed),createLandscape(world,terrain,!!economy),createWater(world,terrain,!!economy),
     createForest(world,terrain,!!economy),createCity(world,terrain,!!economy),new HDRLoader().loadAsync('/map/sky-day.hdr'),
     createRanges(world)
@@ -49,13 +49,18 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   // Static transforms are fixed in road coordinates. Block visibility,
   // material uniforms and the water's instance buffers still update normally.
   world.updateMatrixWorld(true)
+  const movingLights:T.Light[]=[]
   world.traverse(node=>{
     // Filter receivers and decorative batches before the depth render list is built.
     if(node.castShadow)node.layers.enable(2)
-    if(node instanceof T.Light)return
+    if(node instanceof T.Light){movingLights.push(node);return}
     node.matrixAutoUpdate=false
     node.matrixWorldAutoUpdate=false
   })
+  // World-space transforms are baked. Skip recursive matrix updates in every
+  // view and shadow pass, leaving the moving lights on the dynamic scene.
+  for(const lamp of movingLights)scene.add(lamp)
+  world.updateMatrixWorld=()=>{}
   // Turn each panorama until its own sun stands where the key light comes from.
   function facing(map:T.DataTexture,sky:Sky){
     const {data,width,height}=map.image as unknown as {data:Uint16Array,width:number,height:number}
@@ -177,24 +182,27 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   function pulse(strength:number){kick=Math.max(kick,strength)}
   function setMotion(on:boolean){motion=on;vehicles.setMotion(on)}
   let quality='high', lastMirror=-1000,mirrorDue=0
+  const cinematic=()=>quality==='high'||quality==='ultra'
   let targetWidth=0,targetHeight=0,scale=1
   function resolution(value:number){
     scale=quality==='native'?1:value
-    const ratio=quality==='high'?1:scale
+    const ratio=cinematic()?1:scale
     const width=Math.round(targetWidth*ratio),height=Math.round(targetHeight*ratio)
     if(width!==canvas.width||height!==canvas.height)renderer.setSize(width,height,false)
     freshGPU=undefined
   }
   function dimensions(){
-    return {scale,width:quality==='high'?Math.floor(targetWidth*scale):canvas.width,
-      height:quality==='high'?Math.floor(targetHeight*scale):canvas.height,targetWidth,targetHeight}
+    return {scale,width:cinematic()?Math.floor(targetWidth*scale):canvas.width,
+      height:cinematic()?Math.floor(targetHeight*scale):canvas.height,targetWidth,targetHeight}
   }
   function resize(preset:string) {
     quality=preset
     const w=innerWidth,h=innerHeight
-    const pixels=preset==='high'?1920*1200:preset==='medium'?1600*1000:1280*800
+    // Ultra supersamples at 125% up to a 1440p-class output budget. Adaptive
+    // resolution still scales the scene independently of the TAA history.
+    const pixels=preset==='ultra'?2560*1600:preset==='high'?1920*1200:preset==='medium'?1600*1000:1280*800
     const limit=(device?.limits.maxTextureDimension2D??8192)/Math.max(w,h)
-    const ratio=Math.min(devicePixelRatio,limit,preset==='native'?Infinity:Math.sqrt(pixels/(w*h)))
+    const ratio=Math.min(devicePixelRatio*(preset==='ultra'?1.25:1),limit,preset==='native'?Infinity:Math.sqrt(pixels/(w*h)))
     targetWidth=Math.max(1,Math.round(w*ratio))
     targetHeight=Math.max(1,Math.round(h*ratio))
     resolution(1)
@@ -306,9 +314,9 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     landscape.select(camera)
     forest.select(camera)
     water.update(camera.position,t)
-    if(quality==='high'){
+    if(cinematic()){
       advanced??=optics(renderer,scene,camera)
-      advanced.render(mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)
+      advanced.render(motion && mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale,quality==='ultra')
     }else renderer.render(scene,camera)
     lastMode=mode
     previousTime=now
@@ -321,6 +329,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     },()=>{pendingProbe=false;probeSupported=false})
     return (now===lastMirror?1:0) | (instruments?2:0)
   }
+  function setWarming(on:boolean){
+    vehicles.setWarming(on)
+    city.setWarming(on)
+    highway.setWarming(on)
+  }
   await changeSky('day')
-  return {scene,terrain,render,resize,light,timing,dimensions,targets:()=>quality==='high'?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setMotion,pulse,setWarming:vehicles.setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {scene,terrain,render,resize,light,timing,dimensions,targets:()=>cinematic()?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

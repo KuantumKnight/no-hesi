@@ -92,7 +92,8 @@ async function main() {
   const graphics=document.querySelector('#graphics')!
   const device=[view.backend,vendor?.toUpperCase(),view.adapter?.architecture].filter(Boolean).join(' · ')
   if(view.economy)quality.value='low'
-  if(new URLSearchParams(location.search).get('quality')==='native')quality.value='native'
+  const preset=new URLSearchParams(location.search).get('quality')
+  if(preset && [...quality.options].some(option=>option.value===preset))quality.value=preset
   function previewFrame(s:number,route=0) {
     const frame=structuredClone(current)
     frame.player.model=selectedCar

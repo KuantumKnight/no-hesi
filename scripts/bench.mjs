@@ -13,6 +13,7 @@ const tape=process.env.TAPE==='1'
 const seconds=tape?12:Number(process.env.SECONDS||30)
 const errors=[]
 const profile=process.env.QUALITY||'high'
+const temporal=profile==='high'||profile==='ultra'
 const car=process.env.CAR||'wing'
 const model=specs.map(s=>s.id).indexOf(car)
 assert(model>=0,'Unknown player car')
@@ -46,7 +47,7 @@ try {
   const session=await browser.newBrowserCDPSession()
   const {gpu}=await session.send('SystemInfo.getInfo')
   const start=Date.now()
-  await page.goto(origin+(timestampQueries?'/?test':'/?test=frames')+(car?'&car='+car:'')+(profile==='native'?'&quality=native':'')+
+  await page.goto(origin+(timestampQueries?'/?test':'/?test=frames')+(car?'&car='+car:'')+(['ultra','native'].includes(profile)?'&quality='+profile:'')+
     (fixed?'&resolution=fixed':'')+(noShadows?'&shadows=off':''))
   await page.waitForFunction(()=>!document.querySelector('#drive').disabled || document.querySelector('#status').textContent,{},{timeout:65000})
   if(await page.locator('#drive').isDisabled())throw Error(JSON.stringify({errors,surfaceSet,error:await page.locator('#status').textContent()}))
@@ -144,11 +145,11 @@ try {
   if(profile==='low'&&width===1920&&height===1200)assert.deepEqual([r.targetWidth,r.targetHeight],[1280,800])
   if(profile==='native'||fixed)assert.equal(r.scale,1)
   assert.ok(r.scale>=.75&&r.scale<=1)
-  assert.deepEqual(run.pixels,profile==='high'?[r.targetWidth,r.targetHeight]:[r.width,r.height])
+  assert.deepEqual(run.pixels,temporal?[r.targetWidth,r.targetHeight]:[r.width,r.height])
   const shadowPasses=r.shadowPasses-run.initial.shadowPasses
   if(noShadows)assert.equal(shadowPasses,0)
   else assert(shadowPasses>0 && shadowPasses<=frame.n+1,'Unexpected shadow pass count '+shadowPasses)
-  if(profile==='high')assert.deepEqual(r.targets,{scene:[r.width,r.height],color:[r.width,r.height],history:run.pixels})
+  if(temporal)assert.deepEqual(r.targets,{scene:[r.width,r.height],color:[r.width,r.height],history:run.pixels})
   assert.equal(run.last.model,model)
   const name='artifacts/'+adapter.vendor+'-'+profile+(timestampQueries?'':'-frames')+(variant?'-'+variant:'')+(car?'-'+car:'')+(fixed?'-fixed':'')+(noShadows?'-unshaded':'')
   await mkdir('artifacts',{recursive:true})
