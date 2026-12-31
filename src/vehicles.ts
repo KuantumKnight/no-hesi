@@ -143,6 +143,9 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       const plate=mountedPlate(0,index)
       car.player.add(plate)
       rig={...car,plate,drops,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
+      // view.render updates the driver once after the suspension and steering.
+      // Mirror and shadow traversals can then reuse those same world matrices.
+      car.player.updateMatrixWorld=()=>{}
       cache.set(name,rig)
     }
     rig.setGloss(!compact)
@@ -344,7 +347,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       // Roads run side by side here, so judge visibility by real distance.
       const placedCar=place(car),range=(car.route??0)===(p.route??0) ? stations : Math.hypot(placedCar.path.x-player0.x,placedCar.path.z-player0.z)
       if (range > 760) continue
-      const {path,matrix}=place(car)
+      const {path,matrix}=placedCar
       bounds.center.set(path.x,path.y+.72,path.z)
       // Keep a margin for a car whose wake crosses the edge of the view.
       bounds.radius=range<80?20:6.6

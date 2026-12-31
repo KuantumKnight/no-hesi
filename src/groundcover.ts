@@ -1,6 +1,16 @@
 import * as T from 'three/webgpu'
-import {attribute,cos,float,floor,hash,instanceIndex,int,mix,normalize,positionGeometry,sin,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3} from 'three/tsl'
+import {attribute,cos,float,floor,hash,int,mix,normalize,positionGeometry,sin,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3} from 'three/tsl'
 import {GRID,mapUV,mountainShade,quiet,type Terrain} from './landscape.ts'
+
+// Outside the fade circle a tuft collapses to a point. Keep a one-cell margin
+// for jitter anywhere in the cell, preserving original coordinates and order.
+export function groundcoverSlots(side:number){
+  const slots:number[]=[],r=side/2
+  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+    if((x+.5-r)**2+(y+.5-r)**2<(r+1)**2)slots.push(x,y)
+  }
+  return new Float32Array(slots)
+}
 
 // Grass, flowers and ferns around the player. Each field is a fixed block of
 // tufts that wraps around the eye. The GPU works out where every tuft stands,
@@ -27,9 +37,11 @@ export async function createGroundcover(scene:T.Object3D,terrain:Terrain,details
     g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3))
     g.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
     g.setIndex(index)
-    g.instanceCount=side*side
+    const slots=new T.InstancedBufferAttribute(groundcoverSlots(side),2)
+    g.setAttribute('slot',slots)
+    g.instanceCount=slots.count
     const origin=uniform(new T.Vector2()),radius=side*gap/2
-    const slot=vec2(float(instanceIndex.mod(side)),float(instanceIndex.div(side))).add(origin)
+    const slot=attribute('slot','vec2').add(origin)
     // Seeds follow the ground, not the slot, so tufts stay put as it wraps.
     const seed=slot.x.mod(1500).add(slot.y.mod(1500).mul(1500)).add(200)
     const r=(k:number)=>hash(seed.add(k*17.13))

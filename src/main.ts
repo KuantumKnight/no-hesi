@@ -157,9 +157,26 @@ async function main() {
     if(test)changes.push({tick:current.tick,...view.dimensions()})
   }
   let padButtons=0, lastFeedback=0, lastStation=0
+  const showFps=document.querySelector<HTMLInputElement>('#showFps')!
+  const fps=document.querySelector<HTMLElement>('#fps')!
+  const reading=fps.querySelector('b')!
+  showFps.checked=recall('showFps')==='on'
+  showFps.onchange=()=>remember('showFps',showFps.checked?'on':'off')
+  let fpsStart=0,frames=0
+  const blur=document.querySelector<HTMLSelectElement>('#motionBlur')!
+  blur.value=recall('motionBlur')||'auto'
+  if(!blur.value)blur.value='auto'
+  const motion=document.querySelector<HTMLInputElement>('#motion')!
+  const savedMotion=recall('motion')
+  motion.checked=savedMotion?savedMotion==='on':!matchMedia('(prefers-reduced-motion: reduce)').matches
+  view.setMotion(motion.checked)
   let lastInput:DriverInput|undefined, settle=12
   function resize(){
-    view.resize(quality.value)
+    const automatic=quality.value==='ultra'?'natural':quality.value==='high'?'subtle':'off'
+    const setting=blur.value==='auto'?automatic:blur.value
+    blur.options[0].textContent='Auto · '+automatic
+    blur.disabled=!motion.checked
+    view.resize(quality.value,!motion.checked || setting==='off'?0:setting==='strong'?6:setting==='natural'?3.5:1.8)
     controller.reset()
     applied=1
     last=cpuMs=0
@@ -382,13 +399,14 @@ async function main() {
     manual=gearbox.value==='manual'
     remember('gearbox',gearbox.value)
   }
-  const motion=document.querySelector<HTMLInputElement>('#motion')!
-  const savedMotion=recall('motion')
-  motion.checked=savedMotion?savedMotion==='on':!matchMedia('(prefers-reduced-motion: reduce)').matches
-  view.setMotion(motion.checked)
+  blur.onchange=()=>{
+    remember('motionBlur',blur.value)
+    resize()
+  }
   motion.onchange=()=>{
     view.setMotion(motion.checked)
     remember('motion',motion.checked?'on':'off')
+    resize()
     dirty=true
   }
   const hud=createHud(()=>recall('records'),text=>remember('records',text))
@@ -448,6 +466,8 @@ async function main() {
     if(drive.disabled||playing===active)return
     inspectingPlate=false
     playing=active
+    fps.hidden=true
+    fpsStart=frames=0
     started=true
     keys.clear()
     centerLook()
@@ -538,16 +558,23 @@ async function main() {
     },
     audioTrack:()=>audio.capture(),
     currentClip:()=>audio.currentClip(),
-    async inspect(s:number,cam:number,route=0){
+    async inspect(s:number,cam:number,route=0,speed=0){
       if(playing)throw Error('Pause before inspecting a location')
       menu.hidden=true
       // A pending menu redraw would overwrite the fixed camera at the next RAF.
       dirty=false
       view.light.invalidate()
       const frame=previewFrame(s,route)
+      const start=performance.now()
       for(let i=0;i<12;i++){
         const time=await new Promise<number>(done=>requestAnimationFrame(done))
-        view.render(frame,cam,time,+fov.value)
+        // A repeatable moving camera ending at the requested station for paired captures.
+        if(speed){
+          frame.player.speed=speed
+          frame.player.s=wrap(s-speed*(11-i)/60)
+          frame.tick+=2
+        }
+        view.render(frame,cam,speed?start+i*1000/60:time,+fov.value)
       }
     }
   }})
@@ -627,6 +654,18 @@ async function main() {
       const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive)
       cpuMs=performance.now()-t0
       if(test && playing){cpu.push(cpuMs);passes.push(mask)}
+      // Only count completed driving renders. Paused redraws and physics ticks are independent.
+      if(playing && showFps.checked){
+        if(!fpsStart)fpsStart=now
+        else frames++
+        if(now-fpsStart>=500){
+          const value=String(Math.round(frames*1000/(now-fpsStart)))
+          if(reading.textContent!==value)reading.textContent=value
+          if(fps.hidden)fps.hidden=false
+          fpsStart=now
+          frames=0
+        }
+      }
       if(!started) {
         if(settle<=1 && !warmedMenu){
           warmedMenu=true

@@ -58,6 +58,10 @@ try {
     await page.selectOption('#quality',profile)
     await page.click('#config')
   }
+  if(process.env.BLUR){
+    await page.selectOption('#motionBlur',process.env.BLUR,{force:true})
+    assert.equal(await page.inputValue('#motionBlur'),process.env.BLUR)
+  }
   const adapter=await page.evaluate(async()=>{
     // When available report the actual initialized renderer, which can differ
     // from a newly requested default adapter on hybrid laptops.
@@ -133,7 +137,7 @@ try {
     }
   }
   const report={
-    captured:new Date().toISOString(),browser:browser.version(),origin,profile,seconds,tape,readyMs,headless,timestampQueries,fixed,noShadows,
+    captured:new Date().toISOString(),blur:process.env.BLUR||'auto',browser:browser.version(),origin,profile,seconds,tape,readyMs,headless,timestampQueries,fixed,noShadows,
     viewport:[width,height],initialProfile,adapter,glRenderer:gpu.auxAttributes.glRenderer,webgpu:gpu.featureStatus.webgpu,
     surfaces:variant?{variant,files:surfaceSet.slice(0,5),bytes:surfaceSet.slice(0,5).reduce((sum,q)=>sum+q.bytes,0)}:undefined,
     run,cadence,averageFps:1000/frame.mean,frameMs:frame,over20ms:ms.filter(v=>v>20).length,over16_7ms:ms.filter(v=>v>16.7).length,

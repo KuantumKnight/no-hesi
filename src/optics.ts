@@ -1,22 +1,77 @@
 import * as T from 'three/webgpu'
-import { float, int, mix, normalView, output, velocity, vec4, vec2, mrt, pass, sample, roughness, packNormalToRGB, unpackRGBToNormal, smoothstep, uniform, convertToTexture } from 'three/tsl'
+import { Fn, If, float, uv, mix, normalView, output, velocity, vec4, vec2, mrt, pass, sample, roughness, packNormalToRGB, unpackRGBToNormal, smoothstep, uniform, convertToTexture } from 'three/tsl'
 import { ssr } from 'three/addons/tsl/display/SSRNode.js'
 import { ao } from 'three/addons/tsl/display/GTAONode.js'
 import { taau } from 'three/addons/tsl/display/TAAUNode.js'
-import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 
-export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.PerspectiveCamera,ultra:boolean) {
+export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.PerspectiveCamera,preset:string) {
+  const ultra=preset==='ultra'
   const pipeline=new T.RenderPipeline(renderer)
   // High resolves each frame with MSAA. Only Ultra needs a motion history.
   const base=pass(scene,camera,{samples:ultra?0:4})
+  const lit=base.getTextureNode('output'),depth=base.getTextureNode('depth')
+  const previous=new T.Matrix4(),reproject=uniform(new T.Matrix4())
+  const exposure=uniform(0),focus=uniform(0),size=uniform(new T.Vector2())
+  function prepare(amount:number,mode:number){
+    exposure.value=amount
+    size.value.set(renderer.domElement.width,renderer.domElement.height)
+    // Reject the cockpit, hood or chase car before doing any extra sampling.
+    focus.value=mode===1?10:mode===2?1.65:2.7
+    if(!ultra){
+      reproject.value.copy(previous).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+      previous.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    }
+  }
+  // Reproject the world from depth on MSAA presets. Ultra already has an
+  // object velocity buffer for TAA. Both paths integrate the same shutter.
+  function streaks(input:T.TextureNode){
+    const velocityMap=ultra?base.getTextureNode('velocity'):null
+    return Fn(()=>{
+      const p=uv(),z=depth.r
+      const color=input.sample(p).rgb.toVar()
+      const distance=base.getViewZNode().negate()
+      If(exposure.greaterThan(0).and(distance.greaterThan(focus)),()=>{
+        const ndc=p.mul(vec2(2,-2)).add(vec2(-1,1))
+        const clip=reproject.mul(vec4(ndc,renderer.coordinateSystem===T.WebGPUCoordinateSystem?z:z.mul(2).sub(1),1))
+        const delta=velocityMap?velocityMap.xy:ndc.sub(clip.xy.div(clip.w.max(.001)))
+        // Limit the shutter at the frame edges and keep distant traffic readable.
+        const fade=smoothstep(focus,focus.add(1.6),distance).mul(smoothstep(.04,.58,ndc.length()))
+        const pixels=delta.mul(vec2(.5,-.5)).mul(size).mul(exposure).mul(fade).toVar()
+        const length=pixels.length().toVar()
+        If(length.greaterThan(.65),()=>{
+          const step=pixels.div(size).mul(float(9).div(length).min(1)).mul(.25)
+          const sum=color.toVar(),weight=float(1).toVar()
+          for(const k of [-2,-1,1,2]){
+            const at=p.add(step.mul(k))
+            const other=depth.sample(at).level(float(0)).r
+            // Refuse taps across silhouettes. Reversed Z is proportional to 1 / range.
+            const tolerance=(renderer.reversedDepthBuffer?z:z.oneMinus()).max(.00001)
+            const w=smoothstep(.045,.18,other.sub(z).abs().div(tolerance)).oneMinus()
+            sum.addAssign(input.sample(at).level(float(0)).rgb.mul(w))
+            weight.addAssign(w)
+          }
+          color.assign(sum.div(weight))
+        })
+      })
+      return color
+    })()
+  }
+  if(preset==='forward'){
+    pipeline.outputNode=vec4(streaks(lit),lit.a)
+    return {
+      render(amount:number,_resolution:number,mode:number){prepare(amount,mode);pipeline.render()},
+      sizes:()=>({scene:[base.renderTarget.width,base.renderTarget.height],samples:base.renderTarget.samples}),
+      release(){base.setSize(64,64)}
+    }
+  }
   const normalRough=vec4(packNormalToRGB(normalView),roughness)
   const targets=ultra?mrt({output,velocity,normalRough}):mrt({output,normalRough})
   targets.setBlendMode('normalRough',targets.getBlendMode('output'))
   if(ultra)targets.setBlendMode('velocity',targets.getBlendMode('output'))
   base.setMRT(targets)
+  // Keep velocity RGBA on Ultra. Transparent glass and rain blend using its source alpha.
   base.getTexture('normalRough').type=T.UnsignedByteType
-  const lit=base.getTextureNode('output'), depth=base.getTextureNode('depth')
   const packed=base.getTextureNode('normalRough')
   const n=sample(uv=>unpackRGBToNormal(packed.sample(uv)))
   const shade=ao(depth,n,camera)
@@ -32,7 +87,7 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   reflect.quality.value=.75
   if(ultra)reflect.blurQuality=1
   const ambient=mix(float(ultra?.44:.52),float(1),shade.r)
-  const combined=lit.rgb.mul(float(1).sub(weight.mul(reflect.a))).add(reflect.rgb.mul(weight)).mul(ambient)
+  const combined=(ultra?lit.rgb:streaks(lit)).mul(float(1).sub(weight.mul(reflect.a))).add(reflect.rgb.mul(weight)).mul(ambient)
   function release(){
     base.setSize(64,64)
     shade.setSize(64,64)
@@ -40,7 +95,8 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   }
   if(!ultra){
     pipeline.outputNode=vec4(combined,lit.a)
-    function render(_blur:number,resolution:number){
+    function render(blur:number,resolution:number,mode:number){
+      prepare(blur,mode)
       shade.resolutionScale=reflect.resolutionScale=.5*resolution
       pipeline.render()
     }
@@ -57,24 +113,23 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   const motion=base.getTextureNode('velocity')
   // Keep color, depth and motion on the same sample grid. Reconstruct
   // into a stable, full-size history even when the input resolution changes.
-  const beauty=convertToTexture(vec4(combined,lit.a))
+  // This full-screen composite only reads scene depth. No private depth attachment.
+  const beauty=convertToTexture(vec4(combined,lit.a),null,null,{depthBuffer:false})
   const stable=taau(beauty,depth,motion,camera)
-  const scale=uniform(0)
   // Extract bright sources from the stabilised HDR image before ACES.
   // A quarter-sized bloom chain avoids smearing fine details in motion.
   const resolved=stable.getTextureNode()
   const glare=bloom(resolved,.125,.31,1.18).setResolutionScale(.25)
-  const image=motionBlur(resolved,motion.xy.mul(vec2(.5,-.5)).mul(scale).clamp(-.0028,.0028),int(5))
-  pipeline.outputNode=vec4(image.rgb.add(glare.rgb),1)
+  pipeline.outputNode=vec4(streaks(resolved).add(glare.rgb),1)
   let lastScale=0
-  function render(blur:number,resolution:number){
+  function render(blur:number,resolution:number,mode:number){
     if(resolution!==lastScale){
       base.setResolutionScale(resolution)
       beauty.setResolutionScale(resolution)
       shade.resolutionScale=reflect.resolutionScale=.65*resolution
       lastScale=resolution
     }
-    scale.value=blur
+    prepare(blur,mode)
     pipeline.render()
   }
   function sizes(){
