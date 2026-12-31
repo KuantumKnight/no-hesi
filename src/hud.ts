@@ -12,6 +12,7 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
   const bar=root.querySelector<HTMLElement>('u')!,call=root.querySelector('p')!
   const summary=document.querySelector<HTMLElement>('#records')!
   const style=createStyle(),records=readRecords(load())
+  let lastPass=''
   let enabled=true,shown=-1,shownCombo=-1,shownLeft=-1,hideAt=0,announced=false,beaten=false,counted=0
   function showRecords(){
     summary.hidden=!enabled || !records.close
@@ -40,11 +41,13 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
     if(!enabled)return []
     const {events,ended,lost}=style.update(frame)
     if(lost)say('Rival passed you','end',now)
-    if(ended)bank(ended,now)
+    if(ended){bank(ended,now);lastPass=''}
     for(const event of events){
-      if(event.kind!=='pass'){
-        const {kind,chain}=event
-        say(`${chain?chains[Math.min(chain,chains.length)-1]+(chain>4?' ×'+chain:''):names[kind]} +${number(event.points)}`,kind,now,chain?1300:900)
+      const {kind,chain}=event
+      const label=chain?chains[Math.min(chain,chains.length)-1]+(chain>4?' ×'+chain:''):names[kind]
+      lastPass=`${label} +${number(event.points)}`
+      if(kind!=='pass'){
+        say(lastPass,kind,now,chain?1300:900)
         if(chain){
           root.style.setProperty('--glow',String(Math.min(1,.45+chain*.14)))
           root.classList.remove('lit')
@@ -77,6 +80,7 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
     if(enabled && !on){
       checkpoint()
       style.finish()
+      lastPass=''
       beaten=announced=false
       counted=0
     }
@@ -85,5 +89,6 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
   }
   function setVisible(on:boolean){root.hidden=!on || !enabled}
   showRecords()
-  return {update,checkpoint,setEnabled,setVisible}
+  return {update,checkpoint,setEnabled,setVisible,
+    get summary(){return {score:style.score,combo:style.combo,records,lastPass,enabled}}}
 }

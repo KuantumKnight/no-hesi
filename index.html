@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0c141c">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09092d">
   <title>No Hesi — Free Drive</title>
   <link rel="icon" href="/mark.svg">
   <link rel="preload" as="font" href="/fonts/title.ttf" type="font/ttf" crossorigin>
@@ -15,73 +15,148 @@
   <div id="fps" hidden><b></b> FPS</div>
   <div id="style" aria-hidden="true" hidden><div><b></b><i></i></div><u></u><p></p></div>
   <div id="turn" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M11 3 2 12l9 9v-5h11V8H11Z"/></svg><svg class="beam" viewBox="0 0 24 24"><path d="M13 4c6 0 9 4 9 8s-3 8-9 8c-2-5-2-11 0-16ZM2 6h8M2 10h7M2 14h7M2 18h8"/></svg><svg viewBox="0 0 24 24"><path d="m13 3 9 9-9 9v-5H2V8h11Z"/></svg></div>
-  <main id="menu">
+  <button id="pause" hidden title="Pause (Esc)" aria-label="Pause game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+  <main id="menu" data-panel="home" aria-label="No Hesi">
     <header>
-      <div class="brand"><img src="/mark.svg" alt=""> NO HESI</div>
-      <button class="icon" id="fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
-    </header>
-    <section>
-      <div class="mode"><span></span> <b id="mode">FREE DRIVE</b></div>
-      <h1>No Hesi</h1>
-      <p id="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>Meridian Coast <i></i> Pacific Expressway</p>
-      <div class="actions">
-        <button type="button" id="drive" disabled><span>Loading road</span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
-        <button type="button" id="config" class="icon" aria-expanded="false" title="Driving settings" aria-label="Driving settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
+      <div class="brand"><img src="/mark.svg" alt="">NO HESI</div>
+      <b id="mode">Free drive</b>
+      <div class="utilities">
+        <button id="climate" title="Sky and weather" aria-label="Sky and weather" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M5 21h14M6 14a6 6 0 0 1 12 0M12 2v3m-9 0 2 2m16-2-2 2M1 12h2m18 0h2"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15A10 10 0 0 1 9 3a9.5 9.5 0 1 0 12 12Zm-4-12v6m-3-3h6"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15a4 4 0 0 1 0-8 6 6 0 0 1 11.5 1 3.5 3.5 0 0 1 .5 7ZM9 18l-1 3m5-3-1 3m5-3-1 3"/></svg>
+          <span>Clear day</span>
+        </button>
+        <button id="mute" title="Mute sound" aria-label="Mute sound" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm12 0q3 3 0 6m3-9q6 6 0 12"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m-5 0 5-5"/></svg></button>
+        <button class="icon" id="fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
       </div>
-      <p id="records" hidden></p>
-      <p id="status" role="status"></p>
-    </section>
-    <div id="garage" role="group" aria-label="Choose car and paint">
-      <button id="prev" aria-label="Previous car" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-      <div><div id="vehicle" aria-live="polite" title="Hold P to inspect the license plate"></div><div id="paints" role="group" aria-label="Body color"></div></div>
-      <button id="next" aria-label="Next car" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    </div>
-    <aside id="settings" hidden>
-      <h2>Driving settings</h2>
-      <p id="graphics"></p>
-      <label>Car<select id="car" disabled></select></label>
-      <div id="laneChangeControl">
-        <label for="laneChangeSensitivity">Lane change sensitivity</label>
+    </header>
+    <section id="board" aria-label="Drive menu">
+      <button id="drive" class="tile" disabled data-active><span>Loading road</span></button>
+      <button id="collection" class="tile home-only" aria-controls="collectionPanel"><span>Change car</span></button>
+      <button id="config" class="tile tool" aria-controls="settings" aria-expanded="false" aria-label="Driving settings">
+        <span><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>Settings</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back</span>
+      </button>
+      <button id="back" class="tile tool" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back</button>
+      <aside id="settings" class="panel" aria-labelledby="settingsTitle" hidden>
+        <div class="heading">
+          <h2 id="settingsTitle">Settings</h2>
+          <button id="bindings" aria-controls="controlsPanel">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6h12c3 0 4 8 4 11 0 3-2 3-4 1l-2-2H8l-2 2c-2 2-4 2-4-1 0-3 1-11 4-11Zm-.5 5H10M7.75 8.75v4.5M15 12h.1m2.9-2h.1"/></svg>
+            Controls
+          </button>
+        </div>
+        <nav id="categories" aria-label="Setting groups">
+          <button data-section="driving">Driving</button><button data-section="display">Display</button>
+          <button data-section="environment">World</button><button data-section="sound">Sound &amp; view</button>
+        </nav>
+        <div class="scroll">
+        <h3 id="driving">Driving</h3>
+        <label>Car<select id="car" disabled></select></label>
+        <div id="laneChangeControl" class="tuning">
+        <label for="laneChangeSensitivity">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="3"/><path d="M4 12q12-3 24 0M3.4 15.5Q14 15.5 14 28m14.6-12.5Q18 15.5 18 28"/></svg>
+            Lane change sensitivity
+          </label>
         <output id="laneChangeValue" for="laneChangeSensitivity">175%</output>
         <button type="button" id="resetLaneChange" title="Reset to 175%" aria-label="Reset lane change sensitivity to 175%">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 2 8"/></svg>
         </button>
-        <input id="laneChangeSensitivity" type="range" min="50" max="250" step="5" value="175">
+          <div class="slider">
+            <button data-adjust="-1" aria-label="Decrease lane sensitivity">−</button>
+            <div class="track"><input id="laneChangeSensitivity" type="range" min="50" max="250" step="5" value="175"></div>
+            <button data-adjust="1" aria-label="Increase lane sensitivity">+</button>
+          </div>
+          <div class="limits" aria-hidden="true"><span>50%</span><span>250%</span></div>
       </div>
-      <div id="brakeControl">
-        <label for="brakePower">Brake power</label>
+        <div id="brakeControl" class="tuning">
+        <label for="brakePower">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><circle cx="16" cy="16" r="3.5"/><path d="M6 6Q-3 16 6 26M26 6q9 10 0 20M11 12h.1M12 21h.1M21 19h.1M19 10h.1"/></svg>
+            Brake power
+          </label>
         <output id="brakeValue" for="brakePower">2.0×</output>
         <button type="button" id="resetBrakes" title="Reset to 2×" aria-label="Reset brake power to 2 times">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 2 8"/></svg>
         </button>
-        <input id="brakePower" type="range" min="1" max="2.5" step="0.1" value="2">
+          <div class="slider">
+            <button data-adjust="-1" aria-label="Decrease brake power">−</button>
+            <div class="track"><input id="brakePower" type="range" min="1" max="2.5" step="0.1" value="2"></div>
+            <button data-adjust="1" aria-label="Increase brake power">+</button>
+          </div>
+          <div class="limits" aria-hidden="true"><span>1.0×</span><span>2.5×</span></div>
       </div>
-      <label title="Settles the car into its lane, follows bends and stops slides. Turn it off to steer entirely by yourself.">Steering assist<input id="assist" type="checkbox" checked></label>
-      <label>Start at<select id="place"></select></label>
-      <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · − / +</option></select></label>
-      <label>Graphics<select id="quality" disabled><option value="ultra">Ultra</option><option value="high" selected>High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
-      <label><span id="resolutionLabel">Resolution</span><select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
-      <label>Motion blur<select id="motionBlur"><option value="auto">Auto</option><option value="off">Off</option><option value="subtle">Subtle</option><option value="natural">Natural</option><option value="strong">Strong</option></select></label>
-      <label>Show FPS<input id="showFps" type="checkbox"></label>
-      <label>Sun shadows<input id="sunShadows" type="checkbox" checked></label>
-      <label>Sky<select id="sky" disabled><option value="day">Clear day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
-      <label>Weather<select id="weather" disabled><option value="clear">Clear</option><option value="light">Light rain</option><option value="rain">Rain</option><option value="storm">Storm</option></select></label>
-      <label>Volume<input id="volume" type="range" min="0" max="100" value="72"></label>
-      <label>Field of view<input id="fov" type="range" min="46" max="83" value="64"></label>
-      <label>Close-pass score<input id="scoring" type="checkbox" checked></label>
-      <label>Speed and road motion<input id="motion" type="checkbox" checked></label>
-      <button id="credits">Asset credits ↗</button>
-    </aside>
+        <label title="Settles the car into its lane, follows bends and stops slides. Turn it off to steer entirely by yourself.">Steering assist<input id="assist" type="checkbox" checked></label>
+        <label>Start at<select id="place"></select></label>
+        <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · − / +</option></select></label>
+      <h3 id="display">Display</h3>
+        <label>Graphics<select id="quality" disabled><option value="ultra">Ultra</option><option value="high" selected>High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
+        <label><span id="resolutionLabel">Resolution</span><select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
+        <label>Motion blur<select id="motionBlur"><option value="auto">Auto</option><option value="off">Off</option><option value="subtle">Subtle</option><option value="natural">Natural</option><option value="strong">Strong</option></select></label>
+        <label>Show FPS<input id="showFps" type="checkbox"></label>
+        <label>Sun shadows<input id="sunShadows" type="checkbox" checked></label>
+      <h3 id="environment">Conditions</h3>
+        <div id="conditions">
+        <label>Sky<select id="sky" disabled><option value="day">Clear day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
+        <label>Weather<select id="weather" disabled><option value="clear">Clear</option><option value="light">Light rain</option><option value="rain">Rain</option><option value="storm">Storm</option></select></label>
+      </div>
+        <h3 id="sound">Sound &amp; camera</h3>
+        <label>Volume<output for="volume"></output><input id="volume" type="range" min="0" max="100" value="72"></label>
+        <label>Field of view<output for="fov"></output><input id="fov" type="range" min="46" max="83" value="64"></label>
+        <label>Driving camera<select id="camera"><option>Cockpit</option><option>Chase</option><option>Hood</option></select></label>
+        <label>Pause camera<select id="orbit"><option value="sweep">Orbit to front</option><option value="cut">Instant front</option></select></label>
+        <label>Close-pass score<input id="scoring" type="checkbox" checked></label>
+        <label>Speed and road motion<input id="motion" type="checkbox" checked></label>
+        <button id="credits">Asset credits ↗</button>
+        <p id="graphics"></p>
+        </div>
+      </aside>
+      <aside id="collectionPanel" class="panel" aria-labelledby="collectionTitle" hidden>
+        <h2 id="collectionTitle">Change car</h2>
+        <div id="lineup" class="scroll"></div>
+      </aside>
+      <aside id="worldPanel" class="panel" aria-labelledby="worldTitle" hidden>
+        <h2 id="worldTitle">Meridian Coast</h2>
+        <div class="scroll">
+          <div id="atlas" aria-label="Choose a start on the Meridian Coast" role="group"></div>
+          <label>Destination<select id="destination"></select></label>
+          <button id="travel">Travel here <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          <div id="climateControls"></div>
+        </div>
+      </aside>
+      <aside id="controlsPanel" class="panel" aria-labelledby="controlsTitle" hidden>
+        <h2 id="controlsTitle">Controls</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label="Keyboard and gamepad controls">
+          <table><thead><tr><th>Driving</th><th>Keyboard</th><th>Gamepad</th></tr></thead>
+          <tbody id="controlList"></tbody></table>
+        </div>
+      </aside>
+    </section>
+    <section id="run" aria-label="Driving results">
+      <div id="scoreTitle">Best run</div>
+      <strong id="scoreValue">0</strong>
+      <b id="scoreCombo">×1</b>
+      <span id="snapshot"></span>
+    </section>
+    <button id="world" aria-label="Open world map" title="World map (M)" aria-controls="worldPanel"><span id="location"><b>Rocha Strait Bridge</b></span></button>
+    <button id="quickDrive"><kbd>Enter</kbd><span>Play</span></button>
+    <p id="status" role="status"></p>
+    <div id="garage" role="group" aria-label="Choose car and paint">
+      <button id="prev" aria-label="Previous car" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="finish">
+        <div id="vehicle" aria-live="polite" title="Hold P to inspect the license plate"></div>
+        <div id="paints" role="group" aria-label="Body color"></div>
+      </div>
+      <button id="next" aria-label="Next car" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
     <footer>
-      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</div>
-      <div><kbd>Q</kbd><kbd>E</kbd> Look</div>
-      <div><kbd>Space</kbd> Handbrake</div>
-      <div><kbd>,</kbd><kbd>.</kbd> Signal</div>
-      <div><kbd>H</kbd> Hazards</div>
-      <div><kbd>F</kbd> Flash</div>
-      <div><kbd>C</kbd> Camera</div>
-      <div><kbd>R</kbd> Reset</div>
-      <div><kbd>Esc</kbd> Pause</div>
+      <div id="hints">
+        <span><kbd>Enter</kbd>Select</span>
+        <span><kbd>←</kbd><kbd>→</kbd>Car</span>
+        <span><kbd>P</kbd>Inspect plate</span>
+        <button id="cameraHint"><kbd>C</kbd><span>Cockpit</span></button>
+      </div>
+      <div class="record"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v4c0 5-3 8-6 8s-6-3-6-8Zm0 2H2c0 5 2 7 6 7m10-7h4c0 5-2 7-6 7m-4 3v5m-4 1h8"/></svg><span id="records" hidden></span><span id="coast">Meridian Coast</span></div>
     </footer>
   </main>
   <script type="module" src="/src/main.ts"></script>
