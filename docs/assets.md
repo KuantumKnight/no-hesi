@@ -37,6 +37,10 @@ The [commuter conversion](../scripts/commuters.mjs) keeps opaque shells and sepa
 
 The table counts one complete vehicle of each type, including all four wheels. The 11 original files total 102,345,624 bytes. All three traffic detail levels combined occupy 6,065,580 bytes, including the shared horizon GLB. This 94.1% reduction measures file size. The [plate renderer](../src/plates.ts) adds small markings to nearby commercial vehicles separately. Draw cost varies with the camera, distance and traffic mix.
 
+## Rear license plates
+
+The user supplied a visual reference for the black brushed finish and specified the two personal numbers. All [lettering profiles](../src/plateType.ts), [metal textures, fasteners and trim](../src/plateMetal.ts) and [Port Meridian seals and printed numbers](../src/registrations.ts) are original project artwork generated locally. The reference photograph stays outside the build. Ordinary plates use installed system fonts. No new font files, models or third-party textures are distributed. The [plate mounts](../src/plates.ts) fit the user-supplied cars and replace their old rear inserts at runtime. The source GLBs remain unchanged.
+
 ## Environments
 
 [Poly Haven](https://polyhaven.com/license) supplied CC0 surface maps and the [sunset HDR panorama](https://polyhaven.com/a/the_sky_is_on_fire). The renderer remaps its lower horizon to avoid duplicate buildings and uses the environment for lighting. The scanned [asphalt](https://polyhaven.com/a/asphalt_track) and [concrete](https://polyhaven.com/a/concrete) use separate color and normal maps. The port atlas combines container, ground and facade imagery, a Jacaranda leaf mask and generated building variations. District geometry, signs and road markings are original.

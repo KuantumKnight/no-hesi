@@ -81,6 +81,11 @@ const FRONT_STIFFNESS = 16, REAR_STIFFNESS = 21, SIDE_GRIP = 1.32
 const TURN_IN = 18, CARVE = .8
 const UNDERSTEER = (1 / FRONT_STIFFNESS - 1 / REAR_STIFFNESS) / G
 
+// Tire grip lost to standing water and to packed snow. The clearer wheel tracks
+// are not modelled, so the figure sits between the two.
+const SNOW = .42
+const adhesion = (rubber: number, path: {wet: number, snow?: number}) => Math.max(.45, rubber - .315*path.wet - SNOW*(path.snow ?? 0))
+
 export const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi))
 const approach = (x: number, goal: number, rate: number) => x + clamp(goal - x, -rate * DT, rate * DT)
 
@@ -174,7 +179,7 @@ export function wheelAngle(steer:number,corner:number,model:number) {
 
 function steering(car: Car, input: DriverInput, path: ReturnType<typeof road>) {
   const p=car.pose
-  const {WHEELBASE,steeringRatio,grip,frontDrive}=specs[p.model]
+  const {WHEELBASE,grip,frontDrive}=specs[p.model]
   const speed=Math.abs(p.speed)
   const gain=WHEELBASE/Math.max(speed*speed,30)+UNDERSTEER
   const raw=clamp(input.steer,-1,1)
@@ -190,7 +195,15 @@ function steering(car: Car, input: DriverInput, path: ReturnType<typeof road>) {
   const goal=-steer*TURN_FORCE*(1-.35*slow)*power*response
   // Stay inside the tires' grip, so more input never turns into more slide.
   // Settings above the default may lean past it for a sharper, looser car.
-  const reserve=(grip-.315*path.wet)*G*SIDE_GRIP
+  const reserve=adhesion(grip,path)*G*SIDE_GRIP
+  if(input.assist===false){
+    // The key or stick only sets the wheel angle. Nothing follows the bend,
+    // lines the car up again or limits a slide.
+    car.turn=car.yawGoal=car.carve=car.assist=car.grab=0
+    const reach=clamp(gain*Math.min(reserve*.93,TURN_FORCE*1.25*response),0,.54)
+    rack(car,clamp(-steer*(reach+(clamp(gain*8.6,0,.54)-reach)*(1-assist)),-.54,.54),30)
+    return
+  }
   car.turn+=(goal-car.turn)*(1-Math.exp(-DT/(raw===0?.085:input.analog?.06:.05)))
   // Once the request has faded, ease the remaining sideways speed away so the
   // car lines up with the road. This never opposes a turn being held.
@@ -206,16 +219,21 @@ function steering(car: Car, input: DriverInput, path: ReturnType<typeof road>) {
   // rotates faster or slower than the angle calls for.
   car.yawGoal+=(force-car.yawGoal)*(1-Math.exp(-DT/.14))
   car.carve=(force+bend)*assist
-  car.grab=assist
-  car.assist=clamp(TURN_IN*((force+bend)/Math.max(speed,8)-car.spin),-2.2,2.2)*assist
+  // Nothing can pull a car sideways across snow faster than its tires.
+  car.grab=assist*(1-.75*(path.snow??0))
+  car.assist=clamp(TURN_IN*((force+bend)/Math.max(speed,8)-car.spin),-2.2,2.2)*assist*(1-.45*(path.snow??0))
   const error=car.yawGoal+bend-car.spin*speed
   const direct=clamp(-steer*gain*8.6,-.54,.54)
   const target=direct+(clamp(gain*(force+bend+YAW_HOLD*error),-.54,.54)-direct)*assist
-  // A damped steering rack carries angular velocity between 120 Hz ticks,
-  // including key releases and immediate reversals. Wheel travel is in rad.
-  const omega=45
+  rack(car,target,45)
+}
+
+// A damped steering rack carries angular velocity between 120 Hz ticks,
+// including key releases and immediate reversals. Wheel travel is in rad.
+function rack(car: Car, target: number, omega: number) {
+  const p=car.pose
   const acceleration=omega*omega*(target-p.steer)-1.9*omega*car.steerRate
-  const rateLimit=24/steeringRatio
+  const rateLimit=24/specs[p.model].steeringRatio
   car.steerRate=clamp(car.steerRate+clamp(acceleration,-40,40)*DT,-rateLimit,rateLimit)
   p.steer=clamp(p.steer+car.steerRate*DT,-.54,.54)
 }
@@ -226,6 +244,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
   const {MASS,INERTIA,FRONT,REAR,WHEELBASE,CG,TRACK,aero,drag,grip:rubber,
     frontDrive,wheelResponse,brakeFront,brakeRear,rollGain,pitchGain,rollFront,aeroFront,traction} = specs[p.model]
   const { pull, brake } = drivetrain(car, input)
+  const brakePower = clamp(input.brakePower ?? 1, 1, 2)
   steering(car, input, path)
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
   const speed = p.speed
@@ -236,7 +255,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
   const weight = MASS * G + downforce
   const frontLoad = MASS * G * REAR / WHEELBASE + downforce * aeroFront - MASS * CG * p.pitch / (pitchGain * WHEELBASE)
   const transfer = MASS * CG * p.roll / (rollGain * TRACK)
-  const grip = rubber - .315 * path.wet
+  const grip = adhesion(rubber, path)
   // A viscous limited-slip coupling moves equal and opposite torque between
   // the half shafts. Compute before integrating either side to avoid order bias.
   function bias(i:number,preload:number,fraction:number) {
@@ -265,13 +284,16 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     const brakingSlip = -ratio * Math.sign(vx)
     wheel.abs = approach(wheel.abs, brake && Math.abs(vx) > 2 && brakingSlip > .13 ? .1 : 1,
       brakingSlip > .13 ? 27 : 8)
-    const brakeForce = locked ? 11500 : brake * (front ? brakeFront : brakeRear) * wheel.abs
+    const brakeForce = locked ? 11500 : brake * (front ? brakeFront : brakeRear) * brakePower * wheel.abs
     // Reserve grip for cornering before a driven wheel spins up. Without
     // this the high-output rear-drive tunes fishtail through a normal pass.
     // The carcass has to roll before it deflects, so the slip angle lags the hub.
     wheel.angle += (Math.atan2(vy, denom) - wheel.angle) * (1 - Math.exp(-denom * DT / RELAXATION[front ? 0 : 1]))
     const fy = -load * (front ? FRONT_STIFFNESS : REAR_STIFFNESS) * wheel.angle
-    const along = pull > 0 && (front ? frontDrive : 1 - frontDrive) ? traction : 1
+    // Standard brakes already reach the tires' limit. Extra power also raises
+    // grip along the tread, at the same slip, so ABS works as before.
+    const bite = brake && !locked ? 1 + (brakePower - 1) * Math.min(1, brake * 2) : 1
+    const along = bite * (pull > 0 && (front ? frontDrive : 1 - frontDrive) ? traction : 1)
     const capacity = Math.max(peak*.36,peak*.96*along-Math.abs(fy)*.59)
     const transferForce = (front ? frontBias : rearBias) * Math.sign(y)
     const drive = clamp(pull * (front ? frontDrive : 1 - frontDrive) * .5 - transferForce,-capacity,capacity)
@@ -282,7 +304,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
       long = (lo + hi) / 2
       const next = free - WHEEL_K * long
       wheel.speed = next - clamp(next, -WHEEL_K * brakeForce, WHEEL_K * brakeForce)
-      const fx = load * 17 * (wheel.speed - vx) / denom
+      const fx = load * 17 * bite * (wheel.speed - vx) / denom
       const demand = Math.sqrt((fx / along) ** 2 + (fy / SIDE_GRIP) ** 2) / peak
       const scale = demand < 3 ? 1 - demand / 3 + demand ** 2 / 27 : 1 / demand
       lat = fy * scale
@@ -322,10 +344,13 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
     for (const wheel of car.wheels) wheel.speed = wheel.angle = 0
   }
   for(let i=0;i<4;i++)p.tread[i]=car.wheels[i].speed
-  const ds = (p.speed * c - car.lateral * s) * DT / (1 + p.d * path.curvature)
+  // Real metres along the centerline, then stations. A branch packs more of
+  // the first into each of the second.
+  const travel = (p.speed * c - car.lateral * s) * DT / (1 + p.d * path.curvature)
+  const ds = travel / path.scale
   p.s += ds
   p.d -= (p.speed * s + car.lateral * c) * DT
-  p.yaw += car.spin * DT - ds * path.curvature
+  p.yaw += car.spin * DT - travel * path.curvature
   if (p.yaw > Math.PI) p.yaw -= Math.PI * 2
   if (p.yaw < -Math.PI) p.yaw += Math.PI * 2
 }

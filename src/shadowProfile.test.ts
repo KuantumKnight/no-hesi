@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {TUNNEL} from './road.ts'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import {shadowProfile,type ShadowQuality} from './shadowProfile.ts'
@@ -68,9 +69,9 @@ test('daylight applies the actual map shape and snaps each light-space axis inde
     assert.deepEqual(sun.shadow.mapSize.toArray(),[p.width,p.height])
     assert.equal(light.size,p.width)
     const frame={tick:42,player:{s:1896.123,d:7.3,model:0}} as Frame
-    light.update(frame,false)
+    light.update(frame,1)
     light.capture()
-    light.update(frame,false)
+    light.update(frame,1)
     assert.deepEqual(prepared,[{reach:economy?93:126,refined:quality==='fine'||(quality==='auto'&&!economy)}])
     const toward=sun.position.clone().sub(sun.target.position).normalize()
     const across=new T.Vector3(toward.z,0,-toward.x).normalize()
@@ -79,7 +80,7 @@ test('daylight applies the actual map shape and snaps each light-space axis inde
       const index=sun.target.position.dot(axis)/step
       assert.ok(Math.abs(index-Math.round(index))<1e-8)
     }
-    light.update({...frame,player:{...frame.player,s:2350}},false)
+    light.update({...frame,player:{...frame.player,s:(TUNNEL[0]+TUNNEL[1])/2}},1)
     assert.equal(prepared.length,1)
   }
 })

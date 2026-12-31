@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createSpray } from './spray.ts'
 import { createSkidMarks } from './skidMarks.ts'
 import { fitLenses, trafficLights, lightEffects } from './lamps.ts'
-import { createPlates } from './plates.ts'
+import { createPlates, mountedPlate } from './plates.ts'
 import { flatSix } from './flatSix.ts'
 import { registerBlocks } from './blocks.ts'
 import { cabinRange } from './cabinRange.ts'
@@ -16,7 +16,12 @@ import { trafficModels } from './sim.ts'
 import { specs, wheelAngle } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
 import { createRoadFeel } from './roadFeel.ts'
+import { loadDashFonts } from './gauges.ts'
 import { mergeParts } from './mergeParts.ts'
+import { blinking, lit, playerSignals } from './signals.ts'
+import { hidesRearWheels, poseWheel } from './wheelPose.ts'
+import { rainfall } from './weather.ts'
+import { rainGlass, glassIsWet } from './glass.ts'
 import type { CarPose, Frame } from './types.ts'
 
 const models=trafficModels.map(m=>m.id)
@@ -67,7 +72,7 @@ function lacquer(paint:THREE.MeshStandardMaterial){
   }
 }
 
-export async function createVehicles(scene: THREE.Scene,compressed:boolean,refinedCasters=false) {
+export async function createVehicles(scene: THREE.Scene,compressed:boolean,refinedCasters=false,economy=false) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   if(compressed)registerBlocks(loader)
   // Production builds can gzip a whole model. Unpack it with the browser's own
@@ -82,9 +87,10 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
     return (await loader.parseAsync(data,base)).scene
   }
+  await loadDashFonts()
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
   const packTrafficShadows=trafficShadows(scene,horizon,traffic,refinedCasters)
-  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,setGloss:(on:boolean)=>void}
+  type Rig=ReturnType<typeof flatSix>&{plate:ReturnType<typeof mountedPlate>,visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,drops:(on:boolean)=>void,setGloss:(on:boolean)=>void,signals:ReturnType<typeof playerSignals>}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
   let active:Rig|undefined
@@ -119,7 +125,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     let rig=cache.get(name)
     if(!rig){
       const model=name.endsWith('-bc')?await asset(name).catch(()=>asset(original)):await asset(name)
-      const car=index===4?flatSix(model):driver(model,index)
+      const car=index===4?flatSix(model,economy):driver(model,index,economy)
       // Nested glTF groups reset Three's inherited group order. Give each
       // opaque draw priority so the dash can reject occluded road fragments.
       car.player.traverse(node=>{
@@ -130,9 +136,13 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
         mesh.receiveShadow=!!mat.isMeshStandardMaterial && !mat.userData.window &&
           !/light|lamp|mirror|lens|reflector/i.test(mat.name) && (mat.userData.interior || mat.emissive.getHex()===0)
       })
+      const signals=playerSignals(car.player,index)
       mergeParts(car.player)
+      const drops=rainGlass(car.player,car.windows,car.eye,economy,index)
       const updateShadows=playerShadows(model,car.wheels,car.radii)
-      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint)}
+      const plate=mountedPlate(0,index)
+      car.player.add(plate)
+      rig={...car,plate,drops,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
       cache.set(name,rig)
     }
     rig.setGloss(!compact)
@@ -218,13 +228,15 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     let entry=placed[car.id]
     if(!entry)entry=placed[car.id]={frame:undefined,matrix:new THREE.Matrix4(),path:road(0)}
     if(entry.frame!==presented || !presented){
-      entry.path=road(car.s,car.d)
+      entry.path=road(car.s,car.d,car.route)
       pose(car,entry.path)
       entry.matrix.copy(transform.matrix)
       entry.frame=presented
     }
     return entry
   }
+  // Rain soaks every open road. On the pass, tires throw up powder instead.
+  const soaked=(path:ReturnType<typeof road>)=>path.wet?Math.max(path.wet,rainfall.value*.85*(1-path.snow),path.snow*.62):0
   const shadowPose=(car:CarPose)=>place(car).matrix
   function prepareShadows(frame:Frame,reach:number,refined=false) {
     drivers[frame.player.model].updateShadows()
@@ -252,7 +264,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     presented=frame
     const {player,screens,windows,setBrake,steering,wheels,calipers,radii}=drivers[p.model]
     skidMarks(frame,wheels)
-    pose(p,road(p.s,p.d))
+    pose(p,road(p.s,p.d,p.route))
     player.position.copy(transform.position)
     player.quaternion.copy(transform.quaternion)
     const dt=Math.min(.1,Math.max(0,time-last))
@@ -260,27 +272,38 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     if(!motion || mode===-1)feel.reset()
     const {FRONT,WHEELBASE}=specs[p.model]
     const {heave,pitch:bump}=motion && mode!==-1?feel.update(p.s,p.d,dt,FRONT,WHEELBASE):still
-    const pitch=p.pitch+bump
+    // Boosted brakes load the nose harder than the springs could travel. Firm up
+    // the visible dive past the standard range to keep the bumper off the road.
+    const dive=p.pitch<-.05?-.05+(p.pitch+.05)*.25:p.pitch
+    const pitch=dive+bump
     player.position.y+=heave
     player.rotateX(-pitch)
     player.rotateZ(p.roll)
     steering.rotation.z = -p.steer*specs[p.model].steeringRatio
+    // Hidden wheels keep moving, so their shadows and skid marks stay right.
+    const bareRear=hidesRearWheels(p.model,mode)
     for(const [i,hub] of calipers.entries()){
-      hub.visible=!cockpit && mode!==2
+      hub.visible=!cockpit && mode!==2 && !(bareRear && i>1)
       hub.rotation.y=wheelAngle(p.steer,i,p.model)
       hub.position.y=radii[i]-hub.position.x*p.roll-hub.position.z*pitch-heave
     }
     for (const [i,wheel] of wheels.entries()) {
-      wheel.visible=!cockpit && mode!==2
+      wheel.visible=!cockpit && mode!==2 && !(bareRear && i>1)
       spin[i]=(spin[i]+p.tread[i]*dt/radii[i])%(2*Math.PI)
       const {x,z} = wheel.position
       wheel.position.y = radii[i] - x*p.roll - z*pitch - heave
-      wheel.rotation.set(spin[i],i<2?calipers[i].rotation.y:0,0,'YXZ')
+      const steer=i<2?calipers[i].rotation.y:0
+      poseWheel(wheel.quaternion,p.model,i,spin[i],steer)
+      wheel.userData.steer=steer
     }
-    drivers[p.model].shade.update(p.s)
+    drivers[p.model].shade.update(p.s,p.route)
     setBrake(p.brake)
+    const [left,right]=lit(p.signal,p.signalTicks)
+    drivers[p.model].signals(left,right,!cockpit,warming)
     for(const glass of windows)glass.visible=!cockpit
-    screens.material.visible=cockpit || p.model===4
+    drivers[p.model].drops(cockpit && (glassIsWet() || warming))
+    screens.show(cockpit)
+    drivers[p.model].plate.visible=mode!==0 && mode!==2
     drivers[p.model].mirror.visible=cockpit
     return cockpit && screens.update(p,time)
   }
@@ -293,41 +316,48 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     const p=frame.player
     for(const {mesh} of batches)mesh.count=0
     spray.clear()
+    plates.begin()
     camera.updateMatrixWorld()
     if(!rear)drivers[p.model].visibility(camera,mode===0)
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(projection,camera.coordinateSystem,camera.reversedDepth)
     if(!rear && mode!==0){
-      const path=road(p.s,p.d)
+      const path=road(p.s,p.d,p.route)
       pose(p,path)
-      effects(p,0,time,path.wet,camera)
-      plates.add(p,drivers[p.model].player.matrixWorld,bridgeShadeGain(p.s))
+      const [left,right]=lit(p.signal,p.signalTicks)
+      effects(p,0,time,soaked(path),camera,left && right?2:+left-+right)
     }else if(rear){
       // Keep the player's body, lamps, plate and shadow out of the rear pass,
       // but show the wet-tire wake trailing behind it.
-      const path=road(p.s,p.d)
+      const path=road(p.s,p.d,p.route)
       pose(p,path)
-      spray.emit(p,transform.matrix,path.wet,0,time,{camera,wheels:drivers[p.model].wheels})
+      spray.emit(p,transform.matrix,soaked(path),0,time,{camera,wheels:drivers[p.model].wheels})
     }
     // Switch when body width is around 12 pixels. Use actual optics and
     // framebuffer dimensions, including the higher angular density of zoom.
     const nearRange=rear?28:46
+    const player0=drivers[p.model].player.position
     const farRange=Math.max(nearRange+25,viewportHeight*camera.projectionMatrix.elements[5]/12)
     for (const car of frame.traffic) {
-      const range = Math.abs(distance(car.s,p.s))
-      if (range > 540) continue
+      const stations = Math.abs(distance(car.s,p.s))
+      if (stations > 760) continue
+      // Roads run side by side here, so judge visibility by real distance.
+      const placedCar=place(car),range=(car.route??0)===(p.route??0) ? stations : Math.hypot(placedCar.path.x-player0.x,placedCar.path.z-player0.z)
+      if (range > 760) continue
       const {path,matrix}=place(car)
       bounds.center.set(path.x,path.y+.72,path.z)
       // Keep a margin for a car whose wake crosses the edge of the view.
       bounds.radius=range<80?20:6.6
       if(!frustum.intersectsSphere(bounds)) continue
       transform.matrix.copy(matrix)
-      const signal=car.signalTicks%80<40?-car.signal:0
-      const view=effects(car,range,time,path.wet,camera,signal,!rear || range<70)
+      const signal=blinking(car.signalTicks)?-car.signal:0
+      const view=effects(car,range,time,soaked(path),camera,signal,!rear || range<70)
       bounds.radius=car.model===4?4.45:3.35
       if(!frustum.intersectsSphere(bounds))continue
-      const shade=bridgeShadeGain(car.s)
-      if(range<40 && car.d>0)plates.add(car,transform.matrix,shade)
+      const shade=bridgeShadeGain(car.s,car.route)
+      // The sign of local camera Z works in both mirrors and forward views.
+      // Vans and trucks also have visible side decals in the same batch.
+      if(range<40 && (view<0 || car.model===3 || car.model===4))plates.add(car,transform.matrix,shade)
       const forward=Math.cos(car.yaw)>0
       if(range<nearRange) {
         const {hubs,mesh,rate,shade:wheelShade}=runningGear[car.model]
@@ -376,5 +406,5 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   function setPaint(hex:string){active!.shade.setPaint(hex)}
   function setMotion(on:boolean){motion=on}
   function setWarming(on:boolean){warming=on}
-  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming }
+  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming, horizon, everyday:[0,1,2,3,5,6,7,8,10] }
 }

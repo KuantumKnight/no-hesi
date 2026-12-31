@@ -44,7 +44,8 @@ try{
         const {player:p,traffic}=driveTest.state().frame
         if(npc) {
           traffic.length=1
-          Object.assign(traffic[0],{model,id:6,s:p.s+distance,d:p.d-.26,brake,speed:0,yaw,signal:0})
+          Object.assign(traffic[0],{model,id:6,highSpeed:model===9||model===10,
+            s:p.s+distance,d:p.d-.26,brake,speed:0,yaw,signal:0})
         }else traffic.length=0
         p.brake=brake
         p.speed=0
@@ -74,13 +75,13 @@ try{
     },frames.map(b=>b.toString('base64')))
     console.log(model,counts)
     if(counts.some(n=>n<=6))failures.push({model,counts})
-    // High uses temporal jitter even on a parked car.
+    // Check pixel equality on the forward path without reflections.
     if(npc && !high){
       const before=await inspect(0,Math.PI)
       assert.ok(before.equals(await inspect(1,Math.PI)),'Brake light leaked to front of model '+model)
     }
   }
+  assert.equal(errors.length,0,errors[0])
   assert.deepEqual(failures,[],'Missing response on left, center or right stop lamps: '+JSON.stringify(failures))
-  assert.deepEqual(errors,[])
   console.log(`Captured ${fleet} traffic cars and ${specs.length} player cars at rest and under braking.`)
 }finally{await browser.close()}

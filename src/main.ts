@@ -3,9 +3,12 @@ import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
-import {distance,wrap,districtName,TUNNEL} from './road.ts'
+import {distance,follow,STARTS,wrap,districtName,TUNNEL} from './road.ts'
 import {jointsCrossed} from './roadFeel.ts'
 import {createHud} from './hud.ts'
+import {jolt} from './style.ts'
+import {lit} from './signals.ts'
+import {surroundings,type Surroundings} from './ambience.ts'
 import type {Frame, DriverInput} from './types.ts'
 
 const menu = document.querySelector('main')!
@@ -18,10 +21,11 @@ const volume = document.querySelector<HTMLInputElement>('#volume')!
 const fov = document.querySelector<HTMLInputElement>('#fov')!
 const settings = document.querySelector<HTMLElement>('#settings')!
 const config = document.querySelector('#config')!
-const test = new URLSearchParams(location.search).has('test')
+const params=new URLSearchParams(location.search)
+const test = params.has('test')
 const audio = new DriveAudio()
 const keys = new Set<string>()
-let laneChangeSensitivity=1, manual=false
+let laneChangeSensitivity=1, brakePower=1, assist=true, rain=0, manual=false, signal=0, signalFrom=0
 const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
 let current:Frame, previous:Frame, at=0
 worker.onmessage = ({data}) => {
@@ -73,14 +77,19 @@ function controls(pad:Gamepad|null|undefined):DriverInput {
     brake:button('KeyS','ArrowDown') || pad?.buttons[6]?.value || 0,
     steer:digital||stick,
     laneChangeSensitivity,
+    brakePower,
+    signal,
+    flash:keys.has('KeyF')||!!pad?.buttons[12]?.pressed,
     handbrake:keys.has('Space')||!!pad?.buttons[0]?.pressed,
     analog:!digital && !!stick,
+    assist,
+    rain,
     manual
   }
 }
 
 async function main() {
-  const profileGPU=test && new URLSearchParams(location.search).get('test')!=='frames'
+  const profileGPU=test && params.get('test')!=='frames'
   const canvas=document.querySelector('canvas')!
   const view=await createView(canvas,profileGPU)
   caption.textContent='Preparing cockpit'
@@ -88,18 +97,21 @@ async function main() {
   const graphics=document.querySelector('#graphics')!
   const device=[view.backend,vendor?.toUpperCase(),view.adapter?.architecture].filter(Boolean).join(' · ')
   if(view.economy)quality.value='low'
-  if(new URLSearchParams(location.search).get('quality')==='native')quality.value='native'
-  function previewFrame(s:number) {
+  const preset=params.get('quality')
+  if(preset && [...quality.options].some(option=>option.value===preset))quality.value=preset
+  function previewFrame(s:number,route=0) {
     const frame=structuredClone(current)
     frame.player.model=selectedCar
     const ds=s-frame.player.s
     frame.player.s=s
-    for(const car of frame.traffic)car.s=wrap(car.s+ds)
+    frame.player.route=route
+    for(const car of frame.traffic){car.s=wrap(car.s+ds);car.route=car.d>0?follow(car.s,car.d,route).route:0}
     return frame
   }
   let mode=0, started=false, playing=false, dirty=true, last=0
   const ms:number[]=[],cpu:number[]=[],passes:number[]=[]
   let warmed=false, warmedMenu=false
+  let around:Surroundings|undefined,aroundTick=0
   // Hold and drag to glance around the cabin. Release to return to the road.
   let pointer:number|undefined, startX=0, startY=0, lookX=0, lookY=0
   function centerLook(){
@@ -125,8 +137,8 @@ async function main() {
   }
   const controller=createResolution()
   const resolution=document.querySelector<HTMLSelectElement>('#resolution')!
+  const resolutionLabel=document.querySelector('#resolutionLabel')!
   const shadows=document.querySelector<HTMLInputElement>('#sunShadows')!
-  const params=new URLSearchParams(location.search)
   if(params.get('resolution')==='fixed')resolution.value='fixed'
   if(params.get('shadows')==='off')shadows.checked=false
   view.light.setEnabled(shadows.checked)
@@ -134,7 +146,8 @@ async function main() {
   let cpuMs=0,applied=1
   function updateGraphics(){
     const {width,height,scale}=view.dimensions()
-    graphics.textContent=device+' · '+width+' × '+height+(scale===1?'':' · '+Math.round(scale*100)+'%')
+    const suffix=scale===1?'':' · '+Math.round(scale*100)+'%'+(quality.value==='high'?' effects':'')
+    graphics.textContent=device+' · '+width+' × '+height+suffix
   }
   function adapt(scale:number){
     if(applied===scale)return
@@ -151,6 +164,7 @@ async function main() {
     applied=1
     last=cpuMs=0
     resolution.disabled=quality.value==='native'
+    resolutionLabel.textContent=quality.value==='high'?'Effect resolution':'Resolution'
     resolution.closest('label')!.hidden=resolution.disabled
     updateGraphics()
     dirty=true
@@ -184,7 +198,7 @@ async function main() {
   const paint=specs.map(()=>0)
   for(const [model,spec] of specs.entries())carChoice.add(new Option(spec.name,String(model)))
   let selectedCar=0
-  const preview=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('audio')==='private'
+  const preview=location.hostname==='127.0.0.1' && params.get('audio')==='private'
   const choice=document.createElement('select')
   choice.id='recording'
   const installed=preview?await availableBanks():new Set<string>()
@@ -236,7 +250,19 @@ async function main() {
   }
   prev.onclick=()=>cycleCar(-1)
   next.onclick=()=>cycleCar(1)
-  const requested=new URLSearchParams(location.search).get('car')
+  const place=document.querySelector<HTMLSelectElement>('#place')!
+  for(const [i,{name}] of STARTS.entries())place.add(new Option(name,String(i)))
+  function travel(s:number,route:number){
+    if(playing)return
+    worker.postMessage({travel:{s,route}})
+    document.querySelector('#location')!.lastChild!.textContent=' '+districtName(s,route)
+    dirty=true
+    settle=20
+  }
+  place.onchange=()=>{const {s,route}=STARTS[+place.value];travel(s,route)}
+  const startAt=params.get('start')
+  if(startAt!==null && Number.isFinite(+startAt))travel(+startAt,+(params.get('route')??0))
+  const requested=params.get('car')
   let selectedQuality=quality.value
   const initialCar=Math.max(0,specs.findIndex(spec=>spec.id===requested))
   try{
@@ -252,7 +278,7 @@ async function main() {
   quality.onchange=carChoice.onchange=async()=>{
     if(playing)return
     const saved=caption.textContent
-    quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=true
+    quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=true
     caption.textContent='Loading car'
     try{
       await view.loadDriver(+carChoice.value,quality.value)
@@ -270,26 +296,31 @@ async function main() {
       quality.value=selectedQuality
       status.textContent='Could not load this car. Your previous car is ready.'
     }finally{
-      quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
+      quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=false
       caption.textContent=saved
     }
   }
-  sky.onchange=async ()=>{
+  const weather=document.querySelector<HTMLSelectElement>('#weather')!
+  const strengths:Record<string,number>={clear:0,light:.4,rain:.7,storm:1}
+  weather.onchange=sky.onchange=async ()=>{
     if(playing)return
-    quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=true
+    quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=true
     const previousCaption=caption.textContent
     caption.textContent='Loading sky'
     try{
-      await view.changeSky(sky.value==='overcast')
+      const wet=strengths[weather.value]
+      await view.changeSky(sky.value as 'day'|'sunset'|'night',wet)
+      rain=wet
       dirty=true
       settle=12
     }catch(error){
-      sky.value='sunset'
+      sky.value='day'
+      weather.value=Object.keys(strengths).find(k=>strengths[k]===rain)!
       console.error(error)
-      status.textContent='Overcast sky unavailable. Sunset is still ready.'
+      status.textContent='This sky is unavailable. Clear day is still ready.'
     }finally{
       caption.textContent=previousCaption
-      quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
+      quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=false
     }
   }
   const sensitivity=document.querySelector<HTMLInputElement>('#laneChangeSensitivity')!
@@ -321,6 +352,29 @@ async function main() {
   function recall(key:string){
     try{return localStorage.getItem('no-hesi.'+key)}catch{return null}
   }
+  const brakes=document.querySelector<HTMLInputElement>('#brakePower')!
+  const brakeReadout=document.querySelector<HTMLOutputElement>('#brakeValue')!
+  const savedBrakes=Number(recall('brakePower'))
+  if(savedBrakes>=+brakes.min && savedBrakes<=+brakes.max)brakes.valueAsNumber=savedBrakes
+  function updateBrakes(){
+    brakePower=brakes.valueAsNumber
+    brakeReadout.value=brakePower.toFixed(1)+'×'
+    brakes.setAttribute('aria-valuetext',brakePower.toFixed(1)+' times')
+  }
+  updateBrakes()
+  brakes.oninput=updateBrakes
+  brakes.onchange=()=>remember('brakePower',brakes.value)
+  document.querySelector<HTMLButtonElement>('#resetBrakes')!.onclick=()=>{
+    brakes.value=brakes.defaultValue
+    updateBrakes()
+    remember('brakePower',brakes.value)
+  }
+  const steering=document.querySelector<HTMLInputElement>('#assist')!
+  assist=steering.checked=recall('assist')!=='off'
+  steering.onchange=()=>{
+    assist=steering.checked
+    remember('assist',assist?'on':'off')
+  }
   const gearbox=document.querySelector<HTMLSelectElement>('#gearbox')!
   if(recall('gearbox')==='manual')gearbox.value='manual'
   manual=gearbox.value==='manual'
@@ -345,6 +399,30 @@ async function main() {
     hud.setEnabled(scoring.checked)
     remember('scoring',scoring.checked?'on':'off')
   }
+  // Press again to cancel. A turn signal also cancels once the lane change is done.
+  function indicate(side:number){
+    if(!playing)return
+    signal=signal===side?0:side
+    signalFrom=current.player.d
+  }
+  const [leftArrow,beamLight,rightArrow]=document.querySelectorAll('#turn svg')
+  let arrowState=0,beamState=false
+  function showSignals(){
+    const p=current.player
+    if(Math.abs(signal)===1 && (p.d-signalFrom)*signal>2.7 && Math.abs(p.yaw)<.035)signal=0
+    if(!!p.flash!==beamState){
+      beamState=!!p.flash
+      beamLight.classList.toggle('on',beamState)
+    }
+    const [left,right]=lit(p.signal,p.signalTicks)
+    const next=+left+2*+right
+    if(next===arrowState)return
+    // Silent when the driver cancels, a click for every flash in between.
+    if(next || p.signal)audio.tick(!!next)
+    arrowState=next
+    leftArrow.classList.toggle('on',left)
+    rightArrow.classList.toggle('on',right)
+  }
   function paddle(shift:number){if(playing && manual)worker.postMessage({shift})}
   volume.oninput=()=>audio.setVolume(+volume.value/100)
   fov.oninput=()=>dirty=true
@@ -358,8 +436,17 @@ async function main() {
     else void document.documentElement.requestFullscreen()
   })
   document.querySelector('#credits')!.addEventListener('click',()=>window.open('/credits.html','_blank','noopener'))
+  let inspectingPlate=false
+  function showPlate(show:boolean){
+    if(playing || inspectingPlate===show)return
+    inspectingPlate=show
+    menu.hidden=show
+    dirty=true
+    settle=3
+  }
   function enter(active:boolean) {
     if(drive.disabled||playing===active)return
+    inspectingPlate=false
     playing=active
     started=true
     keys.clear()
@@ -368,6 +455,7 @@ async function main() {
     controller.sample(0,0)
     menu.hidden=active
     hud.setVisible(active)
+    document.querySelector<HTMLElement>('#turn')!.hidden=!active
     if(!active)hud.checkpoint()
     showSettings(false)
     if(active)void audio.start().catch(e=>{console.error(e);status.textContent="Sound unavailable. Reload to retry."})
@@ -377,7 +465,7 @@ async function main() {
       document.querySelector('#mode')!.textContent='PAUSED'
       const s=current.player.s
       document.querySelector('#location')!.lastChild!.textContent=
-        ' '+districtName(s)
+        ' '+districtName(s,current.player.route)
     }
     drive.blur()
     dirty=true
@@ -388,7 +476,8 @@ async function main() {
     const input=controls(pad)
     if(!lastInput || input.steer!==lastInput.steer || input.laneChangeSensitivity!==lastInput.laneChangeSensitivity ||
         input.throttle!==lastInput.throttle || input.brake!==lastInput.brake ||
-        input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog || input.manual!==lastInput.manual){
+        input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog || input.manual!==lastInput.manual ||
+        input.brakePower!==lastInput.brakePower || input.signal!==lastInput.signal || input.assist!==lastInput.assist || input.rain!==lastInput.rain || input.flash!==lastInput.flash){
       lastInput=input
       worker.postMessage({input})
     }
@@ -400,11 +489,13 @@ async function main() {
       return
     }
     if(e.code==='Escape') {
-      if(!settings.hidden) showSettings(false)
+      if(inspectingPlate)showPlate(false)
+      else if(!settings.hidden) showSettings(false)
       else if(started) enter(!playing)
       return
     }
     if(!playing) {
+      if(e.code==='KeyP' && !drive.disabled && settings.hidden && !e.ctrlKey && !e.metaKey && !e.altKey)showPlate(true)
       if(e.code==='Enter'&&document.activeElement===document.body)enter(true)
       return
     }
@@ -418,13 +509,17 @@ async function main() {
       choice.dispatchEvent(new Event('change'))
     }
     if(e.code==='KeyR')worker.postMessage({reset:true})
+    if(e.code==='Comma')indicate(-1)
+    if(e.code==='Period')indicate(1)
+    if(e.code==='KeyH')indicate(2)
     if(e.code==='KeyX')paddle(1)
     if(e.code==='KeyZ')paddle(-1)
   })
   window.addEventListener('keyup',e=>{
+    if(e.code==='KeyP')showPlate(false)
     if(keys.delete(e.code) && playing)sendInput(activePad())
   })
-  window.addEventListener('blur',()=>enter(false))
+  window.addEventListener('blur',()=>{showPlate(false);enter(false)})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)enter(false)})
   if(test)Object.assign(window,{driveTest:{ms,cpu,passes,scene:view.scene,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
     adapter:view.adapter && {vendor,architecture:view.adapter.architecture,fallback:view.adapter.isFallbackAdapter},
@@ -443,13 +538,13 @@ async function main() {
     },
     audioTrack:()=>audio.capture(),
     currentClip:()=>audio.currentClip(),
-    async inspect(s:number,cam:number){
+    async inspect(s:number,cam:number,route=0){
       if(playing)throw Error('Pause before inspecting a location')
       menu.hidden=true
       // A pending menu redraw would overwrite the fixed camera at the next RAF.
       dirty=false
       view.light.invalidate()
-      const frame=previewFrame(s)
+      const frame=previewFrame(s,route)
       for(let i=0;i<12;i++){
         const time=await new Promise<number>(done=>requestAnimationFrame(done))
         view.render(frame,cam,time,+fov.value)
@@ -467,6 +562,9 @@ async function main() {
       if(down & (1<<2))worker.postMessage({reset:true})
       if(down & (1<<5))paddle(1)
       if(down & (1<<4))paddle(-1)
+      if(down & (1<<14))indicate(-1)
+      if(down & (1<<15))indicate(1)
+      if(down & (1<<13))indicate(2)
     }
     if(current && (playing||dirty)){
       const t0=performance.now()
@@ -474,13 +572,18 @@ async function main() {
       if(adaptive && last)adapt(controller.sample(now-last,cpuMs,view.timing()))
       const frame=playing&&current.player.model===selectedCar?interpolated(now):{...current,player:{...current.player,model:selectedCar}}
       if(playing){
-        audio.update(frame,mode===0)
+        if(!around || frame.tick-aroundTick>30 || frame.tick<aroundTick){
+          around=surroundings(frame.player,view.terrain,view.rain,view.night)
+          aroundTick=frame.tick
+        }
+        audio.update(frame,mode===0,around)
+        showSignals()
         // Score the worker's own frames. Presented poses are interpolated.
-        for(const {kind,combo,side} of hud.update(current,now)){
+        for(const {kind,combo,side,gap} of hud.update(current,now)){
           if(kind==='pass')continue
           const strength=kind==='close'?.55:kind==='razor'?.85:1
           audio.accent(side,strength,combo)
-          view.pulse(strength)
+          view.pulse(jolt(gap))
           if(pad?.vibrationActuator?.playEffect){
             lastFeedback=now
             void pad.vibrationActuator.playEffect('dual-rumble',{duration:90,weakMagnitude:.5*strength,strongMagnitude:.12}).catch(()=>{lastFeedback=now+5000})
@@ -521,13 +624,13 @@ async function main() {
       const glance=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*.87
       const horizontal=playing&&mode===0?glance+lookX+axis(2)*1.62:0
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
-      const mask=view.render(frame,playing?mode:-1,now,+fov.value,horizontal,vertical,adaptive)
+      const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive)
       cpuMs=performance.now()-t0
       if(test && playing){cpu.push(cpuMs);passes.push(mask)}
       if(!started) {
         if(settle<=1 && !warmedMenu){
           warmedMenu=true
-          prev.disabled=next.disabled=quality.disabled=sky.disabled=carChoice.disabled=false
+          prev.disabled=next.disabled=quality.disabled=sky.disabled=weather.disabled=carChoice.disabled=false
           document.body.classList.remove('loading')
           drive.disabled=false
           caption.textContent='Start drive'

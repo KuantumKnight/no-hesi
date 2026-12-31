@@ -1,0 +1,13 @@
+# Rocha Point light. Metres, Z up, base at z=0.
+units("m")
+base = cyl(6.4,1.6,segs=32,at=(0,0,.8)) | mat("stone",color=(.55,.53,.48),roughness=.95)
+tower = revolve([(0,1.6),(4.3,1.6),(3.9,6),(3.35,14),(3,22),(2.9,25),(0,25)],segs=40) | smooth(40) | mat("white",color=(.88,.88,.85),roughness=.7)
+band = revolve([(0,11),(3.62,11),(3.36,15),(0,15)],segs=40) | smooth(40) | mat("red",color=(.62,.06,.04),roughness=.6)
+gallery = cyl(4.3,.5,segs=32,at=(0,0,25.2)) | mat("red",color=(.62,.06,.04),roughness=.6)
+rail = torus(4.15,.06,segs=32,rings=6,at=(0,0,26.6)) | mat("dark",color=(.08,.08,.09),roughness=.6)
+post = cyl(.05,1.2,segs=6,at=(4.15,0,26)) | radial(16) | mat("dark",color=(.08,.08,.09),roughness=.6)
+lantern = cyl(2.1,3.2,segs=16,at=(0,0,27.1)) | mat("lamp",color=(.9,.95,1),emissive=(4,3.6,2.6),roughness=.1)
+bars = box(.14,.14,3.3,at=(2.14,0,27.1)) | radial(12) | mat("dark",color=(.08,.08,.09),roughness=.6)
+roof = cone(2.9,.25,2,segs=24,at=(0,0,29.7)) | mat("red",color=(.62,.06,.04),roughness=.6)
+house = box(11,7.4,4.2,at=(10.5,0,2.1)) | mat("white",color=(.88,.88,.85),roughness=.7)
+gable = extrude2d([(-4.3,0),(4.3,0),(0,3.1)],-6,6) | rot(90,0,90) | move(10.5,0,4.1) | mat("red",color=(.62,.06,.04),roughness=.6)

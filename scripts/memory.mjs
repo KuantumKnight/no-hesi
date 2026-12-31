@@ -4,11 +4,12 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {writeFile,mkdir} from 'node:fs/promises'
 
-const browser=await chromium.launch({channel:'chrome',headless:true})
+const high=process.env.HIGH==='1'
+const browser=await chromium.launch({channel:'chrome',headless:true,args:high?['--force-high-performance-gpu']:[]})
 const label=process.argv[2]??'after'
 const errors=[]
 try{
-  const page=await browser.newPage({viewport:{width:1920,height:1200}})
+  const page=await browser.newPage({viewport:high?{width:2560,height:1400}:{width:1920,height:1200}})
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,255))})
   await page.addInitScript(()=>{
@@ -57,7 +58,7 @@ try{
     window.allocated=()=>({bytes,peak,breakdown:Object.values(bins).sort((a,b)=>b.bytes-a.bytes)})
   })
   const origin=process.env.ORIGIN||'http://127.0.0.1:4173'
-  await page.goto(origin+'/?test=frames&car=911'+(process.env.FLAGS||''))
+  await page.goto(origin+'/?test=frames&car='+(high?'wing&quality=high':'911')+(process.env.FLAGS||''))
   await page.waitForFunction(()=>!document.querySelector('#drive').disabled,{},{timeout:95000})
   if(process.env.UPLOADS==='1'){
     // The driving view is paused. Measure repeated passes with identical poses,
@@ -99,11 +100,17 @@ try{
     await page.keyboard.press('Escape')
     await page.click('#config')
     stats.swaps=[]
-    for(const [control,value] of [['quality','medium'],['quality','low'],['car','0'],['car','1'],['car','2'],['car','3'],['car','4'],['quality','medium'],['quality','low']]){
+    const changes=high?['native','high','native','high','native','high'].map(value=>['quality',value])
+      :[['quality','medium'],['quality','low'],['car','0'],['car','1'],['car','2'],['car','3'],['car','4'],['quality','medium'],['quality','low']]
+    for(const [control,value] of changes){
       await page.selectOption('#'+control,value)
       await page.waitForFunction(()=>!document.querySelector('#drive').disabled)
       await page.evaluate(async()=>{for(let n=0;n<15;n++)await new Promise(requestAnimationFrame)})
-      const bytes=await page.evaluate(()=>allocated().bytes)
+      const {bytes,breakdown}=await page.evaluate(()=>allocated())
+      if(high){
+        const hdr=breakdown.find(b=>b.key.startsWith('rgba16float 2560x1400 1 layers 4 samples'))
+        assert.equal(hdr?.count,1,'Expected one full-size multisample HDR buffer on '+value)
+      }
       stats.swaps.push({control,value,bytes,MiB:+(bytes/1048576).toFixed(2)})
     }
     console.table(stats.swaps)
@@ -112,8 +119,8 @@ try{
     await page.waitForFunction(()=>driveTest.state().frame.tick>360)
     await page.screenshot({path:'artifacts/memory-'+label+'.jpg',quality:94})
   }
-  assert.equal(stats.vendor,'intel')
-  assert.equal(stats.profile,'low')
+  if(!high)assert.equal(stats.vendor,'intel')
+  assert.equal(stats.profile,high?'high':'low')
   assert.equal(errors.length,0,errors.join('\n'))
   await mkdir('artifacts',{recursive:true})
   await writeFile('artifacts/memory-'+label+'.json',JSON.stringify(stats,null,2)+'\n')

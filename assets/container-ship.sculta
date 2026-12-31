@@ -1,0 +1,15 @@
+# 190 m feeder ship. Metres, Z up, waterline at z=0, bow at +X.
+units("m")
+_side = [(-93,-14.5),(62,-14.5),(80,-10),(92,-3.2),(97,0),(92,3.2),(80,10),(62,14.5),(-93,14.5)]
+hull = extrude2d(_side,.6,11) | mat("hull",color=(.035,.09,.15),roughness=.45,metallic=.2)
+boot = extrude2d(_side,-3,.6) | scale(.995,.99,1) | mat("boot",color=(.33,.05,.035),roughness=.6)
+rim = extrude2d(_side,11,11.8) | mat("rim",color=(.75,.74,.70),roughness=.6)
+fore = extrude2d([(64,-13),(80,-9),(91,-2.8),(94,0),(91,2.8),(80,9),(64,13)],11.8,14.2) | mat("hull",color=(.035,.09,.15),roughness=.45,metallic=.2)
+house = box(13,26,20,at=(-74,0,21.8)) | mat("white",color=(.86,.86,.83),roughness=.55)
+bridge = box(9,29,3.6,at=(-73,0,33.6)) | mat("white",color=(.86,.86,.83),roughness=.55)
+windows = box(.3,27,1.5,at=(-68.4,0,33.9)) | mat("glass",color=(.03,.06,.08),roughness=.08,metallic=.4)
+decks = box(.25,24,1,at=(-67.4,0,15.5)) | array(5,(0,0,3.1)) | mat("glass",color=(.03,.06,.08),roughness=.08,metallic=.4)
+funnel = box(7,8,11,at=(-87,0,20)) | bevel(vertical,1.6,segs=3) | mat("orange",color=(.75,.22,.05),roughness=.5)
+mast = cyl(.4,12,segs=8,at=(-73,0,41)) | mat("white",color=(.86,.86,.83),roughness=.55)
+foremast = cyl(.35,13,segs=8,at=(84,0,20)) | mat("white",color=(.86,.86,.83),roughness=.55)
+lashing = box(1,28,17,at=(-58,0,18.6)) | array(9,(13.6,0,0)) | cut(box(200,25.4,14.5,at=(0,0,18.4))) | mat("rim",color=(.75,.74,.70),roughness=.6)

@@ -53,8 +53,8 @@ function installMirrors(player:T.Group,model:number) {
   return mirror
 }
 
-export function driver(player:T.Group,model:number){
-  const screens=dashboard(model)
+export function driver(player:T.Group,model:number,economy=false){
+  const screens=dashboard(model,economy)
   const steering=player.getObjectByName('Steering_Wheel')!
   const corners=['FL','FR','RL','RR']
   const wheels=corners.map(s=>player.getObjectByName('Wheel_'+s)!)
@@ -64,9 +64,13 @@ export function driver(player:T.Group,model:number){
   const windows:T.MeshStandardMaterial[]=[]
   let paint!:T.MeshStandardMaterial
   const materials=new Set<T.MeshStandardMaterial>()
+  // Keep the donor inserts from peeking out above or behind the new plates.
+  const insert=[-1,39,11,23][model]
   player.traverse(node=>{
     const mesh=node as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>
-    if(mesh.isMesh)materials.add(mesh.material)
+    if(!mesh.isMesh)return
+    if(mesh.material.userData.sourceMaterial===insert)mesh.visible=false
+    materials.add(mesh.material)
   })
   for(const mat of materials){
     if(mat.userData.window){
@@ -97,37 +101,36 @@ export function driver(player:T.Group,model:number){
   }
   const setBrake=playerLights(player,model)
   const mirror=installMirrors(player,model)
-  function display(style:'nav'|'dial'|'cluster'|'gear',x:number,y:number,z:number,width:number,height:number,pitch:number,yaw=0){
-    const geometry=style==='dial'?new T.CircleGeometry(width*.5,64):new T.PlaneGeometry(width,height)
-    const uv=geometry.getAttribute('uv')
-    for(let i=0;i<uv.count;i++){
-      const u=uv.getX(i),v=1-uv.getY(i)
-      if(style==='dial')uv.setXY(i,u*.5,.25+v*.5)
-      else if(style==='gear')uv.setXY(i,.502+u*.496,.252+v*.196)
-      else uv.setXY(i,.004+.992*u,(style==='nav'?.002:.752)+.246*v)
-    }
-    const screen=new T.Mesh(geometry,screens.material)
+  // A screen shows a rectangle of its artwork, given as x, y, width, height
+  // in 0 to 1. Dials are round.
+  function display(kind:'cluster'|'centre',[u,v,w,h]:readonly number[],x:number,y:number,z:number,width:number,height:number,pitch:number,yaw=0,round=false){
+    const geometry=round?new T.CircleGeometry(width*.5,72):new T.PlaneGeometry(width,height),uv=geometry.getAttribute('uv')
+    for(let i=0;i<uv.count;i++)uv.setXY(i,u+w*uv.getX(i),v+h*(1-uv.getY(i)))
+    const screen=new T.Mesh(geometry,screens[kind])
     screen.position.set(x,y,z)
     screen.rotation.set(pitch,Math.PI-yaw,0)
-    screen.name=style
+    screen.name=kind
     player.add(screen)
   }
+  const whole=[0,0,1,1]
   if(model===0){
     frontHoop(player)
-    display('cluster',.378,.904,.617,.284,.106,.302)
-    display('nav',.005,.905,.541,.251,.091,.372,.13)
+    display('cluster',whole,.3764,.9035,.6165,.303,.1168,.302)
+    display('centre',whole,.005,.905,.541,.251,.091,.372,.13)
   }else if(model===1){
     ambientStrip(player)
-    display('cluster',.372,.919,.768,.326,.11,.075)
-    display('nav',-.045,.909,.615,.272,.079,.414)
+    display('cluster',whole,.3682,.9187,.7735,.3084,.1233,.07)
+    display('centre',whole,-.045,.909,.615,.272,.079,.414)
   }else if(model===2){
-    display('dial',-.372,.768,.501,.118,.118,.192)
-    display('gear',-.461,.746,.482,.046,.019,.192,-.12)
-    display('nav',0,.807,.534,.202,.028,-.065)
+    // Three round faces on one sheet: revs, then temperature and fuel.
+    display('cluster',[0,0,.4,1],-.3723,.7675,.4912,.1072,.1072,.192,0,true)
+    display('cluster',[560/1400,70/560,420/1400,420/560],-.2826,.7656,.4962,.0945,.0945,-.098,0,true)
+    display('cluster',[980/1400,70/560,420/1400,420/560],-.4620,.7656,.4962,.0945,.0945,-.098,0,true)
+    display('centre',whole,0,.807,.534,.202,.028,-.065)
   }else{
     supraGrips(steering)
-    display('cluster',.375,.766,.231,.272,.115,.223)
-    display('nav',0,.839,.164,.235,.105,.248)
+    display('cluster',whole,.375,.766,.231,.272,.1171,.223)
+    display('centre',whole,0,.839,.164,.235,.105,.248)
   }
   return {player,eye,screens,mirror,paint,windows,setBrake,steering,wheels,calipers,radii}
 }

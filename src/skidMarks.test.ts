@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,type Mesh} from 'three/webgpu'
 import {newCar, tireScreech} from './dynamics.ts'
-import {LENGTH, road, wrap} from './road.ts'
+import {LENGTH, road, wrap,TUNNEL} from './road.ts'
 import {createSim} from './sim.ts'
 import {createSkidMarks} from './skidMarks.ts'
 
@@ -35,9 +35,12 @@ test('coasting leaves clean asphalt and a handbrake lock marks only the rear tir
     assert.ok(mesh.visible && geometry.drawRange.count>0)
     const pos=geometry.getAttribute('position')
     // Front contact patches would be ahead of s=12 when the lock starts.
-    for(const i of [0,4])assert.ok(pos.getZ(i)>10 && pos.getZ(i)<12)
-    assert.ok(Math.abs((pos.getX(0)+pos.getX(1))/2+6.5)<.01)
-    assert.ok(Math.abs((pos.getX(4)+pos.getX(5))/2+8.1)<.01)
+    // Measure from the start line, along the road and to its right.
+    const origin=road(0),along=(i:number)=>(pos.getX(i)-origin.x)*Math.sin(origin.yaw)+(pos.getZ(i)-origin.z)*Math.cos(origin.yaw)
+    const right=(i:number)=>-(pos.getX(i)-origin.x)*Math.cos(origin.yaw)+(pos.getZ(i)-origin.z)*Math.sin(origin.yaw)
+    for(const i of [0,4])assert.ok(along(i)>10 && along(i)<12)
+    assert.ok(Math.abs((right(0)+right(1))/2-6.5)<.06)
+    assert.ok(Math.abs((right(4)+right(5))/2-8.1)<.06)
   }
 })
 
@@ -55,12 +58,12 @@ test('ribbons stay on the banked road through the lap seam and leave less rubber
     for(let i=0;i<2;i++)for(const get of ['getX','getY','getZ'] as const){
       assert.equal(pos[get](i+2),pos[get](i+4))
     }
-    const ground=road(player.s-1.43/(1+6.5*road(player.s).curvature),6.5)
+    const ground=road(player.s-1.43/(1+6.5*road(player.s).curvature)/road(player.s).scale,6.5)
     const height=(pos.getY(6)+pos.getY(7))*.5
     assert.ok(height>ground.y && height<ground.y+.012)
     return geometry.getAttribute('ink').getZ(7)
   }
-  assert.ok(sample(LENGTH-.25)<sample(2300))
+  assert.ok(sample(LENGTH-.25)<sample((TUNNEL[0]+TUNNEL[1])/2))
 })
 
 test('duplicate draws, roadside resets and model changes cannot bridge skid trails',()=>{

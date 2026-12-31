@@ -1,10 +1,12 @@
+import { TUNNEL } from '../src/road.ts'
 // Stationary camera comparisons keep sky, models and sun strength constant.
-// Use Performance for pixel-stable comparisons. High jitters its input.
+// Verify the scene and effect buffers separately on High.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdir,writeFile} from 'node:fs/promises'
 const high=process.env.HIGH==='1'
 const origin=process.env.ORIGIN??'http://127.0.0.1:4173'
+const tunnelMidpoint=Math.round((TUNNEL[0]+TUNNEL[1])/2)
 const browser=await chromium.launch({channel:'chrome',headless:true,args:high?['--force-high-performance-gpu']:[]})
 try{
   const folder='artifacts/lighting-'+(high?'high':'low')
@@ -37,12 +39,12 @@ try{
     return page.screenshot({path:folder+'/'+station+'-'+(on?'on':'off')+'-'+scale+'.png'})
   }
   const report={adapter:await page.evaluate(()=>driveTest.adapter),initial:await info(),pairs:[],sizes:[]}
-  for(const [s,c] of [[0,-1],[32,0],[155,2],[603,1],[1725,1],[2360,0],[3490,1],[4930,1]]){
+  for(const [s,c] of [[0,-1],[32,0],[155,2],[603,1],[1725,1],[tunnelMidpoint,0],[3490,1],[4930,1]]){
     const start=(await info()).shadowPasses
     const off=await inspect(s,c,false)
     assert.equal((await info()).shadowPasses,start)
     const frames=[off,await inspect(s,c,true)]
-    assert.equal((await info()).shadowPasses-start,s===2360?0:1,'Expected a single map for the parked camera at '+s)
+    assert.equal((await info()).shadowPasses-start,s===tunnelMidpoint?0:1,'Expected a single map for the parked camera at '+s)
     const delta=await page.evaluate(async data=>{
       const ctx=new OffscreenCanvas(1280,800).getContext('2d',{willReadFrequently:true})
       const [off,on]=await Promise.all(data.map(async url=>{
@@ -67,17 +69,39 @@ try{
   for(const scale of [1,.9375,.875,.8125,.75,1]){
     await inspect(615,0,true,scale)
     const {width,height,targets}=await info()
-    assert.equal(width,1280*scale)
-    assert.equal(height,800*scale)
+    assert.equal(width,1280*(high?1:scale))
+    assert.equal(height,800*(high?1:scale))
     const buffer=await page.evaluate(()=>[document.querySelector('canvas').width,document.querySelector('canvas').height])
-    assert.deepEqual(buffer,high?[1280,800]:[width,height])
-    if(high)assert.deepEqual(targets,{scene:[width,height],color:[width,height],history:buffer})
+    assert.deepEqual(buffer,[width,height])
+    if(high){
+      const effects=[640*scale,400*scale]
+      assert.deepEqual(targets,{scene:buffer,samples:4,ao:effects,ssr:effects})
+    }
     report.sizes.push({scale,width,height,buffer,targets})
+  }
+  if(high){
+    // Exercise preset changes and the former High pixel ceiling at laptop resolution.
+    await page.setViewportSize({width:2560,height:1400})
+    for(const preset of ['native','high']){
+      await page.selectOption('#quality',preset,{force:true})
+      await page.waitForFunction(()=>!document.querySelector('#drive').disabled)
+      await inspect(48,0,true,preset==='high'?.75:1)
+      const {width,height,targets}=await info()
+      assert.deepEqual([width,height],[2560,1400])
+      assert.equal(await page.locator('#resolution').isDisabled(),preset==='native')
+      if(preset==='high'){
+        assert.equal(await page.locator('#resolutionLabel').textContent(),'Effect resolution')
+        assert.deepEqual(targets,{scene:[2560,1400],samples:4,ao:[960,525],ssr:[960,525]})
+      }else assert.equal(targets,undefined)
+    }
+    // Odd physical widths must not lose a column in the scene or the effects.
+    await page.setViewportSize({width:2559,height:1402})
+    await page.waitForFunction(()=>driveTest.resolution().width===2559)
+    await inspect(49,0,true)
+    assert.deepEqual((await info()).targets,{scene:[2559,1402],samples:4,ao:[1280,701],ssr:[1280,701]})
   }
   assert.equal(errors.length,0,errors[0])
   await writeFile(folder+'/checks.json',JSON.stringify(report,null,2)+'\n')
-  if(!high){
-    assert.equal(report.pairs.find(p=>p.s===2360).dark,0,'Sun affects enclosed road')
-  }
+  assert.equal(report.pairs.find(p=>p.s===tunnelMidpoint).max,0,'Sun affects enclosed road')
   assert(report.pairs.filter(p=>p.dark>5000 && p.dark>p.bright*3).length>=6,'No visible projected shadows')
 }finally{await browser.close()}

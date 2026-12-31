@@ -50,16 +50,5 @@
     "licenseUrl": "https://docs.ambientcg.com/license/",
     "modifications": "User-supplied 2K JPG converted to 1K WebP. Localized road roughness and wet film variation.",
     "sha256": "56c18cae226393939fdf9906d45ccf5f36e4e41244d01455e1e10d7359963de7"
-  },
-  {
-    "file": "surface/overcast.hdr",
-    "title": "Cloudy Cliffside Road",
-    "author": "Greg Zaal / Poly Haven",
-    "source": "https://polyhaven.com/a/cloudy_cliffside_road",
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/cloudy_cliffside_road_2k.hdr",
-    "license": "CC0-1.0",
-    "licenseUrl": "https://polyhaven.com/license",
-    "modifications": "User-supplied radiance map. Runtime sky remapping and environmental lighting.",
-    "sha256": "1a8e851d6dd955e713c00e425f81270fed8a59ec2696b138921782d6b11ad310"
   }
 ]

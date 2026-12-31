@@ -8,7 +8,13 @@ import type {Frame} from './types.ts'
 export const COMBO_SECONDS=5, MAX_COMBO=10
 const MIN_SPEED=27, MIN_CLOSING=4, REARM=6
 
-export interface PassEvent {kind:'pass'|'close'|'razor'|'thread',points:number,combo:number,side:number}
+// Below this many metres between the two cars a pass is razor close.
+export const RAZOR=.55
+// The camera only jolts for those, harder the closer it was. Everything else
+// is told by sound and score.
+export const jolt=(gap:number)=>gap<RAZOR?.7+.6*(1-Math.max(0,gap)/RAZOR):0
+
+export interface PassEvent {kind:'pass'|'close'|'razor'|'thread'|'rival',points:number,combo:number,side:number,gap:number}
 export interface RunEnd {score:number,combo:number,close:number}
 
 export function createStyle(){
@@ -25,8 +31,8 @@ export function createStyle(){
   }
   function update({tick,player:p,traffic}:Frame){
     const events:PassEvent[]=[]
-    let ended:RunEnd|null=null
-    if(tick===lastTick)return {events,ended}
+    let ended:RunEnd|null=null,lost=false
+    if(tick===lastTick)return {events,ended,lost}
     const t=tick/120
     const jumped=tick<lastTick || model!==p.model || resetTick!==p.resetTick
     const hit=p.impact>lastImpact+.06
@@ -44,14 +50,15 @@ export function createStyle(){
       if(Math.abs(ds)>60){if(old && t-old.scored>REARM)seen.delete(a.id);continue}
       if(!old){seen.set(a.id,{ds,scored:-REARM});continue}
       const crossed=old.ds>0 && ds<=0
+      if(a.highSpeed && old.ds<0 && ds>=0 && p.speed>MIN_SPEED)lost=true
       old.ds=ds
-      if(!crossed || hit || p.impact>.05 || p.speed<MIN_SPEED || p.speed-a.speed<MIN_CLOSING || t-old.scored<REARM)continue
+      if(!crossed || hit || p.impact>.05 || p.speed<MIN_SPEED || p.speed-a.speed<(a.highSpeed?.5:MIN_CLOSING) || t-old.scored<REARM)continue
       old.scored=t
       const side=Math.sign(a.d-p.d)
       const gap=Math.abs(a.d-p.d)-specs[p.model].halfWidth-trafficModels[a.model].width*.5
-      if(gap>3)continue
+      if(gap>3 && !a.highSpeed)continue
       const threaded=gap<1.9 && lastSide===-side && t-lastClose<.7
-      const kind=threaded?'thread':gap<.55?'razor':gap<1.25?'close':'pass'
+      const kind=a.highSpeed?'rival':threaded?'thread':gap<RAZOR?'razor':gap<1.25?'close':'pass'
       if(gap<1.9){lastSide=side;lastClose=t}
       if(kind!=='pass'){
         combo=Math.min(MAX_COMBO,combo+1)
@@ -60,11 +67,11 @@ export function createStyle(){
       // An ordinary overtake keeps a combo alive but does not build it.
       if(kind!=='pass' || combo>1)expires=t+COMBO_SECONDS
       topCombo=Math.max(topCombo,combo)
-      const points=Math.round({pass:10,close:50,razor:120,thread:200}[kind]*(p.speed*3.6/100)*combo/5)*5
+      const points=Math.round({pass:10,rival:250,close:50,razor:120,thread:200}[kind]*(p.speed*3.6/100)*combo/5)*5
       score+=points
-      events.push({kind,points,combo,side})
+      events.push({kind,points,combo,side,gap})
     }
-    return {events,ended}
+    return {events,ended,lost}
   }
   return {update,finish,get run():RunEnd{return {score,combo:topCombo,close}},get score(){return score},get combo(){return combo},
     left(tick:number){return combo>1?Math.max(0,Math.min(1,(expires-tick/120)/COMBO_SECONDS)):0}}

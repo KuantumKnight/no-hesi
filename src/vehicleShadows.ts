@@ -128,7 +128,7 @@ export function playerShadows(player:T.Group,wheels:T.Object3D[],radii:number[])
   return ()=>{
     for(let i=0;i<wheels.length;i++){
       const wheel=wheels[i]
-      pose.makeRotationY(wheel.rotation.y).scale(size[i]).setPosition(wheel.position)
+      pose.makeRotationY(wheel.userData.steer??wheel.rotation.y).scale(size[i]).setPosition(wheel.position)
       tires.setMatrixAt(i,pose)
     }
     tires.instanceMatrix.needsUpdate=true

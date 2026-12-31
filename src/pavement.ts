@@ -1,11 +1,12 @@
 import * as T from 'three/webgpu'
-import { abs, attribute, clamp, color, cos, float, fract, max, min, mix, normalMap, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
+import { Fn, abs, attribute, cameraPosition, clamp, color, cos, float, fract, max, min, mix, normalMap, normalWorld, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
 import {BlockLoader} from './blocks.ts'
-import { CROSSINGS, TUNNEL } from './road.ts'
-import { missingOutdoorPoolIntervals, OUTDOOR_LAMPS, TUNNEL_LAMPS } from './roadLights.ts'
+import { OUTDOOR_LAMPS, TUNNEL_LAMPS } from './roadLights.ts'
+import { mountainShade, type Terrain } from './landscape.ts'
+import { rainfall, ripples } from './weather.ts'
 import { headlightBasis } from './headlights.ts'
 
-export async function pavement(compressed=false) {
+export async function pavement(terrain:Terrain,compressed=false) {
   const loader = new T.TextureLoader()
   const blocks=compressed?new BlockLoader():null
   const [asphalt, normal, roughness, concrete, formwork] = await Promise.all([
@@ -26,72 +27,124 @@ export async function pavement(compressed=false) {
       if(i===0||i===2)map.colorSpace=T.SRGBColorSpace
       return map
     }))
-  const bridgeMaterial=new T.MeshStandardMaterial({map:aggregate,roughness:.88,color:0xb0b9c5})
-  const barrier = new T.MeshStandardMaterial({ map: concrete, normalMap: formwork, roughness:.81, color:0xadaead, normalScale:new T.Vector2(.45,.45), side:T.DoubleSide })
-  const mat = new T.MeshStandardNodeMaterial()
-  mat.envMapIntensity=.08
-  const d = uv().x, s = uv().y
-  const u = vec2(d,s).mul(.194)
-  const base = texture(asphalt,u).rgb
-  const grain = texture(roughness,u).r
-  const patches = texture(roughness,vec2(d.mul(.116),s.mul(.037))).r
-  const rider = uniform(new T.Vector4())
-  const wet = attribute('wet','float')
-  const marks = abs(d)
-  const dash = min(abs(marks.sub(5.45)),abs(marks.sub(9.15)))
-  const edge = abs(marks.sub(12.85))
-  const shoulder = abs(marks.sub(1.75))
-  const groove = abs(fract(marks.div(3.7).add(.027)).sub(.5))
-  const polish = smoothstep(.09,.20,groove).mul(smoothstep(.355,.23,groove))
-  const aa = max(float(.012),marks.fwidth().mul(.58))
-  const line = (x:typeof edge) => smoothstep(float(.08).add(aa),float(.08).sub(aa),x)
-  const broken = line(dash).mul(smoothstep(.34,.29,fract(s.div(12.5))))
-  // The maintenance verge narrows beneath the bridges and at each portal.
-  const window = (a:number,b:number)=>smoothstep(a-1,a,s).mul(smoothstep(b+1,b,s))
-  const workZone = max(max(window(450,660),window(1950,2100)),max(window(2720,2800),window(3220,3370)))
-  const hatchPhase = s.add(marks.mul(1.27)).div(4)
-  const filter = clamp(hatchPhase.fwidth(),.005,.38)
-  const hatch = smoothstep(filter.add(.06),float(.06).sub(filter),abs(fract(hatchPhase).sub(.5)))
-    .mul(workZone).mul(smoothstep(12.87,12.94,marks)).mul(smoothstep(15.29,15.19,marks))
-  const white = max(max(broken,line(edge)),hatch)
-  const amber = line(shoulder)
-  const stripe = max(white,amber).mul(smoothstep(.24,.76,grain.add(.22)))
-  const paint = mix(color(0xe3e2d5),color(0xffb63f),amber)
-  const joint = smoothstep(.036,.012,abs(fract(s.div(50)).sub(.5)).mul(50))
-  const mottled = base.mul(vec3(1.12,1.27,1.45)).mul(patches.mul(.68).add(.68))
-  let shade:typeof edge = float(0)
-  for(const bridge of CROSSINGS)shade=max(shade,smoothstep(12,5,abs(s.sub(bridge))))
+  const bridgeMaterial=new T.MeshStandardMaterial({map:aggregate,roughness:.88,color:0xc6c6c0})
+  const barrier=new T.MeshStandardMaterial({map:concrete,normalMap:formwork,roughness:.81,color:0xc9c8c2,normalScale:new T.Vector2(.45,.45),side:T.DoubleSide})
+  const shade=mountainShade(terrain)
+  const shaded=Fn(([live]:[T.Node<'float'>])=>float(live).mul(shade.sun))
+  // Road profiles carry metres along each concrete pour in uv.x * 5.
+  // Hard normals keep the sloped faces distinct from the narrow top cap.
+  const divider=new T.MeshStandardNodeMaterial({side:T.DoubleSide,flatShading:true})
+  const panelAt=uv().x.mul(5),panelHeight=uv().y.mul(5)
+  const jointDist=abs(fract(panelAt.div(4.8).add(.5)).sub(.5)).mul(4.8)
+  const form=texture(concrete,vec2(panelAt.div(4.8),panelHeight.div(3.2))).rgb.mul(.48)
+    .add(texture(aggregate,vec2(panelHeight.div(5.7),panelAt.div(7.1))).rgb.mul(.32)).add(.085)
+  const runoff=texture(patchMap,vec2(panelAt.mul(.31),panelHeight.mul(.06))).r
+  const seam=smoothstep(.025,.004,jointDist).mul(smoothstep(.16,.02,panelAt.fwidth()))
+  const stain=smoothstep(.45,0,panelHeight).mul(.33).add(smoothstep(.73,.57,runoff).mul(.15))
+  const concreteTone=form.mul(vec3(.81,.815,.8)).mul(stain.oneMinus())
+  divider.colorNode=concreteTone.mul(seam.mul(.72).oneMinus())
+  divider.normalNode=normalMap(texture(formwork,uv()),vec2(.29))
+  divider.roughnessNode=runoff.mul(.25).add(.64)
+  divider.receivedShadowNode=shaded as unknown as typeof divider.receivedShadowNode
+  const mat=new T.MeshStandardNodeMaterial()
+  const d=uv().x,s=uv().y,u=vec2(d,s).mul(.194)
+  const scan=texture(asphalt,u).rgb,base=mix(vec3(scan.dot(vec3(.3,.55,.15))),scan,.25),grain=texture(roughness,u).r
+  const patches=texture(roughness,vec2(d.mul(.116),s.mul(.037))).r
+  const rider=uniform(new T.Vector4()),beam=uniform(0),night=uniform(0),dampness=uniform(0)
+  // wet: standing water, then snow. place: shared exit pavement, tunnel, overpass.
+  const surface=attribute('wet','vec2'),place=attribute('place','vec3')
+  const marks=abs(d)
+  const dash=min(abs(marks.sub(5.45)),abs(marks.sub(9.15)))
+  const edge=abs(marks.sub(12.85)),shoulder=abs(marks.sub(1.75))
+  // Traffic wears longitudinal paths about 82 cm either side of each
+  // lane centre. A slow lateral drift avoids ruler-straight rubber stripes.
+  const wander=texture(patchMap,vec2(s.mul(.007),d.mul(.025))).r.sub(.71)
+  const lane=abs(fract(marks.sub(1.75).add(wander.mul(1.3)).div(3.7)).sub(.5))
+  const wheel=abs(lane.mul(3.7).sub(.82))
+  const travelled=smoothstep(1.76,2.2,marks).mul(smoothstep(12.85,12.45,marks))
+  const rubber=texture(patchMap,vec2(d.mul(1.82),s.mul(.027))).r
+  const polish=smoothstep(.65,.06,wheel).mul(travelled)
+  const track=polish.mul(smoothstep(.81,.58,rubber).mul(.7).add(.53))
+  const aa=max(float(.012),marks.fwidth().mul(.58))
+  const line=(x:typeof edge)=>smoothstep(float(.08).add(aa),float(.08).sub(aa),x)
+  const broken=line(dash).mul(smoothstep(.34,.29,fract(s.div(12.5))))
+  // Beside an exit the solid edge opens into short, close dashes.
+  const open=mix(float(1),smoothstep(.56,.5,fract(s.div(5))),step(.5,place.x).mul(step(0,d)))
+  const white=max(broken,line(edge).mul(open)),amber=line(shoulder)
+  const chips=texture(cavities,vec2(d.mul(1.6),s.mul(.88))).r
+  const stripe=max(white,amber).mul(smoothstep(.36,.69,chips)).mul(smoothstep(.53,.76,rubber).mul(.36).add(.64))
+  const paint=mix(color(0xe9e8dd),color(0xf5ab22),amber)
+  const joint=smoothstep(.036,.012,abs(fract(s.div(50)).sub(.5)).mul(50))
+  // Sealed cracks and older repairs, darker than the sun-bleached surface.
+  const fault=abs(fract(d.mul(.227).add(wander.mul(.84)).add(chips.sub(.8).mul(.045))).sub(.5)).mul(4.4)
+  const seal=smoothstep(.049,.014,fault).mul(smoothstep(.698,.756,texture(patchMap,vec2(d.mul(.12),s.mul(.023))).r))
+  const bleach=texture(patchMap,vec2(d.mul(.13),s.mul(.043))).r.sub(.71)
+  const mottled=base.mul(vec3(3.85,3.88,3.94)).mul(bleach.mul(1.75).add(1))
   const verge=smoothstep(12.96,13,marks).add(smoothstep(1.65,1.6,marks))
   const aggregateShade=texture(cavities,vec2(d,s).mul(.4)).r
-  const pale=texture(coarse,vec2(d,s).mul(.23)).rgb.mul(.43)
+  const pale=texture(coarse,vec2(d,s).mul(.23)).rgb.mul(.95)
   const fines=aggregateShade.mul(.43).add(.645)
-  const tarmac = mix(mottled.mul(fines),pale,verge.mul(.7)).mul(float(1).sub(polish.mul(.17))).mul(float(1).sub(joint.mul(.7)))
-    .mul(float(1).sub(shade.mul(.18)))
-  mat.colorNode=mix(tarmac,paint,stripe.mul(.8))
+  const dust=smoothstep(12.2,15.35,marks).add(smoothstep(2.5,1,marks))
+  const tarmac=mix(mottled.mul(fines),pale,verge.mul(.35).add(dust.mul(.3)))
+    .mul(track.mul(.32).oneMinus()).mul(joint.mul(.7).oneMinus()).mul(seal.mul(.64).oneMinus())
+  // A recessed rumble strip along the outside shoulder and reflective
+  // pavement markers in the gaps between broken lane lines.
+  const rumble=smoothstep(.23,.16,abs(marks.sub(13.29))).mul(smoothstep(.13,.036,s.fwidth()))
+    .mul(smoothstep(.1,.049,abs(fract(s.div(.32)).sub(.5)).mul(.32))).mul(open)
+  const stud=smoothstep(.087,.054,dash).mul(smoothstep(.095,.048,abs(fract(s.div(12.5)).sub(.68)).mul(12.5)))
+    .mul(smoothstep(.28,.09,s.fwidth()))
   const residual=texture(patchMap,vec2(d.mul(.27),s.mul(.14))).r.sub(.71)
-  const water = clamp(wet.add(patches.sub(.5).mul(.94)).sub(polish.mul(.13))
-    .sub(residual.mul(1.23)).sub(verge.mul(.2)),0,1)
-  mat.roughnessNode=clamp(float(.72).sub(water.mul(.68)).add(grain.sub(.5).mul(.29)).add(stripe.mul(.07)).add(shade.mul(.19)),.16,.86)
-  mat.normalNode=normalMap(texture(normal,u),vec2(.82).mul(float(1).sub(water.mul(.8))))
-  // Project onto the car's horizontal axes in world metres. Unlike road
-  // station/lateral coordinates these do not curve with the road.
-  const offset = positionWorld.xz.sub(rider.xy)
-  const forward = offset.dot(rider.zw)
-  const side = abs(offset.dot(vec2(rider.w.negate(),rider.z)))
-  const low = smoothstep(2.2,7,forward).mul(smoothstep(68,12,forward))
-    .mul(smoothstep(1,.13,side.div(max(1,forward.mul(.21).add(1.65)))))
-  const under = smoothstep(TUNNEL[0],TUNNEL[0]+15,s).mul(smoothstep(TUNNEL[1],TUNNEL[1]-15,s))
-  let hot = cos(s.sub(OUTDOOR_LAMPS.anchor).mul(Math.PI*2/OUTDOOR_LAMPS.spacing)).mul(.5).add(.5).pow(2)
-  for(const [from,to] of missingOutdoorPoolIntervals)
-    hot=hot.mul(float(1).sub(step(from,s).mul(step(s,to))))
-  const strip = cos(s.sub(TUNNEL_LAMPS.anchor).mul(Math.PI*2/TUNNEL_LAMPS.spacing)).mul(.35).add(.65)
-  const fixture = min(abs(marks.sub(3.6)),abs(marks.sub(12.6)))
-  const cross = smoothstep(5.8,.1,fixture).mul(.47).add(.53)
-  const lamp = mix(hot.mul(smoothstep(17,3,marks)),strip.mul(cross),under)
-  const pool = vec3(1,.695,.403).mul(lamp).mul(mix(.29,.92,under))
-  const bounce = mix(tarmac.mul(1.1),paint.mul(.82),stripe)
-  mat.emissiveNode=bounce.mul(pool.add(vec3(.84,.923,1).mul(low.mul(mix(1.18,1.93,under)))))
+  const falling=rainfall.mul(place.y.oneMinus()).mul(surface.y.oneMinus())
+  const damp=max(surface.x,dampness.mul(place.y.oneMinus())).max(falling.mul(.8))
+  const water=clamp(damp.add(patches.sub(.824).mul(3.1)).add(.19).sub(polish.mul(.14)).sub(residual.mul(2.4)).sub(verge.mul(.24)),0,1).mul(smoothstep(.035,.32,damp))
+  // Traffic clears two tracks per lane. Snow packs between them and drifts in
+  // from the shoulders, thicker where the wind leaves it.
+  const drift=bleach.mul(1.46).add(residual.mul(.94)).add(grain.sub(.83).mul(.6))
+  const outer=smoothstep(12.4,15.2,marks).add(smoothstep(2.3,.9,marks))
+  const cover=smoothstep(.33,.74,surface.y.mul(outer.mul(1.05).add(.17).sub(track.mul(.23)).add(drift)))
+  const snowy=vec3(.86,.9,.96).mul(aggregateShade.mul(.29).add(.73))
+  const asphaltColor=tarmac.mul(rumble.mul(.53).oneMinus()).mul(water.mul(.38).oneMinus())
+  mat.colorNode=mix(mix(asphaltColor,paint,stripe.mul(.78).max(stud)),snowy,cover)
+  mat.roughnessNode=mix(clamp(float(.78).sub(water.mul(.68)).add(grain.sub(.83).mul(1.3)).sub(track.mul(.15)).sub(seal.mul(.24)),.1,.95),float(.6),cover)
+  const rings=ripples(vec2(d,s)).mul(falling).mul(water.mul(.75).add(.12)).mul(smoothstep(34,8,positionWorld.distance(cameraPosition)))
+  // Rings live in the road's own coordinates, like the scanned surface under them.
+  mat.normalNode=normalMap(texture(normal,u).rgb.add(vec3(rings.mul(.6),0)),vec2(.82).mul(float(1).sub(water.mul(.8))))
+  mat.envMapIntensity=.8
+  mat.receivedShadowNode=shaded as unknown as typeof mat.receivedShadowNode
+  // Headlights and lamp pools matter after dark and inside the tunnel.
+  const offset=positionWorld.xz.sub(rider.xy),forward=offset.dot(rider.zw)
+  const side=abs(offset.dot(vec2(rider.w.negate(),rider.z)))
+  const low=smoothstep(2.2,7,forward).mul(smoothstep(68,12,forward)).mul(smoothstep(1,.13,side.div(max(1,forward.mul(.21).add(1.65)))))
+  const high=smoothstep(6,20,forward).mul(smoothstep(150,40,forward))
+    .mul(smoothstep(1,.2,side.div(max(1,forward.mul(.05).add(2.2))))).mul(beam)
+  const under=place.y,dark=max(under,night)
+  const hot=cos(s.sub(OUTDOOR_LAMPS.anchor).mul(Math.PI*2/OUTDOOR_LAMPS.spacing)).mul(.5).add(.5).pow(2)
+  const strip=cos(s.sub(TUNNEL_LAMPS.anchor).mul(Math.PI*2/TUNNEL_LAMPS.spacing)).mul(.35).add(.65)
+  const fixture=min(abs(marks.sub(3.6)),abs(marks.sub(12.6))),cross=smoothstep(5.8,.1,fixture).mul(.47).add(.53)
+  const lamp=mix(hot.mul(smoothstep(17,3,marks)).mul(place.z.oneMinus()).mul(night),strip.mul(cross),under)
+  const pool=vec3(1,.74,.46).mul(lamp).mul(mix(.34,.92,under))
+  const bounce=mix(mix(tarmac.mul(.8),paint.mul(.72),stripe),snowy.mul(.7),cover)
+  mat.emissiveNode=bounce.mul(pool.add(vec3(.84,.923,1).mul(low.mul(mix(1.18,1.93,under)).add(high.mul(2.6))).mul(dark.mul(.94).add(.06))))
+    .add(vec3(.9,.94,1).mul(stud).mul(low.add(high)).mul(dark).mul(3.2))
+  const snow=new T.MeshStandardNodeMaterial({side:T.DoubleSide})
+  const flakes=texture(roughness,positionWorld.xz.mul(.37)).r,grit=texture(cavities,positionWorld.xz.mul(.6)).r
+  snow.colorNode=vec3(.87,.915,.985).mul(flakes.mul(.2).add(.84)).mul(mix(float(1),grit,smoothstep(.05,-.3,normalWorld.y.sub(.75)).mul(.35)))
+  snow.roughnessNode=flakes.mul(.3).add(.45)
+  snow.normalNode=normalMap(texture(normal,positionWorld.xz.mul(.21)),vec2(.9))
+  snow.receivedShadowNode=shaded as unknown as typeof snow.receivedShadowNode
   // Wall panel baking needs a drawable image. Only its baked output is uploaded.
   const panel=concrete instanceof T.CompressedTexture?await loader.loadAsync('/surface/concrete_diff_2k.jpg'):concrete
-  return { mat,barrier,bridgeMaterial,panel, update:(vehicle: T.Matrix4) => rider.value.set(...headlightBasis(vehicle.elements)) }
+  const lamps:T.MeshStandardMaterial[]=[],signs:T.MeshBasicMaterial[]=[]
+  let power=0
+  return {mat,barrier,divider,bridgeMaterial,panel,snow,lamps,signs,get night(){return power},
+    setNight(value:number,wetness:number){
+      power=night.value=value
+      dampness.value=wetness
+      for(const lens of lamps)lens.emissiveIntensity=value*8
+      for(const sign of signs)sign.color.setScalar(value>.6?.62:value>.1?.7:1)
+    },
+    update(vehicle:T.Matrix4,flash=false){
+      rider.value.set(...headlightBasis(vehicle.elements))
+      beam.value=flash?1:0
+    }}
 }

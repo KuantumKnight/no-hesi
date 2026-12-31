@@ -45,15 +45,6 @@
     "sha256": "74bd74e02c00565c84d89f6a73fe672ba4fe254c5b43d83eaca0eb7be5159265"
   },
   {
-    "file": "surface/sky.hdr",
-    "creator": "Greg Zaal",
-    "source": "https://polyhaven.com/a/the_sky_is_on_fire",
-    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/the_sky_is_on_fire_2k.hdr",
-    "license": "CC0-1.0",
-    "modifications": "Runtime horizon remapping and PMREM filtering.",
-    "sha256": "0d6de5d26052d30546ebd291ad6e96de88c342da3e5d8aee37298e9c12647911"
-  },
-  {
     "file": "sound/engine-500.mp3",
     "creator": "Chippy569",
     "source": "https://freesound.org/people/Chippy569/sounds/162507/",

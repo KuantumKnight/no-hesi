@@ -5,14 +5,14 @@ import {abs,color,length,materialColor,mix,positionGeometry,smoothstep} from 'th
 // inside of the A-pillar, leaving the mirror sightlines clear.
 export function frontHoop(player:T.Group){
   const points=[
-    [.698,.138,.427],[.698,.69,.436],[.683,.944,.505],[.568,1.235,.16],[.52,1.265,.12]
+    [.672,.138,.398],[.672,.69,.398],[.652,.945,.46],[.53,1.216,.113],[.48,1.245,.085]
   ]
   const curve=new T.CatmullRomCurve3([
     ...points.map(([x,y,z])=>new T.Vector3(x,y,z)),
     ...points.reverse().map(([x,y,z])=>new T.Vector3(-x,y,z))
   ])
-  const tube=new T.TubeGeometry(curve,56,.021,12)
-  const finish=new T.MeshStandardMaterial({color:0xf5f5f0,roughness:.43,metalness:.15})
+  const tube=new T.TubeGeometry(curve,72,.021,16)
+  const finish=new T.MeshStandardMaterial({color:0x505459,roughness:.36,metalness:.48})
   player.add(new T.Mesh(tube,finish))
 }
 

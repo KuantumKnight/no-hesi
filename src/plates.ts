@@ -1,5 +1,8 @@
 import * as T from 'three/webgpu'
-import type { CarPose } from './types.ts'
+import {attribute,materialColor} from 'three/tsl'
+import type { CarPose, TrafficPose } from './types.ts'
+import {paintRegistration,registration} from './registrations.ts'
+import {metalPlate} from './plateMetal.ts'
 
 // Plate recesses on the optimized bodies. Top y/z, bottom y/z and width
 // in metres. Rake follows the local surface of each rear fascia.
@@ -17,41 +20,49 @@ const mounts=[
   [.772,-2.136,.668,-2.162,.516]
 ]
 const playerMounts=[
-  [.852,-2.252,.716,-2.289,.302],
-  [.862,-2.246,.732,-2.256,.272],
-  [.572,-2.208,.436,-2.233,.291],
-  [.585,-2.074,.45,-2.096,.296]
+  [.852,-2.253,.716,-2.290,.435],
+  [.866,-2.250,.729,-2.260,.404],
+  [.580,-2.207,.428,-2.235,.403],
+  [.585,-2.074,.444,-2.097,.430],
+  [.606,-2.219,.498,-2.227,.526]
 ]
+
+export function mountedPlate(id:number,model:number){
+  const [top,z,bottom,f,width,x=0]=(id?mounts:playerMounts)[model]
+  const style=id?'champagne':model===0||model===3?'silver':'standard'
+  const number=registration(id,model,id!==0)
+  const rake=Math.atan2(z-f,top-bottom)
+  const mesh=metalPlate(number,style,width*1000,Math.hypot(top-bottom,z-f)*1000,
+    style!=='silver'?undefined:model===0?[133,79,30,rake]:[114,89,28,rake])
+  mesh.position.set(x,(top+bottom)*.5,(z+f)*.5-(id?.002:0))
+  mesh.rotation.set(-rake,Math.PI,0,'YXZ')
+  mesh.material.userData.exteriorPlate=true
+  mesh.updateMatrix()
+  return mesh
+}
+
 export function createPlates(scene:T.Scene) {
   const atlas=document.createElement('canvas')
   atlas.width=2048;atlas.height=1024
   const c=atlas.getContext('2d')!
-  c.fillStyle='#e0e1dc'
-  c.fillRect(0,0,atlas.width,atlas.height)
-  c.font='bold 23px Arial'
+  for(let slot=0;slot<480;slot++){
+    paintRegistration(c,(slot%16)*128,(slot>>4)*32,128,32,registration(slot+1,0))
+  }
+  // The last two rows hold cargo markings in the same draw.
   c.textAlign='center'
   c.textBaseline='middle'
-  // Reserve the last two rows for US-format custom player plates.
-  for(let id=0;id<480;id++){
-    const u=(id%16)*128,v=(id>>4)*32
-    c.fillStyle='#193d76'
-    c.fillRect(u,v,13,32)
-    c.fillStyle='#111721'
-    const prefix=['PM','NN','GS','VX','PT','SE','HG'][id%7]
-    c.fillText(prefix+' '+String(1051+id*341%8903),u+71,v+17,102)
-  }
-  for(const [i,label] of ['G82 VLT','M4 COMP','RENESIS','VFS90R'].entries()){
-    const x=64+i*128
-    c.fillStyle='#15223a'
-    c.fillRect(x-64,960,128,64)
-    c.fillStyle=i%2?'#eeeeea':'#f4c879'
-    c.font='bold 10px Arial'
-    c.fillText('PORT MERIDIAN',x,971)
-    c.font='bold 34px Arial'
-    c.fillText(label,x,1000,110)
-  }
-  // Reuse the spare end of the player plate row for the port operator's
-  // vehicle markings. Padding keeps atlas neighbours out of the small mips.
+  // The van has a taller recess. A header and sill keep the serial at a
+  // similar height to the other traffic without a second registration map.
+  c.fillStyle='#154584'
+  c.fillRect(0,960,512,64)
+  c.fillStyle='#eabd59'
+  c.fillRect(18,989,52,6)
+  c.fillRect(442,989,52,6)
+  c.fillStyle='#fffdf1'
+  c.font='bold 40px Arial'
+  c.fillText('PORT MERIDIAN',256,995,348)
+  c.fillStyle='#153b72'
+  c.fillRect(1216,960,64,64)
   c.fillStyle='#152331'
   c.fillRect(512,960,288,64)
   c.fillStyle='#d2682f'
@@ -66,14 +77,40 @@ export function createPlates(scene:T.Scene) {
   for(let x=804;x<1084;x+=40)c.fillRect(x,960,20,64)
   c.fillStyle='#15191d'
   c.fillRect(1088,960,64,64)
+  // Brushed edge stock for the civilian plate returns.
+  c.fillStyle='#707278'
+  c.fillRect(1152,960,64,64)
   const map=new T.CanvasTexture(atlas)
   map.colorSpace=T.SRGBColorSpace
-  return createPlateBatch(scene,map)
+  const batch=createPlateBatch(scene,map)
+  // Racers are rare. Keep one fitted plate per encountered driver, independent
+  // of which instance slot they occupy in the main or rear camera.
+  const racers=new Map<number,ReturnType<typeof mountedPlate>>()
+  return {
+    begin(){for(const mesh of racers.values())mesh.visible=false},
+    add(car:TrafficPose,matrix:T.Matrix4,gain:number){
+      if(!car.highSpeed)return batch.add(car,matrix,gain)
+      // Replays can reuse a driver ID with another body and plate recess.
+      const key=car.id*mounts.length+car.model
+      let mesh=racers.get(key)
+      if(!mesh){
+        mesh=mountedPlate(car.id,car.model)
+        mesh.matrixAutoUpdate=false
+        racers.set(key,mesh)
+        scene.add(mesh)
+      }
+      mesh.visible=true
+      mesh.material.color.setScalar(gain)
+      mesh.matrix.compose(mesh.position,mesh.quaternion,mesh.scale).premultiply(matrix)
+      mesh.matrixWorldNeedsUpdate=true
+    },
+    flush:batch.flush
+  }
 }
 
 export function createPlateBatch(scene:T.Scene,map:T.Texture){
   const geometry=new T.BufferGeometry(), point=new T.Vector3()
-  const capacity=128
+  const capacity=384
   const vertex=new T.BufferAttribute(new Float32Array(capacity*4*3),3).setUsage(T.DynamicDrawUsage)
   const uv=new T.BufferAttribute(new Float32Array(capacity*4*2),2).setUsage(T.DynamicDrawUsage)
   const tones=new Float32Array(capacity*4*3)
@@ -84,7 +121,11 @@ export function createPlateBatch(scene:T.Scene,map:T.Texture){
   const indices=[]
   for(let i=0;i<capacity*4;i+=4)indices.push(i,i+1,i+2,i+2,i+1,i+3)
   geometry.setIndex(indices)
-  const plates=new T.Mesh(geometry,new T.MeshBasicMaterial({map,side:T.DoubleSide,color:0xabaeb3,vertexColors:true}))
+  const material=new T.MeshStandardNodeMaterial({map,side:T.DoubleSide,vertexColors:true,
+    metalness:.31,roughness:.43,flatShading:true})
+  material.emissiveNode=materialColor.rgb.mul(attribute('color','vec3')).mul(.20)
+  const plates=new T.Mesh(geometry,material)
+  plates.name='Traffic registrations'
   plates.frustumCulled=false
   scene.add(plates)
   let count=0
@@ -102,24 +143,43 @@ export function createPlateBatch(scene:T.Scene,map:T.Texture){
     }
     count++
   }
+  const edge=[0,1,3,2,0]
   return {
     add(car:CarPose,matrix:T.Matrix4,gain:number){
-      if(count>=capacity)return
-      const player=car.id===0
-      const mount=(player?playerMounts:mounts)[car.model]
-      if(!mount)return // The 911 already uses its own screen atlas.
+      const van=car.model===3
+      if(count+(van?7:5)>capacity)return
+      const mount=mounts[car.model]
       const first=count
       const [y,z,b,f,width,offset=0]=mount
-      const slot=player?480+car.model:car.id%480
+      const slot=(car.id-1)%480
+      const header=van?.034:0,sill=van?.013:0
+      const slope=van?(z-f)/(y-b):0
       for(let i=0;i<4;i++){
         const right=i%2,top=i<2
-        point.set(offset+(.5-right)*width,top?y:b,(top?z:f)-.005).applyMatrix4(matrix)
+        const inset=top?-header:sill
+        point.set(offset+(.5-right)*width,(top?y:b)+inset,(top?z:f)-.008+slope*inset).applyMatrix4(matrix)
         const index=count*4+i
         vertex.setXYZ(index,point.x,point.y,point.z)
-        uv.setXY(index,((slot%16)+.02+.96*right)/16,1-((slot>>4)+(top?.04:.96)*(player?2:1))/32)
+        uv.setXY(index,((slot%16)+.02+.96*right)/16,1-((slot>>4)+(top?.04:.96))/32)
       }
       count++
-      if(!player && car.model===3){
+      // Four folded edges turn the face back towards its mount. Keep the
+      // narrow returns and all body markings in the same draw as the face.
+      for(let e=0;e<4;e++){
+        for(let i=0;i<4;i++){
+          const corner=edge[e+i%2],top=corner<2,back=i>=2
+          const x=offset+(.5-corner%2)*(width+(back?.004:0))
+          point.set(x,(top?y:b)+(back?(top?.002:-.002):0),(top?z:f)-(back?.003:.008))
+          point.applyMatrix4(matrix)
+          const j=count*4+i
+          vertex.setXYZ(j,point.x,point.y,point.z)
+          uv.setXY(j,1184/2048,32/1024)
+        }
+        count++
+      }
+      if(van){
+        marking(matrix,4,504,offset,y-header/2,z-.008-slope*header/2,width,header,slope)
+        marking(matrix,1232,32,offset,b+sill/2,f-.008+slope*sill/2,width,sill,slope)
         // Split cargo doors have a changing rake above the waistline.
         marking(matrix,1110,20,0,.93,-2.755,.007,.61,.01)
         marking(matrix,1110,20,0,1.39,-2.722,.007,.31,.156)
@@ -128,7 +188,7 @@ export function createPlateBatch(scene:T.Scene,map:T.Texture){
           marking(matrix,516,280,.39,1.157,-2.74,.425,.1,.059)
           for(const side of [-1,1])marking(matrix,516,280,.95,1.38,-.485,.916,.212,-.157,side)
         }
-      }else if(!player && car.model===4){
+      }else if(car.model===4){
         marking(matrix,805,278,0,.834,-3.298,1.46,.044,.14)
         if(car.id%2===0)for(const side of [-1,1]){
           marking(matrix,516,280,1.209,2.18,-.86,2.76,.63,0,side)
