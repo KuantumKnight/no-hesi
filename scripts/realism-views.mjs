@@ -199,8 +199,7 @@ try{
         pitch:0,roll:0,slip:0,impact:0,rpm:2100,gear:4,tread:Array(4).fill(c.speed),wheelSlip:[0,0,0,0]})
       delete p.resetTick
       frame.traffic.splice(0,frame.traffic.length,...c.traffic)
-      // A second inspection stabilizes the rear texture and High's temporal
-      // history after a location/camera jump. No GPU timing is collected.
+      // A second inspection stabilizes the rear texture after a camera jump.
       // Identical input across baseline and candidate.
       await driveTest.inspect(c.s,c.cam)
       await driveTest.inspect(c.s,c.cam)

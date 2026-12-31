@@ -139,16 +139,19 @@ try {
     cpuSubmitMs:stats(cpu),gpuMs:gpuMs.length?stats(gpuMs):null,errors
   }
   console.log(JSON.stringify({...report,run:{...run,stalls:run.stalls.length}},null,2))
-  if(profile==='native')assert.deepEqual(run.pixels,[width,height])
+  if(profile==='native'||profile==='high')assert.deepEqual(run.pixels,[width,height])
   const {resolution:r}=run
   if(profile==='low'&&width===1920&&height===1200)assert.deepEqual([r.targetWidth,r.targetHeight],[1280,800])
   if(profile==='native'||fixed)assert.equal(r.scale,1)
   assert.ok(r.scale>=.75&&r.scale<=1)
-  assert.deepEqual(run.pixels,profile==='high'?[r.targetWidth,r.targetHeight]:[r.width,r.height])
+  assert.deepEqual(run.pixels,[r.width,r.height])
   const shadowPasses=r.shadowPasses-run.initial.shadowPasses
   if(noShadows)assert.equal(shadowPasses,0)
   else assert(shadowPasses>0 && shadowPasses<=frame.n+1,'Unexpected shadow pass count '+shadowPasses)
-  if(profile==='high')assert.deepEqual(r.targets,{scene:[r.width,r.height],color:[r.width,r.height],history:run.pixels})
+  if(profile==='high'){
+    const effects=run.pixels.map(n=>Math.round(n*.5*r.scale))
+    assert.deepEqual(r.targets,{scene:run.pixels,samples:4,ao:effects,ssr:effects})
+  }
   assert.equal(run.last.model,model)
   const name='artifacts/'+adapter.vendor+'-'+profile+(timestampQueries?'':'-frames')+(variant?'-'+variant:'')+(car?'-'+car:'')+(fixed?'-fixed':'')+(noShadows?'-unshaded':'')
   await mkdir('artifacts',{recursive:true})

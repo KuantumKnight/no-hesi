@@ -20,6 +20,8 @@ The default game uses the bundled audio. The [optional local exhaust preview](do
 
 Use the arrows below the car to browse and the swatches to change paint. Each car remembers its own color until you close or reload the page. Press **Esc** to change cars mid-drive. The sliders button also opens car selection, sky and graphics settings. Cars and the overcast sky load on demand.
 
+Hold **P** in the garage or pause menu with settings closed to inspect the rear plate. Release to return. The Winged M4 wears **SRVS 33** and the Supra wears **SRI 46**. [Compare the two custom plates](docs/plates.png) or [see both traffic styles](docs/traffic-plates.jpg).
+
 | Car | Driving tune | Local link |
 | --- | --- | --- |
 | BMW M4 Winged | 8-speed AWD, quicker shifts and rear-biased torque | [Winged](http://127.0.0.1:4173/?car=wing) |
@@ -67,6 +69,7 @@ Choose **Start drive** once the cockpit is ready. The gearbox is automatic by de
 | Reposition in a clear lane | R | X |
 | Start or resume | Enter | Start |
 | Pause or resume | Esc | Start |
+| Inspect rear plate while parked or paused | Hold P | — |
 
 Press **C** once for the chase view. Brake with **S** to see the rear lamps brighten. At speed, hold **Space** briefly while turning to see the sliding tires leave marks. Each tire leaves its own trail, which fades as you drive.
 
@@ -82,14 +85,14 @@ Traffic drivers have their own habits. The Prius saves fuel, the 190 E and truck
 
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
-- **High** targets a maximum of 2.30 million pixels and runs temporal upscaling, ambient occlusion, screen-space reflections and motion blur.
+- **High** renders at the physical viewport resolution with 4× MSAA, higher-resolution mirrors, ambient occlusion and wet-road reflections. [Try High in the Winged M4](http://127.0.0.1:4173/?quality=high&car=wing) or [compare the previous and current High settings in motion](docs/high-clarity.png).
 - **Balanced** targets 1.60 million pixels with the forward renderer and antialiasing.
 - **Performance** targets 1.02 million pixels with 4× MSAA, shared mirrors and the optimized 911. This is the initial preset for the integrated Intel GPU tested here. Balanced and High retain the full player model.
 - **Native** renders at the viewport's physical resolution up to the device limit. It uses the same optimized car, lighting and mirror cadence as Performance. [Start in Native with the 911](http://127.0.0.1:4173/?gpu=integrated&car=911&quality=native).
 
-The caps on the other presets are pixel budgets. Actual dimensions follow the viewport aspect ratio and device pixel ratio. If the GPU reads Intel and you want the highest fidelity, use the Windows launcher. Browsers can disregard GPU preference hints.
+Balanced and Performance use pixel budgets. High and Native use the full viewport up to the device limit. Actual dimensions follow the viewport aspect ratio and device pixel ratio. If the GPU reads Intel and you want the highest fidelity, use the Windows launcher. Browsers can disregard GPU preference hints.
 
-**Resolution** defaults to **Adaptive · 60 FPS** on Performance, Balanced and High. The renderer starts at the preset budget and can lower each dimension in 6.25% steps, down to 75%, during sustained load. It restores resolution as headroom returns. The target does not cap frame rate. High reconstructs a full-size image from a smaller scene, while the forward presets scale the canvas. The settings panel reports the current scene dimensions. Choose **Fixed** to keep the preset budget, or **Native** to keep the physical viewport.
+**Adaptive · 60 FPS** reduces resolution in steps of 6.25% under sustained load, down to 75% of the starting dimensions. It restores detail as frame time improves. On High, **Effect resolution** adjusts only the reflections and ambient occlusion, from half the scene width and height down to 37.5% of each. The road, cars and instruments stay at full resolution. On Balanced and Performance, **Resolution** adjusts the whole scene. **Fixed** locks the starting dimensions. Neither mode caps the frame rate.
 
 The **Sun shadows** option moves the shadow map with the car through the open sections of the loop. Toggle it in Driving settings. The sun fades at the tunnel portals, where the overhead fixtures take over. [Compare the old and current rail crossing](docs/lighting-comparison.jpg), with the current view below.
 
@@ -104,14 +107,15 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/play.mjs --check` | Start a separate production preview and check the NVIDIA launch path, audio and throttle in headless Chrome |
 | `node scripts/play.mjs --integrated --check` | Check Intel WebGPU, starting graphics preset, throttle and sound on the test laptop |
 | `node scripts/intel-views.mjs after before` | Compare ten deterministic Intel views with an existing `before` set |
-| `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations |
+| `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations. Use `HIGH=1` with `SWAPS=1` to check High and Native buffer release |
 | `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
 | `node scripts/clusters.mjs` | Check all five cockpit displays against the dev server at idle, speed, shifts, limiter and reverse |
 | `node scripts/locations.mjs` | Capture fixed route views for visual checks against the dev server |
 | `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
 | `node scripts/sky.mjs` | Check the two environments and the single overcast HDR request |
-| `node scripts/lighting.mjs` | Compare sun on and off, check tunnel isolation and step through five scales. Set `HIGH=1` for the full temporal reconstruction checks |
-| `node scripts/lights.mjs` | Capture all sixteen cars before and during braking against the production preview. Check the left, center and right lamps |
+| `node scripts/lighting.mjs` | Compare sun on and off, check tunnel isolation and step through five scales. Set `HIGH=1` to verify full-resolution rendering, adaptive effects and switching to Native and back |
+| `node scripts/lights.mjs` | Capture all sixteen cars before and during braking. Set `HIGH=1` and `STATION=2290` to cover transmissive glass and lamps on High in the tunnel |
+| `node scripts/plates.mjs` | Check the garage shortcut, all five player cars, all 11 traffic models and tunnel lighting on the production preview. Set `DEFAULT_GPU=1` for Performance |
 | `npm run bench` | Timed driving on the production preview. Set `CAR=911` and `TAPE=1` for repeatable controls, or `FIXED=1` to lock resolution |
 | `node scripts/lap.mjs` | Run an entire loop with a headless test driver. Set `MODEL` to 0 through 4 in garage order |
 | `node scripts/handling.mjs` | Test keyboard and simulated stick reversals in Chrome and capture a passing racer |

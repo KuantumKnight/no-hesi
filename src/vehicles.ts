@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createSpray } from './spray.ts'
 import { createSkidMarks } from './skidMarks.ts'
 import { fitLenses, trafficLights, lightEffects } from './lamps.ts'
-import { createPlates } from './plates.ts'
+import { createPlates, mountedPlate } from './plates.ts'
 import { flatSix } from './flatSix.ts'
 import { registerBlocks } from './blocks.ts'
 import { cabinRange } from './cabinRange.ts'
@@ -86,7 +86,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   }
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
   const packTrafficShadows=trafficShadows(scene,horizon,traffic,refinedCasters)
-  type Rig=ReturnType<typeof flatSix>&{visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,setGloss:(on:boolean)=>void,signals:ReturnType<typeof playerSignals>}
+  type Rig=ReturnType<typeof flatSix>&{plate:ReturnType<typeof mountedPlate>,visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,setGloss:(on:boolean)=>void,signals:ReturnType<typeof playerSignals>}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
   let active:Rig|undefined
@@ -135,7 +135,9 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       const signals=playerSignals(car.player,index)
       mergeParts(car.player)
       const updateShadows=playerShadows(model,car.wheels,car.radii)
-      rig={...car,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
+      const plate=mountedPlate(0,index)
+      car.player.add(plate)
+      rig={...car,plate,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
       cache.set(name,rig)
     }
     rig.setGloss(!compact)
@@ -293,6 +295,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     drivers[p.model].signals(left,right,!cockpit,warming)
     for(const glass of windows)glass.visible=!cockpit
     screens.material.visible=cockpit || p.model===4
+    drivers[p.model].plate.visible=mode!==0 && mode!==2
     drivers[p.model].mirror.visible=cockpit
     return cockpit && screens.update(p,time)
   }
@@ -305,6 +308,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     const p=frame.player
     for(const {mesh} of batches)mesh.count=0
     spray.clear()
+    plates.begin()
     camera.updateMatrixWorld()
     if(!rear)drivers[p.model].visibility(camera,mode===0)
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
@@ -314,7 +318,6 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       pose(p,path)
       const [left,right]=lit(p.signal,p.signalTicks)
       effects(p,0,time,path.wet,camera,left && right?2:+left-+right)
-      plates.add(p,drivers[p.model].player.matrixWorld,bridgeShadeGain(p.s))
     }else if(rear){
       // Keep the player's body, lamps, plate and shadow out of the rear pass,
       // but show the wet-tire wake trailing behind it.
@@ -340,7 +343,9 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       bounds.radius=car.model===4?4.45:3.35
       if(!frustum.intersectsSphere(bounds))continue
       const shade=bridgeShadeGain(car.s)
-      if(range<40 && car.d>0)plates.add(car,transform.matrix,shade)
+      // The sign of local camera Z works in both mirrors and forward views.
+      // Vans and trucks also have visible side decals in the same batch.
+      if(range<40 && (view<0 || car.model===3 || car.model===4))plates.add(car,transform.matrix,shade)
       const forward=Math.cos(car.yaw)>0
       if(range<nearRange) {
         const {hubs,mesh,rate,shade:wheelShade}=runningGear[car.model]

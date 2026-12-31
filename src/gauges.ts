@@ -6,7 +6,7 @@ import type { Player } from './types.ts'
 export function dashboard(model:number) {
   const canvas = document.createElement('canvas')
   // Put navigation at the top so the 911's oversized UVs clamp to its
-  // header. Follow it with 256 rows of tachometer/plate and 128 of cluster.
+  // header. Follow it with 256 rows of tachometer and 128 of cluster.
   canvas.width = 512
   canvas.height = 512
   const c = canvas.getContext('2d',{alpha:false})!
@@ -120,17 +120,9 @@ export function dashboard(model:number) {
     c.restore()
   }
 
-  // Cache all fixed artwork below the map. The 911 shares this texture
-  // with the exterior plate, including while parked in the garage.
+  // Cache all fixed artwork below the map.
   c.fillStyle='#06090e'
   c.fillRect(0,0,512,512)
-  if(model===4){
-    c.fillStyle='#d7d8d4'
-    c.fillRect(256,128,256,60)
-    c.fillStyle='#1d497f'
-    c.fillRect(256,128,27,60)
-    label('PM  0911',396,158,43,'#13171e')
-  }
   const paint=instruments(c,model)
   const face=document.createElement('canvas')
   face.width=512

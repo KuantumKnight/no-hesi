@@ -166,23 +166,34 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   let targetWidth=0,targetHeight=0,scale=1
   function resolution(value:number){
     scale=quality==='native'?1:value
+    // High scales just the reflection and occlusion buffers under load.
     const ratio=quality==='high'?1:scale
     const width=Math.round(targetWidth*ratio),height=Math.round(targetHeight*ratio)
     if(width!==canvas.width||height!==canvas.height)renderer.setSize(width,height,false)
     freshGPU=undefined
   }
   function dimensions(){
-    return {scale,width:quality==='high'?Math.floor(targetWidth*scale):canvas.width,
-      height:quality==='high'?Math.floor(targetHeight*scale):canvas.height,targetWidth,targetHeight}
+    return {scale,width:canvas.width,height:canvas.height,targetWidth,targetHeight}
   }
   function resize(preset:string) {
+    if(quality==='high' && preset!=='high')advanced?.release()
+    if(quality!=='high' && preset==='high'){
+      // High supplies its own HDR target. Free the forward pass's full-size MSAA buffers.
+      const target=renderer.getCanvasTarget()
+      target.dispose()
+      renderer.setCanvasTarget(target)
+    }
     quality=preset
     const w=innerWidth,h=innerHeight
-    const pixels=preset==='high'?1920*1200:preset==='medium'?1600*1000:1280*800
+    const pixels=preset==='medium'?1600*1000:preset==='low'?1280*800:Infinity
     const limit=(device?.limits.maxTextureDimension2D??8192)/Math.max(w,h)
-    const ratio=Math.min(devicePixelRatio,limit,preset==='native'?Infinity:Math.sqrt(pixels/(w*h)))
+    const ratio=Math.min(devicePixelRatio,limit,Math.sqrt(pixels/(w*h)))
     targetWidth=Math.max(1,Math.round(w*ratio))
     targetHeight=Math.max(1,Math.round(h*ratio))
+    // Match mirror texel density to the display, keeping the same three UV crops.
+    const mirrorScale=preset==='high'?Math.max(1.5,Math.round(targetHeight/340)/2):1
+    mirror.samples=preset==='high'?4:0
+    mirror.setSize(576*mirrorScale,136*mirrorScale)
     resolution(1)
     lastMirror=-1000
     lastMode=-1
@@ -204,7 +215,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const shake=p.impact*Math.sin(58*t)
     const rush=motion && !intro?6*T.MathUtils.smoothstep(Math.abs(p.speed),28,78)+kick*2.4:0
     kick=kick<.01?0:kick*Math.exp(-Math.min(100,Math.max(0,now-previousTime))/130)
-    const desiredFov=(mode===0?fov:intro?37:mode===1?59:66)+rush
+    const desiredFov=mode===3?59:(mode===0?fov:intro?37:mode===1?59:66)+rush
     if(camera.fov!==desiredFov) {
       camera.fov=desiredFov
       camera.updateProjectionMatrix()
@@ -264,6 +275,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       if(intro) {
         local(camera.position,3.08,1.36,-6.62)
         local(direction,.15,1.08,3.15)
+      } else if(mode===3) {
+        // Keep the whole plate in view even in narrow garage windows.
+        const {x,y,z}=vehicles.drivers[p.model].plate.position
+        local(camera.position,x+.032,y+.048,z-Math.max(.396,.655/camera.aspect))
+        local(direction,x,y,z)
       } else if(mode===1) {
         const turn=Math.sin(headingLag),forward=Math.cos(headingLag)
         local(camera.position,7.2*turn,2.65,-7.2*forward)
@@ -281,7 +297,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     vehicles.prepare(frame,camera,mode,t,targetHeight)
     if(quality==='high'){
       advanced??=optics(renderer,scene,camera)
-      advanced.render(mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)
+      advanced.render(scale)
     }else renderer.render(scene,camera)
     lastMode=mode
     previousTime=now
