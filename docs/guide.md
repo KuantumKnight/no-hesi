@@ -25,7 +25,9 @@ Each car has its own [engine recordings](assets.md), with separate sounds under 
 
 ## Garage
 
-Select **Change car** to browse the five cars. Use the arrows below the car to switch models and the swatches to choose paint. Each car keeps its color until you reload or close the page. Cars and the overcast sky load on demand.
+Open **Change car** and select a model on the left. You can also use the arrows below the car. The right panel shows the drivetrain, gear count and weight. The mint graph shows how much torque the engine produces at full throttle, up to that car’s rev limit. All five graphs use the same torque scale.
+
+Choose a paint swatch below the car. Each car keeps its color until you reload or close the page. Cars and the overcast sky load on demand.
 
 Open **Settings → World** for destinations, sky and weather. From the main menu, click the location in the bottom right or press **X** on the gamepad to go straight there. Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
 

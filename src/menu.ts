@@ -6,6 +6,39 @@ const element=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElemen
 const button=(id:string)=>element<HTMLButtonElement>(id)
 const select=(id:string)=>element<HTMLSelectElement>(id)
 
+// The selection strip uses the model badge. The spec sheet and accessible
+// names always include the full make and trim.
+const badges:Record<string,string>={
+  wing:'M4 Winged',competition:'M4 Competition',rx8:'RX-8',supra:'GR Supra','911':'911'
+}
+const torqueScale=Math.max(...specs.flatMap(car=>car.torque))
+
+function showSpecs(spec:typeof specs[number]){
+  const {name,frontDrive,GEARS,MASS,limit,torque}=spec
+  const format=(value:number)=>value.toLocaleString('en-US')
+  const vehicle=element('vehicle')
+  vehicle.textContent=name
+  vehicle.toggleAttribute('data-long',name.length>20)
+  element('drivetrain').textContent=frontDrive?'AWD':'RWD'
+  element('transmission').textContent=(GEARS.length-1)+'-speed'
+  element('mass').textContent=format(MASS)+' kg'
+  element('revLimit').textContent=format(limit)+' RPM limit'
+
+  // Each sample in dynamics.ts is 1,000 RPM apart. Interpolate the last
+  // segment at the actual limiter and use one vertical scale for the fleet.
+  const samples=torque.slice(0,Math.ceil(limit/1000))
+  const k=samples.length-1
+  const end=torque[k]+(torque[k+1]-torque[k])*(limit/1000-k)
+  const peak=Math.max(...samples,end)
+  const points=samples.map((nm,i)=>[i*1000,nm])
+  points.push([limit,end])
+  const shape=points.map(([rpm,nm])=>100*rpm/limit+'% '+(100-95*nm/torqueScale)+'%')
+  const plot=element('torqueCurve')
+  plot.style.setProperty('--curve','polygon(0 100%,'+shape.join(',')+',100% 100%)')
+  plot.setAttribute('aria-label','Full-load torque peaks at '+peak+' newton metres. Rev limit '+format(limit)+' RPM.')
+  element('peakTorque').textContent=peak+' Nm'
+}
+
 const bindings=[
   ['Accelerate','W / ↑','RT'],['Brake / reverse','S / ↓','LT'],
   ['Steer','A D / ← →','Left stick'],['Look','Q E / Drag','Right stick'],
@@ -34,10 +67,10 @@ export function createMenu(actions:Actions) {
   const home=[drive,collection,config]
   const list=element('lineup')
   const cars=specs.map((spec,i)=>{
-    const item=document.createElement('button'),model=document.createElement('span'),stats=document.createElement('small')
-    model.textContent=spec.name
-    stats.textContent=(spec.frontDrive?'AWD':'RWD')+'  ·  '+(spec.GEARS.length-1)+' speed  ·  '+spec.limit.toLocaleString('en-US')+' RPM'
-    item.append(model,stats)
+    const item=document.createElement('button'),model=document.createElement('span')
+    model.textContent=badges[spec.id]??spec.name
+    item.setAttribute('aria-label',spec.name)
+    item.append(model)
     item.className='car-'+spec.id
     item.onclick=()=>{if(!drive.disabled)actions.setCar(i)}
     list.append(item)
@@ -119,9 +152,8 @@ export function createMenu(actions:Actions) {
       mark(focus && opener!==world?opener:drive)
     }else if(next==='collection'){
       opener=collection
-      const car=cars[select('car').selectedIndex]
-      car?.scrollIntoView({block:'nearest'})
-      if(focus)car?.focus()
+      cars[select('car').selectedIndex]?.focus({preventScroll:true})
+      element('carDetails').scrollTop=0
     }
     actions.redraw()
   }
@@ -142,7 +174,7 @@ export function createMenu(actions:Actions) {
     if(panel==='settings')close(e.detail===0)
     else openSettings(tabs[0])
   }
-  collection.onclick=e=>setPanel('collection',e.detail===0)
+  collection.onclick=()=>setPanel('collection')
   world.onclick=()=>openSettings(worldTab)
   climate.onclick=()=>{
     openSettings(worldTab)
@@ -172,8 +204,9 @@ export function createMenu(actions:Actions) {
   }
   function car(index:number){
     select('car').toggleAttribute('data-long',specs[index].name.length>20)
+    showSpecs(specs[index])
     cars.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
-    if(panel==='collection')cars[index].scrollIntoView({block:'nearest'})
+    if(panel==='collection' && list.contains(document.activeElement))cars[index].focus({preventScroll:true})
   }
   function weather(){
     const sky=select('sky'),rain=select('weather')
@@ -195,7 +228,17 @@ export function createMenu(actions:Actions) {
       home[(index+dy+home.length)%home.length].focus()
       return true
     }
-    if(panel==='settings' && categories.contains(current)){
+    if(panel==='collection'){
+      if(dx)actions.cycleCar(dx)
+      else {
+        const index=cars.findIndex(b=>b===current)
+        if(!pad && index<0 && current!==document.body)return false
+        const start=index<0?select('car').selectedIndex:index
+        cars[(start+dy+cars.length)%cars.length].focus()
+      }
+      return true
+    }
+    if(categories.contains(current)){
       const step=portrait.matches?dx:dy
       if(step)choose(tabs[(tabs.indexOf(active)+step+tabs.length)%tabs.length],true)
       else if((portrait.matches?dy:dx)>0)focusSetting()
@@ -203,7 +246,7 @@ export function createMenu(actions:Actions) {
       return true
     }
     if(!pad)return false
-    if(panel==='settings' && active===controls && dy && current===pageFor(controls)){
+    if(active===controls && dy && current===pageFor(controls)){
       scroll.scrollBy(0,dy*90)
       return true
     }
@@ -217,11 +260,10 @@ export function createMenu(actions:Actions) {
       step(current,dx)
       return true
     }
-    const list=panel==='settings'?pageFor(active):lineup
-    const items=[...list.querySelectorAll<HTMLElement>('button,input,select')]
+    const items=[...pageFor(active).querySelectorAll<HTMLElement>('button,input,select')]
       .filter(x=>x.offsetWidth && !x.matches(':disabled,#overview button'))
-    if(panel==='settings')items.unshift(active)
-    items.push(panel==='settings'?config:back)
+    items.unshift(active)
+    items.push(config)
     const index=items.indexOf(current)
     items[index<0?0:(index+(dy||dx)+items.length)%items.length].focus()
     return true

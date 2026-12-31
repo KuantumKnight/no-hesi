@@ -94,16 +94,17 @@ test('each model fits the frame after pullback, between the panels at rest',()=>
   }
 })
 
-test('the settings framing fits all cars between the wider panels without moving the camera mount',()=>{
+test('all cars fit between the wider panels in Settings and Change Car',()=>{
   for(const model of specs.keys())for(const front of [true,false])for(const {from} of PAUSE_MOVES){
     const {halfWidth:w,halfLength:l}=specs[model]
-    for(const aspect of [390/844,1,4/3,16/9,21/9]){
+    for(const detail of [false,true])for(const aspect of [390/844,1,4/3,16/9,21/9]){
       const portrait=aspect<=1,view={from,portrait,front,progress:1,detail:false}
       const p={...car,model}
       const normal=showcaseShot(p,aspect,view)
-      const settings=showcaseShot(p,aspect,{...view,settings:true})
-      const {x,z,offsetX,fov}=settings
-      for(const key of ['x','y','z','aimX','aimY','aimZ'] as const)close(normal[key],settings[key])
+      const shot=showcaseShot(p,aspect,{...view,settings:!detail,detail})
+      const {x,z,offsetX,fov}=shot
+      if(detail)assert(Math.abs(x)>Math.abs(normal.x))
+      else for(const key of ['x','y','z','aimX','aimY','aimZ'] as const)close(normal[key],shot[key])
       const r=Math.hypot(x,z),halfPlane=Math.tan(fov*Math.PI/360)*aspect
       for(const dx of [-w,w])for(const dz of [-l,l]){
         const u=.5-offsetX+(dx*z-dz*x)/(r*r-dx*x-dz*z)/(2*halfPlane)
@@ -120,6 +121,6 @@ test('Play, instant front and submenu views settle without requiring a live driv
     const settled=showcaseShot(car,16/9,shot,mounts[from])
     for(const key of ['x','y','z','aimX','aimY','aimZ','offsetX','offsetY','fov'] as const)close(cut[key],settled[key])
     assert(front?cut.z>0:cut.z<0)
-    if(detail)assert(cut.offsetX<-.1)
+    if(detail)assert(cut.offsetX>0)
   }
 })

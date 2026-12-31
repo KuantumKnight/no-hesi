@@ -38,7 +38,7 @@
       <button id="config" class="tile tool" aria-controls="settings" aria-expanded="false" aria-label="Settings">
         <span>Settings</span><span><kbd>Esc</kbd>Back</span>
       </button>
-      <button id="back" class="tile tool" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back</button>
+      <button id="back" class="tile tool" hidden><kbd>Esc</kbd>Back</button>
       <aside id="settings" aria-labelledby="settingsTitle" hidden>
         <div class="sections">
           <h2 id="settingsTitle">Settings</h2>
@@ -144,9 +144,29 @@
           </section>
         </div>
       </aside>
-      <aside id="collectionPanel" class="panel" aria-labelledby="collectionTitle" hidden>
-        <h2 id="collectionTitle">Change car</h2>
-        <div id="lineup" class="scroll"></div>
+      <aside id="collectionPanel" aria-labelledby="collectionTitle" hidden>
+        <div class="sections">
+          <h2 id="collectionTitle">Change car</h2>
+          <div id="lineup" role="group" aria-labelledby="collectionTitle"></div>
+        </div>
+        <div id="carDetails" class="scroll">
+          <h3 id="vehicle" aria-live="polite"></h3>
+          <dl>
+            <div><dt>Drivetrain</dt><dd id="drivetrain"></dd></div>
+            <div><dt>Transmission</dt><dd id="transmission"></dd></div>
+            <div><dt>Weight</dt><dd id="mass"></dd></div>
+          </dl>
+          <figure id="torque">
+            <figcaption>Peak torque <strong id="peakTorque"></strong></figcaption>
+            <div id="torqueCurve" role="img"></div>
+            <div class="rpm"><span>0 RPM</span><span id="revLimit"></span></div>
+          </figure>
+          <div id="hints">
+            <span><kbd>P</kbd>Inspect plate</span>
+            <button id="cameraHint"><kbd>C</kbd><span>Cockpit</span></button>
+          </div>
+          <span id="records" hidden></span>
+        </div>
       </aside>
     </section>
     <section id="run" aria-label="Driving results">
@@ -161,21 +181,11 @@
     <div id="garage" role="group" aria-label="Choose car and paint">
       <button id="prev" aria-label="Previous car" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
       <div class="finish">
-        <div id="vehicle" aria-live="polite" title="Hold P to inspect the license plate"></div>
         <div id="paintName" aria-live="polite"></div>
         <div id="paints" role="group" aria-label="Body color"></div>
       </div>
       <button id="next" aria-label="Next car" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
-    <footer>
-      <div id="hints">
-        <span><kbd>Enter</kbd>Select</span>
-        <span><kbd>←</kbd><kbd>→</kbd>Car</span>
-        <span><kbd>P</kbd>Inspect plate</span>
-        <button id="cameraHint"><kbd>C</kbd><span>Cockpit</span></button>
-      </div>
-      <div class="record"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v4c0 5-3 8-6 8s-6-3-6-8Zm0 2H2c0 5 2 7 6 7m10-7h4c0 5-2 7-6 7m-4 3v5m-4 1h8"/></svg><span id="records" hidden></span><span id="coast">Meridian Coast</span></div>
-    </footer>
   </main>
   <dialog id="atlas" aria-labelledby="region">
     <div class="mapPane">

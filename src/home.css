@@ -1,33 +1,33 @@
 /* Keep the centre of the live road unobstructed. The two cuts follow the
    bridge cables, independent of the width of the active action. */
-#menu:is([data-panel=home],[data-panel=settings]) {
+#menu {
   --navy:#070725; --mint:#60ffb8; --u:min(1vw,1.78vh);
   --inset:max(3vw,env(safe-area-inset-left));
   --outer:max(1.9vw,env(safe-area-inset-right));
   background:none;color:#fff;
 }
-#menu:is([data-panel=home],[data-panel=settings])::before,
-#menu:is([data-panel=home],[data-panel=settings])::after {
+#menu::before,
+#menu::after {
   content:'';position:absolute;inset-block:0;z-index:-1;
   background:linear-gradient(#07072511,#0707259e 51%,#07072544),
     rgba(5,5,35,.97) url('./bridge.svg') no-repeat center/100% 100%;
 }
-#menu:is([data-panel=home],[data-panel=settings])::before {left:0;width:32.1%;clip-path:polygon(0 0,100% 0,45.8% 100%,0 100%)}
+#menu::before {left:0;width:32.1%;clip-path:polygon(0 0,100% 0,45.8% 100%,0 100%)}
 #menu[data-panel=home]::after {
   right:0;width:24.6%;clip-path:polygon(75% 0,100% 0,100% 100%,0 100%);
   background-position:0 0,right -2vw top 11.5vh;background-size:100% 100%,136% 101%;
 }
-#menu[data-panel=home] :is(.utilities,#garage,footer) {display:none}
+#menu[data-panel=home] :is(.utilities,#garage) {display:none}
 #menu[data-panel=home] header {display:contents}
-:is([data-panel=home],[data-panel=settings]) .brand,[data-panel=home] #mode {
+.brand,[data-panel=home] #mode {
   position:absolute;left:var(--inset);line-height:1;font-family:Title,Impact,sans-serif;
   letter-spacing:-.02em;border:0;padding:0;text-shadow:none;font-weight:normal;
 }
-:is([data-panel=home],[data-panel=settings]) .brand {
+.brand {
   font-size:calc(3.3 * var(--u));top:max(3.1vh,env(safe-area-inset-top));gap:.14em;
   transform:skewX(-8deg) scaleX(1.13);transform-origin:left;letter-spacing:.006em;
 }
-:is([data-panel=home],[data-panel=settings]) .brand img {width:1.05em;filter:brightness(0) invert(1);transform:skewX(8deg) scaleY(1.18)}
+.brand img {width:1.05em;filter:brightness(0) invert(1);transform:skewX(8deg) scaleY(1.18)}
 [data-panel=home] #mode {top:27.6%;font-size:calc(2.48 * var(--u));gap:.46em;transform:skewX(-5deg)}
 [data-panel=home][data-paused] #mode::before {
   display:block;height:.8em;border-inline:.28em solid currentColor;width:.19em;transform:translateY(.05em) skew(-9deg);margin-left:.09em

@@ -200,7 +200,6 @@ async function main() {
   const sky=document.querySelector<HTMLSelectElement>('#sky')!
   const prev=document.querySelector<HTMLButtonElement>('#prev')!
   const next=document.querySelector<HTMLButtonElement>('#next')!
-  const name=document.querySelector('#vehicle')!
   const swatches=document.querySelector('#paints')!
   const colors={
     'Marina blue':'#305577','Isle green':'#105346','Carmine':'#ad1020','Ember':'#f25114',
@@ -247,7 +246,6 @@ async function main() {
       choice.value=enabled.has(id)?'preview':'shared'
       audio.setPreview(enabled.has(id))
     }
-    name.textContent=specs[selectedCar].name
     driveMenu.car(selectedCar)
     swatches.replaceChildren()
     for(const [i,label] of finishes[selectedCar].entries()){
@@ -776,7 +774,7 @@ async function main() {
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
       const progress=orbitStart===undefined?1:Math.min(1,Math.max(0,(now-orbitStart)/pauseMove.duration))
       const shot=playing||inspectingPlate?undefined:{
-        from:pauseMove.from,front:started,progress,portrait:portrait.matches,
+        from:pauseMove.from,front:started || driveMenu.panel==='collection',progress,portrait:portrait.matches,
         detail:driveMenu.panel==='collection',settings:driveMenu.panel==='settings'
       }
       const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive,shot)
