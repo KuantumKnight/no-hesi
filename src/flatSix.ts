@@ -1,7 +1,6 @@
 import * as T from 'three/webgpu'
 import {dashboard} from './gauges.ts'
 import {stopLens} from './lamps.ts'
-import {exteriorPlateMaterial} from './bridgeShade.ts'
 
 // Rig for n.brizitskaya's 911, transformed to local metres by scripts/flat-six.mjs.
 export function flatSix(player:T.Group){
@@ -35,15 +34,10 @@ export function flatSix(player:T.Group){
         mat.color.set(0x343a40)
         mat.roughness=.065
         break
-      case 'number_plate1':{
-        const uv=new T.BufferAttribute(new Float32Array(pos.count*2),2)
-        for(let i=0;i<pos.count;i++){
-          uv.setXY(i,.502+(.259-pos.getX(i))*.952,.253+(.603-pos.getY(i))*1.04)
-        }
-        g.setAttribute('uv',uv)
-        mesh.material=exteriorPlateMaterial(screens.material)
+      case 'number_plate1':
+        // The fitted registration replaces the imported plate and its UVs.
+        mesh.visible=false
         break
-      }
       case 'monitor':{
         // Discard the transparent protective sheets over the three mirrors.
         if(pos.count!==142){mesh.visible=false;break}

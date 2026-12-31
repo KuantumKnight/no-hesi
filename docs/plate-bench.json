@@ -1,0 +1,72 @@
+[
+  {
+    "captured": "2026-12-30T22:51:40.578Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "profile": "high",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "viewport": [
+      2560,
+      1400
+    ],
+    "averageFps": 188.36301781068642,
+    "frameMs": {
+      "n": 2259,
+      "mean": 5.308897742363878,
+      "p50": 4.200000000000728,
+      "p95": 8.399999999999636,
+      "p99": 8.400000000001455,
+      "max": 75
+    },
+    "over16_7ms": 6,
+    "pixels": [
+      2560,
+      1400
+    ],
+    "ticks": 1440,
+    "impactCount": 0,
+    "errors": []
+  },
+  {
+    "captured": "2026-12-30T22:52:04.883Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "profile": "low",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "viewport": [
+      1920,
+      1200
+    ],
+    "averageFps": 122.11386179878303,
+    "frameMs": {
+      "n": 1465,
+      "mean": 8.189078498293515,
+      "p50": 8.299999999999272,
+      "p95": 12.600000000002183,
+      "p99": 20.899999999997817,
+      "max": 66.5
+    },
+    "over16_7ms": 42,
+    "pixels": [
+      1280,
+      800
+    ],
+    "ticks": 1440,
+    "impactCount": 0,
+    "errors": []
+  }
+]

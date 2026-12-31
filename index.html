@@ -32,7 +32,7 @@
     </section>
     <div id="garage" role="group" aria-label="Choose car and paint">
       <button id="prev" aria-label="Previous car" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-      <div><div id="vehicle" aria-live="polite"></div><div id="paints" role="group" aria-label="Body color"></div></div>
+      <div><div id="vehicle" aria-live="polite" title="Hold P to inspect the license plate"></div><div id="paints" role="group" aria-label="Body color"></div></div>
       <button id="next" aria-label="Next car" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
     <aside id="settings" hidden>
@@ -58,7 +58,7 @@
       <label>Start at<select id="place"></select></label>
       <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · Z / X</option></select></label>
       <label>Graphics<select id="quality" disabled><option value="ultra">Ultra</option><option value="high" selected>High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
-      <label>Resolution<select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
+      <label><span id="resolutionLabel">Resolution</span><select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
       <label>Sun shadows<input id="sunShadows" type="checkbox" checked></label>
       <label>Sky<select id="sky" disabled><option value="day">Clear day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
       <label>Volume<input id="volume" type="range" min="0" max="100" value="72"></label>

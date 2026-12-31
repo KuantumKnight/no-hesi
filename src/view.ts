@@ -172,7 +172,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     return sample
   }
   const gpu:number[]=[]
-  let advanced:ReturnType<typeof optics>|undefined
+  const pipelines:Partial<Record<string,ReturnType<typeof optics>>>={}
   let previousTime=0, lastMode=-1, gaze=0, tilt=0, lean=0, surge=0
   let lastHeading=0, headingLag=0, lastS=0
   // Widen the lens gradually above 100 km/h for a stronger sense of speed.
@@ -192,19 +192,30 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     freshGPU=undefined
   }
   function dimensions(){
-    return {scale,width:cinematic()?Math.floor(targetWidth*scale):canvas.width,
-      height:cinematic()?Math.floor(targetHeight*scale):canvas.height,targetWidth,targetHeight}
+    return {scale,width:quality==='ultra'?Math.floor(targetWidth*scale):canvas.width,
+      height:quality==='ultra'?Math.floor(targetHeight*scale):canvas.height,targetWidth,targetHeight}
   }
   function resize(preset:string) {
+    if(quality!==preset)pipelines[quality]?.release()
+    if(!cinematic() && (preset==='high'||preset==='ultra')){
+      // Postprocessing supplies its own HDR target. Free the forward pass's full-size MSAA buffers.
+      const target=renderer.getCanvasTarget()
+      target.dispose()
+      renderer.setCanvasTarget(target)
+    }
     quality=preset
     const w=innerWidth,h=innerHeight
     // Ultra supersamples at 125% up to a 1440p-class output budget. Adaptive
     // resolution still scales the scene independently of the TAA history.
-    const pixels=preset==='ultra'?2560*1600:preset==='high'?1920*1200:preset==='medium'?1600*1000:1280*800
+    const pixels=preset==='ultra'?2560*1600:preset==='medium'?1600*1000:preset==='low'?1280*800:Infinity
     const limit=(device?.limits.maxTextureDimension2D??8192)/Math.max(w,h)
-    const ratio=Math.min(devicePixelRatio*(preset==='ultra'?1.25:1),limit,preset==='native'?Infinity:Math.sqrt(pixels/(w*h)))
+    const ratio=Math.min(devicePixelRatio*(preset==='ultra'?1.25:1),limit,Math.sqrt(pixels/(w*h)))
     targetWidth=Math.max(1,Math.round(w*ratio))
     targetHeight=Math.max(1,Math.round(h*ratio))
+    // Match mirror texel density to the display, keeping the same three UV crops.
+    const mirrorScale=cinematic()?Math.max(1.5,Math.round(targetHeight/340)/2):1
+    mirror.samples=cinematic()?4:0
+    mirror.setSize(576*mirrorScale,136*mirrorScale)
     resolution(1)
     lastMirror=-1000
     lastMode=-1
@@ -234,7 +245,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const shake=p.impact*Math.sin(58*t)
     const rush=motion && !intro?6*T.MathUtils.smoothstep(Math.abs(p.speed),28,78)+kick*2.4:0
     kick=kick<.01?0:kick*Math.exp(-Math.min(100,Math.max(0,now-previousTime))/130)
-    const desiredFov=(mode===0?fov:intro?37:mode===1?59:66)+rush
+    const desiredFov=mode===3?59:(mode===0?fov:intro?37:mode===1?59:66)+rush
     if(camera.fov!==desiredFov) {
       camera.fov=desiredFov
       camera.updateProjectionMatrix()
@@ -296,6 +307,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       if(intro) {
         local(camera.position,3.08,1.36,-6.62)
         local(direction,.15,1.08,3.15)
+      } else if(mode===3) {
+        // Keep the whole plate in view even in narrow garage windows.
+        const {x,y,z}=vehicles.drivers[p.model].plate.position
+        local(camera.position,x+.032,y+.048,z-Math.max(.396,.655/camera.aspect))
+        local(direction,x,y,z)
       } else if(mode===1) {
         const turn=Math.sin(headingLag),forward=Math.cos(headingLag)
         local(camera.position,7.2*turn,2.65,-7.2*forward)
@@ -315,8 +331,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     forest.select(camera)
     water.update(camera.position,t)
     if(cinematic()){
-      advanced??=optics(renderer,scene,camera)
-      advanced.render(motion && mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale,quality==='ultra')
+      const advanced=pipelines[quality]??=optics(renderer,scene,camera,quality==='ultra')
+      advanced.render(motion && mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)
     }else renderer.render(scene,camera)
     lastMode=mode
     previousTime=now
@@ -335,5 +351,5 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.setWarming(on)
   }
   await changeSky('day')
-  return {scene,terrain,render,resize,light,timing,dimensions,targets:()=>cinematic()?advanced?.sizes():undefined,resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {scene,terrain,render,resize,light,timing,dimensions,targets:()=>pipelines[quality]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

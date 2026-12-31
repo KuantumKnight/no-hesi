@@ -1,0 +1,478 @@
+{
+  "final": [
+    {
+      "captured": "2026-12-30T17:38:26.611Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": false,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        2560,
+        1400
+      ],
+      "tape": true,
+      "averageFps": 148.65427881009913,
+      "frameMs": {
+        "n": 1784,
+        "mean": 6.727017937219732,
+        "p50": 8.299999999999272,
+        "p95": 8.400000000001455,
+        "p99": 12.5,
+        "max": 45.70000000000073
+      },
+      "over16_7ms": 1,
+      "gpuMs": null,
+      "pixels": [
+        2560,
+        1400
+      ],
+      "scale": 1,
+      "targets": {
+        "scene": [
+          2560,
+          1400
+        ],
+        "samples": 4,
+        "ao": [
+          1280,
+          700
+        ],
+        "ssr": [
+          1280,
+          700
+        ]
+      },
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:38:52.795Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": false,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        2560,
+        1400
+      ],
+      "tape": true,
+      "averageFps": 171.10123489731424,
+      "frameMs": {
+        "n": 2052,
+        "mean": 5.844493177387914,
+        "p50": 4.200000000000728,
+        "p95": 8.400000000001455,
+        "p99": 8.5,
+        "max": 45.79999999999927
+      },
+      "over16_7ms": 1,
+      "gpuMs": null,
+      "pixels": [
+        2560,
+        1400
+      ],
+      "scale": 1,
+      "targets": {
+        "scene": [
+          2560,
+          1400
+        ],
+        "samples": 4,
+        "ao": [
+          1280,
+          700
+        ],
+        "ssr": [
+          1280,
+          700
+        ]
+      },
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:39:17.323Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": true,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        2560,
+        1400
+      ],
+      "tape": true,
+      "averageFps": 138.04666060540342,
+      "frameMs": {
+        "n": 1655,
+        "mean": 7.2439274924471295,
+        "p50": 8.299999999999272,
+        "p95": 8.599999999998545,
+        "p99": 12.5,
+        "max": 45.79999999999927
+      },
+      "over16_7ms": 3,
+      "gpuMs": {
+        "n": 1652,
+        "mean": 7.058528697336556,
+        "p50": 7.012352,
+        "p95": 10.223616,
+        "p99": 12.12416,
+        "max": 15.466496
+      },
+      "pixels": [
+        2560,
+        1400
+      ],
+      "scale": 1,
+      "targets": {
+        "scene": [
+          2560,
+          1400
+        ],
+        "samples": 4,
+        "ao": [
+          1280,
+          700
+        ],
+        "ssr": [
+          1280,
+          700
+        ]
+      },
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:39:43.321Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": true,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        1280,
+        800
+      ],
+      "tape": true,
+      "averageFps": 62.599504872091956,
+      "frameMs": {
+        "n": 751,
+        "mean": 15.9745672436751,
+        "p50": 16.600000000000364,
+        "p95": 25,
+        "p99": 29.200000000000728,
+        "max": 37.5
+      },
+      "over16_7ms": 317,
+      "gpuMs": {
+        "n": 751,
+        "mean": 15.487701390146459,
+        "p50": 15.138816,
+        "p95": 19.726336,
+        "p99": 22.020096,
+        "max": 33.947648
+      },
+      "pixels": [
+        1280,
+        800
+      ],
+      "scale": 0.75,
+      "targets": {
+        "scene": [
+          1280,
+          800
+        ],
+        "samples": 4,
+        "ao": [
+          480,
+          300
+        ],
+        "ssr": [
+          480,
+          300
+        ]
+      },
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:40:07.766Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": false,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "profile": "low",
+      "headless": true,
+      "viewport": [
+        1920,
+        1200
+      ],
+      "tape": true,
+      "averageFps": 91.04312262084245,
+      "frameMs": {
+        "n": 1093,
+        "mean": 10.98380603842635,
+        "p50": 12.399999999999636,
+        "p95": 16.799999999999272,
+        "p99": 25,
+        "max": 33.400000000001455
+      },
+      "over16_7ms": 77,
+      "gpuMs": null,
+      "pixels": [
+        1280,
+        800
+      ],
+      "scale": 1,
+      "impactCount": 0,
+      "errors": []
+    }
+  ],
+  "earlier": [
+    {
+      "captured": "2026-12-30T17:24:19.493Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": false,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        2560,
+        1400
+      ],
+      "tape": true,
+      "averageFps": 158.65204153980895,
+      "frameMs": {
+        "n": 1902,
+        "mean": 6.303101997896952,
+        "p50": 4.30000000000291,
+        "p95": 8.400000000001455,
+        "p99": 12.399999999999636,
+        "max": 50.099999999998545
+      },
+      "over16_7ms": 1,
+      "gpuMs": null,
+      "pixels": [
+        2560,
+        1400
+      ],
+      "scale": 1,
+      "targets": {
+        "scene": [
+          2560,
+          1400
+        ],
+        "samples": 4,
+        "effectsScale": 0.5
+      },
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:31:05.581Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": false,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        2560,
+        1400
+      ],
+      "tape": true,
+      "averageFps": 116.85850938624242,
+      "frameMs": {
+        "n": 1400,
+        "mean": 8.557357142857143,
+        "p50": 8.299999999999272,
+        "p95": 25,
+        "p99": 33.29999999999927,
+        "max": 41.70000000000073
+      },
+      "over16_7ms": 146,
+      "gpuMs": null,
+      "pixels": [
+        2560,
+        1400
+      ],
+      "scale": 0.9375,
+      "targets": {
+        "scene": [
+          2560,
+          1400
+        ],
+        "samples": 4,
+        "ao": [
+          1200,
+          656
+        ],
+        "ssr": [
+          1200,
+          656
+        ]
+      },
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:28:03.080Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": true,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "profile": "high",
+      "headless": true,
+      "viewport": [
+        2560,
+        1400
+      ],
+      "tape": true,
+      "averageFps": 160.23555711259033,
+      "frameMs": {
+        "n": 1921,
+        "mean": 6.240812077043206,
+        "p50": 4.299999999999272,
+        "p95": 8.400000000001455,
+        "p99": 12.5,
+        "max": 33.29999999999927
+      },
+      "over16_7ms": 1,
+      "gpuMs": {
+        "n": 1918,
+        "mean": 6.162331628779975,
+        "p50": 6.029312,
+        "p95": 8.650752,
+        "p99": 9.8304,
+        "max": 36.110336
+      },
+      "pixels": [
+        2560,
+        1400
+      ],
+      "scale": 1,
+      "targets": {
+        "scene": [
+          2560,
+          1400
+        ],
+        "samples": 4,
+        "effectsScale": 0.5
+      },
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:24:43.659Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": false,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "profile": "low",
+      "headless": true,
+      "viewport": [
+        1920,
+        1200
+      ],
+      "tape": true,
+      "averageFps": 81.35367175127114,
+      "frameMs": {
+        "n": 976,
+        "mean": 12.292008196721314,
+        "p50": 8.400000000001455,
+        "p95": 20.799999999999272,
+        "p99": 29.100000000002183,
+        "max": 1116.4000000000015
+      },
+      "over16_7ms": 97,
+      "gpuMs": null,
+      "pixels": [
+        1280,
+        800
+      ],
+      "scale": 1,
+      "impactCount": 0,
+      "errors": []
+    },
+    {
+      "captured": "2026-12-30T17:27:37.002Z",
+      "browser": "159.0.8154.113",
+      "timestampQueries": false,
+      "seconds": 12,
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "profile": "low",
+      "headless": true,
+      "viewport": [
+        1920,
+        1200
+      ],
+      "tape": true,
+      "averageFps": 90.06452259125398,
+      "frameMs": {
+        "n": 1079,
+        "mean": 11.103151065801669,
+        "p50": 8.700000000000728,
+        "p95": 20.69999999999891,
+        "p99": 25.200000000000728,
+        "max": 41.599999999998545
+      },
+      "over16_7ms": 92,
+      "gpuMs": null,
+      "pixels": [
+        1280,
+        800
+      ],
+      "scale": 1,
+      "impactCount": 0,
+      "errors": []
+    }
+  ]
+}

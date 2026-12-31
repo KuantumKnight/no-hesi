@@ -1,5 +1,7 @@
 # Measurement record
 
+These results describe the individual branches before integration. The combined build uses MSAA on High and temporal upscaling on Ultra.
+
 ## Meridian Coast rendering, 2026-12-31
 
 The same 12-second 911 cockpit replay ran twice on each production build, with the order reversed on the second pass. Chrome used a 1600 × 900 viewport on the project laptop. Adaptive resolution was off. Each row compares the same internal resolution, tree density, traffic, shadow map and mirror settings. FPS and GPU time are means of the two runs. The last column shows both 95th-percentile frame intervals in milliseconds.
@@ -18,9 +20,46 @@ To repeat, run `node scripts/bench.mjs` against each production preview with `OR
 
 After the paired runs, a separate High replay on Rocha Summit (`start=6220&route=1`) exposed a hitch near 6443 m. The houses first appeared in the mirror there. Compiling their shaders and the chevrons during loading removed this hitch in the repeat test. The original build averaged 96.4 FPS with a 145.8 ms worst frame. The optimized build before preloading peaked at 120.8 ms. The final build averaged 115.9 FPS with a 16.7 ms worst frame. The garage became ready in 13.0 s on that run, versus 12.4 s on the original.
 
-## Earlier measurements
+Measurements from the project laptop on 2026-12-30 and 2026-12-31. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
 
-Captured 2026-12-30 on the project laptop. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
+## Rear license plates · 2026-12-31
+
+The [custom plates](plates.png) and [traffic comparison](traffic-plates.jpg) are crops from High at 1920 × 1080. The plate checks switch through five garage cars and 11 traffic bodies at both High and Performance. They verify the visible custom mesh or traffic texture slot, capture the two silver plates and two traffic examples in the tunnel, and exercise the garage shortcut. The driving check also verifies a frozen simulation tick and the original camera on release from pause. The separate tunnel brake check compares left, middle and right lamp pixels for all 16 models.
+
+The [two frame-time samples](plate-bench.json) use the Winged M4 in cockpit view with the same 12-second input sequence on the production preview. Both ran in headless Chrome 159.0.8154.113 without GPU timestamp queries. Times are in milliseconds. The scene column gives the final drawing buffer size. Each run completed with zero contacts and zero browser errors.
+
+| Adapter and preset | Viewport | Scene | Mean FPS | p95 | p99 | Worst | Over 16.7 ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| RTX 5070 Laptop, High | 2560 × 1400 | 2560 × 1400 | 188.4 | 8.4 | 8.4 | 75.0 | 6 / 2259 |
+| Intel, Performance | 1920 × 1200 | 1280 × 800 | 122.1 | 12.6 | 20.9 | 66.5 | 42 / 1465 |
+
+These short drives measure the whole game. They do not isolate the cost of a plate or measure the parked close-up. To repeat, set `CAR=wing`, `TAPE=1`, `TIMESTAMPS=0`, `WIDTH` and `HEIGHT` as above, then run `npm run bench`. Use `QUALITY=high` for the RTX and `DEFAULT_GPU=1` with `QUALITY=low` for Intel.
+
+## High preset clarity
+
+The [moving cockpit comparison](high-clarity.png) shows the previous High setting above the current one. These are unscaled crops from two drives at 2560 × 1400 in the Winged M4, taken at slightly different positions. Look at the North Quay lettering, crane cables, van plate and tire edges. A separate paused comparison with an identical pose confirmed that High and Native now resolve the sign at the same size. The new High setting uses 4× MSAA and retains ambient occlusion and wet pavement reflections.
+
+The [run summaries](clarity.json) cover the same 12 seconds of scripted inputs on the production preview in headless Chrome 159.0.8154.113. The table reports frame intervals in milliseconds. The two profiled rows also collected GPU timestamps. All five runs completed without impacts or browser errors.
+
+| Adapter and preset | Scene pixels | Mean FPS | p95 | p99 | Worst | Frames over 16.7 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| RTX 5070 Laptop, High | 2560 × 1400 | 148.7 | 8.4 | 12.5 | 45.7 | 1 |
+| RTX 5070 Laptop, High repeat | 2560 × 1400 | 171.1 | 8.4 | 8.5 | 45.8 | 1 |
+| RTX 5070 Laptop, High profiled | 2560 × 1400 | 138.0 | 8.6 | 12.5 | 45.8 | 3 |
+| Intel Xe-LPG, High profiled | 1280 × 800 | 62.6 | 25.0 | 29.2 | 37.5 | 317 |
+| Intel Xe-LPG, Performance | 1280 × 800 | 91.0 | 16.8 | 25.0 | 33.4 | 77 |
+
+GPU time averaged 7.1 ms on the RTX, with a 10.2 ms p95. The effect buffers finished at 1280 × 700. Intel High averaged 15.5 ms of GPU time with a 19.7 ms p95. It reduced both effects to 480 × 300 and retained the full scene. Performance used a 1920 × 1200 viewport with its usual pixel budget. Intel still missed the 60 FPS target on individual frames.
+
+A separate allocation check stepped from High to Native and back three times at 2560 × 1400. High initially requested 690.42 MiB of buffers and textures. Returning to High retained 881.91 MiB before releasing the forward renderer’s unused framebuffer. After that change, each return measured 690.50 MiB. Native measured 589.51 MiB every time. These figures track allocations minus explicit destruction and exclude driver overhead. The automated check after driving measured 690.71 MiB on each return to High, with one full-size multisampled HDR buffer. Repeat it with `HIGH=1` and `SWAPS=1` using `node scripts/memory.mjs clarity`.
+
+The lighting check also covered 2559 × 1402 with 1280 × 701 effect buffers and 2560 × 1400 with the effects reduced to 960 × 525. The tunnel view at 2360 m produced identical pixels with and without the directional shadow map. The tunnel lamp check switched through all 11 traffic cars and five playable cars. It caught an invalid attachment load when rendering the RX-8 and Supra. Retaining the multisampled color for their transmissive materials fixed the problem.
+
+Earlier tuning runs in the same file include a 1116.4 ms Intel Performance stall with no corresponding long task. The repeat peaked at 41.6 ms. An earlier RTX High run averaged 116.9 FPS with a 25 ms p95. Short, headless runs cannot establish sustained display pacing. Results below this section predate this version of High.
+
+To repeat, run `node scripts/bench.mjs` with `CAR=wing`, `TAPE=1`, `QUALITY=high`, `WIDTH=2560`, `HEIGHT=1400` and `TIMESTAMPS=0`. Use `TIMESTAMPS=1` for GPU profiling. For the integrated GPU set `DEFAULT_GPU=1` and use 1280 × 800 on High or 1920 × 1200 on `QUALITY=low`. Check the adapter in the resulting file.
+
+## Earlier measurements
 
 ## Steering, traffic and scoring
 
@@ -152,7 +191,7 @@ The Balanced run stepped down one level, retried full resolution, then returned 
 
 The [before and after capture](lighting-comparison.jpg) shows the North Quay rail crossing at 555 m. The lower frame includes the truss, railing and road shadows. Reviewing all 13 locations revealed a brighter sun stripe at the start and the new shadows at the crossing. Similarity with the previous images was 0.93956 at the start, 0.938816 at the crossing and 0.941758 in the tunnel. After reviewing these differences, the new captures replaced the three references. All three repeated at SSIM 1.0 with the original 0.94 acceptance threshold.
 
-The lighting check captured eight stationary cameras with the sun map enabled and disabled. On Performance the enclosed road produced identical pixels. On High, temporal jitter changes pixels even in a parked view. Both paths checked for one real depth pass per newly selected outdoor view across twelve parked frames, zero in the tunnel and zero while disabled. The script also inspected actual input and history sizes at 100%, 93.75%, 87.5%, 81.25%, 75% and back to 100%. In High at the floor the color and scene buffers were 960 × 600 with 1280 × 800 history and output. Brake lamp comparisons covered all 16 models on Intel.
+The lighting check captured eight stationary cameras with the sun map enabled and disabled. On Performance the enclosed road produced identical pixels. At the time, temporal jitter on High changed pixels even in a parked view. Both paths checked for one real depth pass per newly selected outdoor view across twelve parked frames, zero in the tunnel and zero while disabled. The script also inspected actual input and history sizes at 100%, 93.75%, 87.5%, 81.25%, 75% and back to 100%. In High at the floor the color and scene buffers were 960 × 600 with 1280 × 800 history and output. Brake lamp comparisons covered all 16 models on Intel.
 
 Run `npm run build` and `npm run preview -- --port 4173` first. In a second PowerShell session, set `$env:CAR='911'`, `$env:TIMESTAMPS='0'` and `$env:SECONDS='30'`. Set `$env:DEFAULT_GPU='1'` and `$env:QUALITY='low'` for Intel Performance or use `'0'` and `'high'` for NVIDIA High, then run `npm run bench`. The test fails if the selected high-performance browser does not use NVIDIA on this workstation. Check the recorded adapter when using the default GPU. Set `$env:TAPE='1'` for the 12-second comparison and run once with `$env:FIXED='1'` and once with `$env:FIXED='0'`. Use `$env:SHADOWS='0'` to disable the sun pass. Full GPU timing uses `$env:TIMESTAMPS='1'`. Change the preset with `QUALITY` and use `medium` for Balanced.
 
@@ -191,7 +230,7 @@ The browser measurements in this archive predate the five-car garage. Current si
 
 ### Brake lights and skid marks
 
-`node scripts/lights.mjs` compared the left, center and right stop lamps on all three playable cars and seven traffic models. All ten passed at North Quay on Intel Performance and in Breakwater Tunnel on NVIDIA High (`HIGH=1`, `STATION=2290`). The Intel pass also compared each oncoming traffic car with brakes on and off. The front images were identical after blocking stray emission through gaps in the simplified bodies. High uses temporal jitter, so it skips the exact front image comparison.
+`node scripts/lights.mjs` compared the left, center and right stop lamps on all three playable cars and seven traffic models. All ten passed at North Quay on Intel Performance and in Breakwater Tunnel on NVIDIA High (`HIGH=1`, `STATION=2290`). The Intel pass also compared each oncoming traffic car with brakes on and off. The front images were identical after blocking stray emission through gaps in the simplified bodies. Temporal jitter on High at the time prevented an exact front image comparison.
 
 With the lamp and skid changes, the [30-second Performance run](intel/lamps.json) on Intel Xe-LPG averaged 107.6 FPS at 1280 × 800 in headless Chrome. Median frame interval was 8.3 ms, p95 was 16.8 ms and p99 was 25.0 ms. The [drive trace](intel/lamps.csv) covers the 911 cockpit benchmark with audio and no GPU timestamps. This run preceded the final fix for light leaking through the front body. The handbrake slide was checked separately in chase view.
 

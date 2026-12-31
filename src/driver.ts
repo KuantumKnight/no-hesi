@@ -64,9 +64,13 @@ export function driver(player:T.Group,model:number){
   const windows:T.MeshStandardMaterial[]=[]
   let paint!:T.MeshStandardMaterial
   const materials=new Set<T.MeshStandardMaterial>()
+  // Keep the donor inserts from peeking out above or behind the new plates.
+  const insert=[-1,39,11,23][model]
   player.traverse(node=>{
     const mesh=node as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>
-    if(mesh.isMesh)materials.add(mesh.material)
+    if(!mesh.isMesh)return
+    if(mesh.material.userData.sourceMaterial===insert)mesh.visible=false
+    materials.add(mesh.material)
   })
   for(const mat of materials){
     if(mat.userData.window){

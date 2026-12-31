@@ -13,7 +13,7 @@ const tape=process.env.TAPE==='1'
 const seconds=tape?12:Number(process.env.SECONDS||30)
 const errors=[]
 const profile=process.env.QUALITY||'high'
-const temporal=profile==='high'||profile==='ultra'
+const temporal=profile==='ultra'
 const car=process.env.CAR||'wing'
 const model=specs.map(s=>s.id).indexOf(car)
 assert(model>=0,'Unknown player car')
@@ -140,7 +140,7 @@ try {
     cpuSubmitMs:stats(cpu),gpuMs:gpuMs.length?stats(gpuMs):null,errors
   }
   console.log(JSON.stringify({...report,run:{...run,stalls:run.stalls.length}},null,2))
-  if(profile==='native')assert.deepEqual(run.pixels,[width,height])
+  if(profile==='native'||profile==='high')assert.deepEqual(run.pixels,[width,height])
   const {resolution:r}=run
   if(profile==='low'&&width===1920&&height===1200)assert.deepEqual([r.targetWidth,r.targetHeight],[1280,800])
   if(profile==='native'||fixed)assert.equal(r.scale,1)
@@ -150,6 +150,10 @@ try {
   if(noShadows)assert.equal(shadowPasses,0)
   else assert(shadowPasses>0 && shadowPasses<=frame.n+1,'Unexpected shadow pass count '+shadowPasses)
   if(temporal)assert.deepEqual(r.targets,{scene:[r.width,r.height],color:[r.width,r.height],history:run.pixels})
+  if(profile==='high'){
+    const effects=run.pixels.map(n=>Math.round(n*.5*r.scale))
+    assert.deepEqual(r.targets,{scene:run.pixels,samples:4,ao:effects,ssr:effects})
+  }
   assert.equal(run.last.model,model)
   const name='artifacts/'+adapter.vendor+'-'+profile+(timestampQueries?'':'-frames')+(variant?'-'+variant:'')+(car?'-'+car:'')+(fixed?'-fixed':'')+(noShadows?'-unshaded':'')
   await mkdir('artifacts',{recursive:true})

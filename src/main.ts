@@ -19,7 +19,8 @@ const volume = document.querySelector<HTMLInputElement>('#volume')!
 const fov = document.querySelector<HTMLInputElement>('#fov')!
 const settings = document.querySelector<HTMLElement>('#settings')!
 const config = document.querySelector('#config')!
-const test = new URLSearchParams(location.search).has('test')
+const params=new URLSearchParams(location.search)
+const test = params.has('test')
 const audio = new DriveAudio()
 const keys = new Set<string>()
 let laneChangeSensitivity=1, brakePower=1, manual=false, signal=0, signalFrom=0
@@ -84,7 +85,7 @@ function controls(pad:Gamepad|null|undefined):DriverInput {
 }
 
 async function main() {
-  const profileGPU=test && new URLSearchParams(location.search).get('test')!=='frames'
+  const profileGPU=test && params.get('test')!=='frames'
   const canvas=document.querySelector('canvas')!
   const view=await createView(canvas,profileGPU)
   caption.textContent='Preparing cockpit'
@@ -92,7 +93,7 @@ async function main() {
   const graphics=document.querySelector('#graphics')!
   const device=[view.backend,vendor?.toUpperCase(),view.adapter?.architecture].filter(Boolean).join(' · ')
   if(view.economy)quality.value='low'
-  const preset=new URLSearchParams(location.search).get('quality')
+  const preset=params.get('quality')
   if(preset && [...quality.options].some(option=>option.value===preset))quality.value=preset
   function previewFrame(s:number,route=0) {
     const frame=structuredClone(current)
@@ -131,8 +132,8 @@ async function main() {
   }
   const controller=createResolution()
   const resolution=document.querySelector<HTMLSelectElement>('#resolution')!
+  const resolutionLabel=document.querySelector('#resolutionLabel')!
   const shadows=document.querySelector<HTMLInputElement>('#sunShadows')!
-  const params=new URLSearchParams(location.search)
   if(params.get('resolution')==='fixed')resolution.value='fixed'
   if(params.get('shadows')==='off')shadows.checked=false
   view.light.setEnabled(shadows.checked)
@@ -140,7 +141,8 @@ async function main() {
   let cpuMs=0,applied=1
   function updateGraphics(){
     const {width,height,scale}=view.dimensions()
-    graphics.textContent=device+' · '+width+' × '+height+(scale===1?'':' · '+Math.round(scale*100)+'%')
+    const suffix=scale===1?'':' · '+Math.round(scale*100)+'%'+(quality.value==='high'?' effects':'')
+    graphics.textContent=device+' · '+width+' × '+height+suffix
   }
   function adapt(scale:number){
     if(applied===scale)return
@@ -157,6 +159,7 @@ async function main() {
     applied=1
     last=cpuMs=0
     resolution.disabled=quality.value==='native'
+    resolutionLabel.textContent=quality.value==='high'?'Effect resolution':'Resolution'
     resolution.closest('label')!.hidden=resolution.disabled
     updateGraphics()
     dirty=true
@@ -190,7 +193,7 @@ async function main() {
   const paint=specs.map(()=>0)
   for(const [model,spec] of specs.entries())carChoice.add(new Option(spec.name,String(model)))
   let selectedCar=0
-  const preview=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('audio')==='private'
+  const preview=location.hostname==='127.0.0.1' && params.get('audio')==='private'
   const choice=document.createElement('select')
   choice.id='recording'
   const installed=preview?await availableBanks():new Set<string>()
@@ -254,7 +257,7 @@ async function main() {
   place.onchange=()=>{const {s,route}=STARTS[+place.value];travel(s,route)}
   const startAt=params.get('start')
   if(startAt!==null && Number.isFinite(+startAt))travel(+startAt,+(params.get('route')??0))
-  const requested=new URLSearchParams(location.search).get('car')
+  const requested=params.get('car')
   let selectedQuality=quality.value
   const initialCar=Math.max(0,specs.findIndex(spec=>spec.id===requested))
   try{
@@ -417,8 +420,17 @@ async function main() {
     else void document.documentElement.requestFullscreen()
   })
   document.querySelector('#credits')!.addEventListener('click',()=>window.open('/credits.html','_blank','noopener'))
+  let inspectingPlate=false
+  function showPlate(show:boolean){
+    if(playing || inspectingPlate===show)return
+    inspectingPlate=show
+    menu.hidden=show
+    dirty=true
+    settle=3
+  }
   function enter(active:boolean) {
     if(drive.disabled||playing===active)return
+    inspectingPlate=false
     playing=active
     started=true
     keys.clear()
@@ -461,11 +473,13 @@ async function main() {
       return
     }
     if(e.code==='Escape') {
-      if(!settings.hidden) showSettings(false)
+      if(inspectingPlate)showPlate(false)
+      else if(!settings.hidden) showSettings(false)
       else if(started) enter(!playing)
       return
     }
     if(!playing) {
+      if(e.code==='KeyP' && !drive.disabled && settings.hidden && !e.ctrlKey && !e.metaKey && !e.altKey)showPlate(true)
       if(e.code==='Enter'&&document.activeElement===document.body)enter(true)
       return
     }
@@ -486,9 +500,10 @@ async function main() {
     if(e.code==='KeyZ')paddle(-1)
   })
   window.addEventListener('keyup',e=>{
+    if(e.code==='KeyP')showPlate(false)
     if(keys.delete(e.code) && playing)sendInput(activePad())
   })
-  window.addEventListener('blur',()=>enter(false))
+  window.addEventListener('blur',()=>{showPlate(false);enter(false)})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)enter(false)})
   if(test)Object.assign(window,{driveTest:{ms,cpu,passes,scene:view.scene,gpu:view.gpu,backend:view.backend,vendor:view.adapter?.vendor,
     adapter:view.adapter && {vendor,architecture:view.adapter.architecture,fallback:view.adapter.isFallbackAdapter},
@@ -589,7 +604,7 @@ async function main() {
       const glance=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*.87
       const horizontal=playing&&mode===0?glance+lookX+axis(2)*1.62:0
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
-      const mask=view.render(frame,playing?mode:-1,now,+fov.value,horizontal,vertical,adaptive)
+      const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive)
       cpuMs=performance.now()-t0
       if(test && playing){cpu.push(cpuMs);passes.push(mask)}
       if(!started) {

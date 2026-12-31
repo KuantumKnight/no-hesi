@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three/webgpu'
-import { bindDriverShade, bridgeShadeGain, exteriorPlateMaterial } from './bridgeShade.ts'
+import { bindDriverShade, bridgeShadeGain } from './bridgeShade.ts'
 import { CROSSINGS, LENGTH } from './road.ts'
 
 test('each crossing has a continuous, vehicle-local shade envelope',()=>{
@@ -27,8 +27,8 @@ test('driver shade restores original trim and custom paint without dimming emiss
   const trim = new T.MeshStandardMaterial({color:0x11171c})
   const light = new T.MeshStandardMaterial({color:0x331100,emissive:0xf81314,emissiveIntensity:3})
   const display = new T.MeshBasicMaterial({color:0xb9feff,map:new T.Texture()})
-  const plate=exteriorPlateMaterial(display)
-  assert.equal(plate.map,display.map)
+  const plate=new T.MeshStandardNodeMaterial({color:display.color})
+  plate.userData.exteriorPlate=true
   const g=new T.BoxGeometry()
   for(const m of [paint,trim,light,display,plate,trim])body.add(new T.Mesh(g,m))
   const bound=bindDriverShade(body,paint)
