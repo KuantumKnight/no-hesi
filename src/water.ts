@@ -51,10 +51,12 @@ export async function createWater(scene:T.Object3D,terrain:Terrain,economy:boole
   mesh.frustumCulled=false
   mesh.renderOrder=2
   scene.add(mesh)
-  function setSky(sky:Sky){
+  function setSky(sky:Sky,rain=0){
     deep.value.set(sky==='day'?0x07304a:sky==='sunset'?0x16283c:0x02060c)
     shallow.value.set(sky==='day'?0x2f9c9c:sky==='sunset'?0x4a7476:0x07161c)
-    light.value=sky==='day'?.95:sky==='sunset'?.42:.12
+    light.value=(sky==='day'?.95:sky==='sunset'?.42:.12)*(1-.5*rain)
+    const grey=new T.Color(sky==='night'?0x05080c:0x3c4a50)
+    deep.value.lerp(grey,rain*.55);shallow.value.lerp(grey,rain*.6)
   }
   setSky('day')
   return {setSky,update(camera:T.Vector3,t:number){

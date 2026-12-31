@@ -55,7 +55,7 @@ test('rear-view wake uses measured rear hubs and fades near the mirror camera',(
   const rear=camera()
   spray.emit(player,world,wet,0,time)
   const exterior=particles(mist)
-  assert.equal(exterior.length,20)
+  assert.equal(exterior.length,36)
 
   spray.clear()
   spray.emit(player,world,wet,0,time,{camera:rear,wheels})

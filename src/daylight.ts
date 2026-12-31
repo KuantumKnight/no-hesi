@@ -17,7 +17,7 @@ function aim(sky:Sky){
 aim('day')
 // Sun color and strength, sky fill, environment strength and exposure.
 const looks={
-  day:{sun:0xfff1dc,power:3.3,sky:0xbfdcff,ground:0x6f6a5c,fill:.34,world:.62,exposure:.82,shadow:.97},
+  day:{sun:0xfff0d8,power:4.3,sky:0xbfdcff,ground:0x6f6a5c,fill:.42,world:.76,exposure:.82,shadow:.97},
   sunset:{sun:0xff9347,power:3.6,sky:0xa7b6e6,ground:0x5b463c,fill:.22,world:.3,exposure:.9,shadow:.95},
   night:{sun:0x9fb8e6,power:.24,sky:0x4a5f8c,ground:0x15171c,fill:.14,world:.06,exposure:1.5,shadow:.6}
 }
@@ -71,8 +71,8 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     pending=false
   }
   function setEnabled(value:boolean){enabled=value;invalidate()}
-  let current:Sky='day',night=0
-  function setSky(sky:Sky){current=sky;night=sky==='night'?1:0;aim(sky);invalidate()}
+  let current:Sky='day',night=0,wet=0
+  function setSky(sky:Sky,rain=0){current=sky;wet=rain;night=sky==='night'?1:0;aim(sky);invalidate()}
   // `sunlit` is the baked mountain shadow at the car, 0 to 1.
   function update(frame:Frame,sunlit:number) {
     const {s,d,model,route=0}=frame.player
@@ -87,14 +87,14 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     // beneath concrete decks, preserving wet-road highlights and local lamps.
     const look=looks[current]
     sun.color.setHex(look.sun)
-    sun.intensity=look.power*outside
+    sun.intensity=look.power*outside*(1-.88*wet)
     sky.color.setHex(look.sky)
     sky.groundColor.setHex(look.ground)
-    sky.intensity=look.fill*outside*(1-.4*cover)+.5*enclosed
-    scene.environmentIntensity=look.world*outside*(1-.35*cover)*(.72+.28*sunlit)+.043*enclosed
+    sky.intensity=look.fill*outside*(1-.4*cover)*(1+.9*wet)+.5*enclosed
+    scene.environmentIntensity=look.world*outside*(1+.45*wet)*(1-.35*cover)*(.72+.28*sunlit)+.043*enclosed
     // Eyes open up inside the tunnel and in the shadow of the mountains.
     renderer.toneMappingExposure=look.exposure*(1+(1-sunlit)*.22*outside)+enclosed*(night?.1:.62)
-    shadow.intensity=enabled?look.shadow*outside:0
+    shadow.intensity=enabled?look.shadow*outside*(1-.45*wet):0
     if(!enabled || outside===0){invalidate();return}
     // Reuse the map on a parked frame. The light frustum also includes
     // approaching vehicles behind or beside the driver, outside the view.

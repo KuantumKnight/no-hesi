@@ -6,7 +6,9 @@ import {createView} from './view.ts'
 import {distance,follow,STARTS,wrap,districtName,TUNNEL} from './road.ts'
 import {jointsCrossed} from './roadFeel.ts'
 import {createHud} from './hud.ts'
+import {jolt} from './style.ts'
 import {lit} from './signals.ts'
+import {surroundings,type Surroundings} from './ambience.ts'
 import type {Frame, DriverInput} from './types.ts'
 
 const menu = document.querySelector('main')!
@@ -22,7 +24,7 @@ const config = document.querySelector('#config')!
 const test = new URLSearchParams(location.search).has('test')
 const audio = new DriveAudio()
 const keys = new Set<string>()
-let laneChangeSensitivity=1, brakePower=1, manual=false, signal=0, signalFrom=0
+let laneChangeSensitivity=1, brakePower=1, assist=true, rain=0, manual=false, signal=0, signalFrom=0
 const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
 let current:Frame, previous:Frame, at=0
 worker.onmessage = ({data}) => {
@@ -79,6 +81,8 @@ function controls(pad:Gamepad|null|undefined):DriverInput {
     flash:keys.has('KeyF')||!!pad?.buttons[12]?.pressed,
     handbrake:keys.has('Space')||!!pad?.buttons[0]?.pressed,
     analog:!digital && !!stick,
+    assist,
+    rain,
     manual
   }
 }
@@ -105,6 +109,7 @@ async function main() {
   let mode=0, started=false, playing=false, dirty=true, last=0
   const ms:number[]=[],cpu:number[]=[],passes:number[]=[]
   let warmed=false, warmedMenu=false
+  let around:Surroundings|undefined,aroundTick=0
   // Hold and drag to glance around the cabin. Release to return to the road.
   let pointer:number|undefined, startX=0, startY=0, lookX=0, lookY=0
   function centerLook(){
@@ -269,7 +274,7 @@ async function main() {
   quality.onchange=carChoice.onchange=async()=>{
     if(playing)return
     const saved=caption.textContent
-    quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=true
+    quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=true
     caption.textContent='Loading car'
     try{
       await view.loadDriver(+carChoice.value,quality.value)
@@ -287,26 +292,31 @@ async function main() {
       quality.value=selectedQuality
       status.textContent='Could not load this car. Your previous car is ready.'
     }finally{
-      quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
+      quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=false
       caption.textContent=saved
     }
   }
-  sky.onchange=async ()=>{
+  const weather=document.querySelector<HTMLSelectElement>('#weather')!
+  const strengths:Record<string,number>={clear:0,light:.4,rain:.7,storm:1}
+  weather.onchange=sky.onchange=async ()=>{
     if(playing)return
-    quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=true
+    quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=true
     const previousCaption=caption.textContent
     caption.textContent='Loading sky'
     try{
-      await view.changeSky(sky.value as 'day'|'sunset'|'night')
+      const wet=strengths[weather.value]
+      await view.changeSky(sky.value as 'day'|'sunset'|'night',wet)
+      rain=wet
       dirty=true
       settle=12
     }catch(error){
       sky.value='day'
+      weather.value=Object.keys(strengths).find(k=>strengths[k]===rain)!
       console.error(error)
       status.textContent='This sky is unavailable. Clear day is still ready.'
     }finally{
       caption.textContent=previousCaption
-      quality.disabled=carChoice.disabled=sky.disabled=drive.disabled=false
+      quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=false
     }
   }
   const sensitivity=document.querySelector<HTMLInputElement>('#laneChangeSensitivity')!
@@ -354,6 +364,12 @@ async function main() {
     brakes.value=brakes.defaultValue
     updateBrakes()
     remember('brakePower',brakes.value)
+  }
+  const steering=document.querySelector<HTMLInputElement>('#assist')!
+  assist=steering.checked=recall('assist')!=='off'
+  steering.onchange=()=>{
+    assist=steering.checked
+    remember('assist',assist?'on':'off')
   }
   const gearbox=document.querySelector<HTMLSelectElement>('#gearbox')!
   if(recall('gearbox')==='manual')gearbox.value='manual'
@@ -448,7 +464,7 @@ async function main() {
     if(!lastInput || input.steer!==lastInput.steer || input.laneChangeSensitivity!==lastInput.laneChangeSensitivity ||
         input.throttle!==lastInput.throttle || input.brake!==lastInput.brake ||
         input.handbrake!==lastInput.handbrake || input.analog!==lastInput.analog || input.manual!==lastInput.manual ||
-        input.brakePower!==lastInput.brakePower || input.signal!==lastInput.signal || input.flash!==lastInput.flash){
+        input.brakePower!==lastInput.brakePower || input.signal!==lastInput.signal || input.assist!==lastInput.assist || input.rain!==lastInput.rain || input.flash!==lastInput.flash){
       lastInput=input
       worker.postMessage({input})
     }
@@ -540,14 +556,18 @@ async function main() {
       if(adaptive && last)adapt(controller.sample(now-last,cpuMs,view.timing()))
       const frame=playing&&current.player.model===selectedCar?interpolated(now):{...current,player:{...current.player,model:selectedCar}}
       if(playing){
-        audio.update(frame,mode===0)
+        if(!around || frame.tick-aroundTick>30 || frame.tick<aroundTick){
+          around=surroundings(frame.player,view.terrain,view.rain,view.night)
+          aroundTick=frame.tick
+        }
+        audio.update(frame,mode===0,around)
         showSignals()
         // Score the worker's own frames. Presented poses are interpolated.
-        for(const {kind,combo,side} of hud.update(current,now)){
+        for(const {kind,combo,side,gap} of hud.update(current,now)){
           if(kind==='pass')continue
           const strength=kind==='close'?.55:kind==='razor'?.85:1
           audio.accent(side,strength,combo)
-          view.pulse(strength)
+          view.pulse(jolt(gap))
           if(pad?.vibrationActuator?.playEffect){
             lastFeedback=now
             void pad.vibrationActuator.playEffect('dual-rumble',{duration:90,weakMagnitude:.5*strength,strongMagnitude:.12}).catch(()=>{lastFeedback=now+5000})
@@ -594,7 +614,7 @@ async function main() {
       if(!started) {
         if(settle<=1 && !warmedMenu){
           warmedMenu=true
-          prev.disabled=next.disabled=quality.disabled=sky.disabled=carChoice.disabled=false
+          prev.disabled=next.disabled=quality.disabled=sky.disabled=weather.disabled=carChoice.disabled=false
           document.body.classList.remove('loading')
           drive.disabled=false
           caption.textContent='Start drive'

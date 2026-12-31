@@ -1,6 +1,8 @@
 import * as T from 'three/webgpu'
-import {Fn,attribute,cameraPosition,float,int,max,mix,mrt,normalize,positionWorld,smoothstep,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
-import type {Sky} from './suns.ts'
+import {Fn,attribute,cameraPosition,exp,float,int,max,mix,mrt,normalize,positionWorld,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
+import {SUNS,type Sky} from './suns.ts'
+import {LENGTH,road,ROUTES,TUNNEL} from './road.ts'
+import {rainfall} from './weather.ts'
 
 // Matches scripts/terrain.py. Columns run west to east and rows south to north,
 // while world X points west.
@@ -11,9 +13,10 @@ const column=(x:number)=>(-x-EAST)/CELL+GRID/2-.5, row=(z:number)=>(z-NORTH)/CEL
 export interface Terrain {
   heights:Float32Array
   height(x:number,z:number):number
-  ground:Uint8ClampedArray // snow, forest, rock, unused
+  ground:Uint8ClampedArray // snow, forest, rock, 255 away from any road
   extra:Uint8ClampedArray // urban, moisture, beach, unused
   light:Uint8ClampedArray // sky, day sun, sunset sun, unused
+  block(x:number,z:number):void // stop plants growing here
   sample(data:Uint8ClampedArray,channel:number,x:number,z:number):number
   maps:{ground:T.Texture,light:T.Texture,extra:T.Texture,shape:T.DataTexture,height:T.DataTexture}
 }
@@ -52,6 +55,17 @@ export async function loadTerrain():Promise<Terrain> {
     sum=(sum+packed[i]+(packed[count+i]<<8))&65535
     heights[i]=LOW+sum/65535*(HIGH-LOW)
   }
+  // Trim hillsides that would poke through the road between two grid points,
+  // and mark the corridor so that no plant grows through a deck.
+  for(let i=3;i<count*4;i+=4)ground.data[i]=255
+  function clear(s:number,d:number,route:number,away:number){
+    const p=road(s,d,route),k=Math.round(row(p.z))*GRID+Math.round(column(p.x))
+    if(!(k>=0 && k<count))return
+    heights[k]=Math.min(heights[k],p.y-1.15+Math.max(0,away-18.5)*.32)
+    if(away<21)ground.data[k*4+3]=0
+  }
+  for(let s=0;s<LENGTH;s+=5)if(s<TUNNEL[0]-4 || s>TUNNEL[1]+4)for(let d=-24;d<=24;d+=4)clear(s,d,0,Math.abs(d))
+  for(const [i,a] of ROUTES.entries())for(let s=a.from;s<a.to;s+=5)for(let d=-16;d<=16;d+=4)clear(s,8.2+d,i+1,Math.abs(d)+8)
   // Normals in red and green, height near the waterline in blue.
   const shape=new Uint8Array(count*4)
   for(let j=0,i=0;j<GRID;j++)for(let k=0;k<GRID;k++,i++){
@@ -79,23 +93,55 @@ export async function loadTerrain():Promise<Terrain> {
     const i=Math.round(Math.max(0,Math.min(GRID-1,column(x)))),j=Math.round(Math.max(0,Math.min(GRID-1,row(z))))
     return data[(j*GRID+i)*4+channel]/255
   }
-  return {heights,height:at,sample,ground:ground.data,extra:extra.data,light:light.data,
+  const block=(x:number,z:number)=>{ground.data[(Math.round(row(z))*GRID+Math.round(column(x)))*4+3]=0}
+  return {heights,height:at,sample,block,ground:ground.data,extra:extra.data,light:light.data,
     maps:{ground:plain(ground),light:plain(light),extra:plain(extra),shape:relief,height}}
 }
 
 // Which baked sun shadow applies, shared by everything that stands outdoors.
 export const sunMix=uniform(new T.Vector2(1,0))
-export function setSun(sky:Sky){sunMix.value.set(sky==='day'?1:0,sky==='sunset'?1:0)}
+export const sunDirection=uniform(new T.Vector3(...SUNS.day))
+// Clouds drift over the land. Their shadows share one small tiling noise map.
+export const cloudTime=uniform(0),cloudShade=uniform(.6)
+const clouds=(()=>{
+  const n=256,data=new Uint8Array(n*n*4),value=(x:number,y:number,k:number)=>{
+    const h=Math.sin((x%k)*127.1+(y%k)*311.7+k*17.3)*43758.5453
+    return h-Math.floor(h)
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    let sum=0,weight=0
+    for(let k=5,a=1;k<=80;k*=2,a*=.52){
+      const u=x/n*k,v=y/n*k,i=Math.floor(u),j=Math.floor(v),f=(u-i)**2*(3-2*(u-i)),g=(v-j)**2*(3-2*(v-j))
+      sum+=a*((value(i,j,k)*(1-f)+value(i+1,j,k)*f)*(1-g)+(value(i,j+1,k)*(1-f)+value(i+1,j+1,k)*f)*g)
+      weight+=a
+    }
+    const c=Math.max(0,Math.min(1,(sum/weight-.5)*5.5+.12))
+    data.fill(c*255,(y*n+x)*4,(y*n+x)*4+4)
+  }
+  const map=new T.DataTexture(data,n,n)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter
+  map.generateMipmaps=true;map.needsUpdate=true
+  return map
+})()
+export function setSun(sky:Sky,rain=0){
+  sunMix.value.set(sky==='day'?1:0,sky==='sunset'?1:0)
+  sunDirection.value.set(...SUNS[sky])
+  cloudShade.value=(sky==='day'?.62:sky==='sunset'?.4:0)*(1-rain)
+}
 const world=positionWorld.xz
 export const mapUV=(p:typeof world)=>vec2(p.x.negate().sub(EAST),p.y.sub(NORTH)).div(CELL*GRID).add(.5)
 // Distant mountains shade whole valleys, far outside the live shadow map.
 export function mountainShade(terrain:Terrain){
   const baked=texture(terrain.maps.light,mapUV(world))
   const sun=mix(float(1),baked.g.mul(sunMix.x).add(baked.b.mul(sunMix.y)),sunMix.x.add(sunMix.y))
-  return {sun,sky:baked.r}
+  // Slide along the sun's rays, so peaks and valleys share one cloud.
+  const under=world.sub(sunDirection.xz.div(sunDirection.y.max(.2)).mul(positionWorld.y))
+  const cloud=texture(clouds,under.div(5200).add(vec2(cloudTime.mul(.0016),cloudTime.mul(.0007)))).r
+  return {sun:sun.mul(cloud.mul(cloudShade).oneMinus()),sky:baked.r}
 }
 
-async function layers(url:string,color:boolean){
+export async function layers(url:string,color:boolean){
   const image=await pixels(url),size=image.width
   const map=new T.DataArrayTexture(new Uint8Array(image.data.buffer),size,size,image.height/size)
   map.wrapS=map.wrapT=T.RepeatWrapping
@@ -108,6 +154,8 @@ async function layers(url:string,color:boolean){
   return map
 }
 
+// The downtown street grid, shared with the buildings: block size and turn.
+export const STREETS={x:98,z:78,cos:Math.cos(.14),sin:Math.sin(.14)}
 // Quadtree over the height map. One 64 by 64 patch is drawn once per node, and
 // its vertices read their height on the GPU, so the whole map is a single draw.
 const PATCH=64
@@ -153,7 +201,9 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     return mix(close,mix(pick(map,w.a,2),pick(map,w.b,2),w.side),far.mul(.65).add(.2))
   }
   const broad=pick(details,vec2(world.div(260)),3).b
-  const grass=both(colors,0,7,58).rgb.mul(vec3(.66,.93,.5)).mul(broad.mul(.7).add(.55))
+  // Meadows drift between fresh green and sun-dried straw.
+  const dry=smoothstep(.35,.75,pick(details,vec2(world.yx.div(610)),1).b.add(broad.sub(.5).mul(.6)))
+  const grass=both(colors,0,5,61).rgb.mul(mix(vec3(.42,.84,.24),vec3(.8,.98,.4),dry)).mul(broad.mul(.6).add(.75))
   const floor=both(colors,1,4,37).rgb.mul(vec3(.72,.82,.6))
   const scree=both(colors,3,8,66).rgb.mul(.92)
   const sand=both(colors,5,5,40).rgb
@@ -164,12 +214,32 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   let ground=mix(grass,floor,classes.g.mul(.75))
   ground=mix(ground,stone,smoothstep(.25,.72,bare.add(broad.sub(.5).mul(.5))))
   ground=mix(ground,sand,extra.b)
-  ground=mix(ground,vec3(.105,.106,.108).mul(broad.mul(.5).add(.75)).mul(pick(colors,vec2(world.div(5)),5).g.mul(.8).add(.6)),extra.r.mul(steep.oneMinus()))
+  // City ground: the street grid, with lanes, kerb lines and crossings.
+  const e=world.x.negate().sub(300),n=world.y.add(300)
+  const block=vec2(e.mul(STREETS.cos).add(n.mul(STREETS.sin)).div(STREETS.x),n.mul(STREETS.cos).sub(e.mul(STREETS.sin)).div(STREETS.z))
+  const across=block.fract().sub(.5).mul(vec2(STREETS.x,STREETS.z)),da=across.x.abs(),db=across.y.abs()
+  const wide=max(block.fwidth().x.mul(STREETS.x),block.fwidth().y.mul(STREETS.z)),blur=smoothstep(2.6,.7,wide)
+  const line=(x:T.Node<'float'>,at:number,half:number)=>smoothstep(float(half).add(wide),float(half),x.sub(at).abs()).mul(float(half).div(wide.mul(.55).add(half)))
+  const street=(x:T.Node<'float'>,y:T.Node<'float'>)=>{
+    const clear=step(12.6,y),dash=step(.55,y.div(7).fract())
+    const white=line(x,3.7,.07).mul(dash).add(line(x,5.35,.05).mul(step(.94,y.div(6.4).fract()).max(.0))).mul(clear)
+      .add(step(8.4,y).mul(step(y,11.2)).mul(step(x,7)).mul(step(.5,x.div(1.15).add(.25).fract())))
+      .add(step(11.9,y).mul(step(y,12.4)).mul(step(x,5.2)))
+    return {white:white.mul(step(x,7.4)),amber:line(x,.16,.055).mul(clear)}
+  }
+  const s1=street(da,db),s2=street(db,da),gridded=smoothstep(.85,.95,extra.r).mul(step(-1130,world.y)).mul(blur)
+  const tar=vec3(.088,.089,.092).mul(broad.mul(.5).add(.75)).mul(pick(colors,vec2(world.div(5)),5).g.mul(.8).add(.6))
+  const paved=mix(mix(tar,vec3(.5,.5,.48),s1.white.add(s2.white).min(1).mul(gridded).mul(.8)),vec3(.5,.33,.05),s1.amber.add(s2.amber).min(1).mul(gridded).mul(.8))
+  ground=mix(ground,paved,extra.r.mul(steep.oneMinus()))
+  // Street lamps stand in the same places on every block.
+  const spot=(x:T.Node<'float'>,y:T.Node<'float'>,far:number)=>exp(x.sub(7).mul(x.sub(7)).add(y.sub(far).mul(y.sub(far))).div(-70))
+  const lamps=uniform(0),pools=spot(da,db,19).add(spot(db,da,25)).mul(smoothstep(.85,.95,extra.r)).mul(step(-1130,world.y))
+  material.emissiveNode=paved.add(.02).mul(vec3(1,.7,.42)).mul(pools).mul(lamps)
   // Snow settles in the hollows first and slides off steep faces.
   const relief=both(details,4,6,44),hollow=pick(details,vec2(world.div(11)),2).b
   const snow=smoothstep(.32,.62,classes.r.add(hollow.sub(.55).mul(.55)).sub(steep.mul(.5)))
   const white=both(colors,4,6,44).rgb.mul(1.25).min(1).mul(vec3(.93,.965,1.02))
-  const wet=extra.g.mul(.55)
+  const wet=extra.g.mul(.55).max(rainfall.mul(mix(float(.3),float(.62),extra.r)).mul(snow.oneMinus()))
   material.colorNode=mix(ground.mul(wet.oneMinus()),white,snow)
   const bump=mix(mix(both(details,0,7,58),cliff(details),smoothstep(.35,.7,bare)),relief,snow)
   material.roughnessNode=mix(bump.b.mul(.35).add(.62),float(.52),snow).sub(wet.mul(.5)).clamp(.2,1)
@@ -234,6 +304,15 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     nodes.addUpdateRange(0,count*3)
     nodes.needsUpdate=true
   }
-  return {select,mesh,get patches(){return count}}
+  return {select,mesh,setNight(power:number){lamps.value=power*4.2},colors,details,get patches(){return count}}
 }
 export const quiet=mrt({normalRough:vec4(0)})
+// For rain, snow and mist: leave the motion of whatever is behind them alone.
+export const ghost=mrt({normalRough:vec4(0),velocity:vec4(0)})
+
+// Ground height on the GPU, blended between the four nearest grid points.
+export function heightNode(terrain:Terrain,at:T.Node<'vec2'>){
+  const grid=mapUV(at as typeof world).mul(GRID).sub(.5),base=grid.floor(),f=grid.sub(base)
+  const h=(x:number,y:number)=>texture(terrain.maps.height,base.add(vec2(x+.5,y+.5)).div(GRID)).level(int(0)).r
+  return mix(mix(h(0,0),h(1,0),f.x),mix(h(0,1),h(1,1),f.x),f.y)
+}

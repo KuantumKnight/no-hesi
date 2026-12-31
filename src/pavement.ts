@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu'
-import { Fn, abs, attribute, clamp, color, cos, float, fract, max, min, mix, normalMap, normalWorld, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
+import { Fn, abs, attribute, cameraPosition, clamp, color, cos, float, fract, max, min, mix, normalMap, normalWorld, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
 import {BlockLoader} from './blocks.ts'
 import { OUTDOOR_LAMPS, TUNNEL_LAMPS } from './roadLights.ts'
 import { mountainShade, type Terrain } from './landscape.ts'
+import { rainfall, ripples } from './weather.ts'
 import { headlightBasis } from './headlights.ts'
 
 export async function pavement(terrain:Terrain,compressed=false) {
@@ -54,7 +55,7 @@ export async function pavement(terrain:Terrain,compressed=false) {
   // Sealed cracks and older repairs, darker than the sun-bleached surface.
   const wander=texture(roughness,vec2(s.mul(.011),d.mul(.02))).r.sub(.5)
   const seal=smoothstep(.045,.02,abs(fract(d.mul(.23).add(wander.mul(1.6))).sub(.5)).mul(4)).mul(smoothstep(.52,.62,texture(roughness,vec2(d.mul(.03),s.mul(.006))).r))
-  const mottled=base.mul(vec3(2.75,2.72,2.68)).mul(patches.mul(.52).add(.72))
+  const mottled=base.mul(vec3(3.75,3.72,3.68)).mul(patches.mul(.52).add(.72))
   const verge=smoothstep(12.96,13,marks).add(smoothstep(1.65,1.6,marks))
   const aggregateShade=texture(cavities,vec2(d,s).mul(.4)).r
   const pale=texture(coarse,vec2(d,s).mul(.23)).rgb.mul(.95)
@@ -62,18 +63,23 @@ export async function pavement(terrain:Terrain,compressed=false) {
   const tarmac=mix(mottled.mul(fines),pale,verge.mul(.6)).mul(float(1).sub(polish.mul(.16))).mul(float(1).sub(joint.mul(.7)))
     .mul(float(1).sub(seal.mul(.5)))
   const residual=texture(patchMap,vec2(d.mul(.27),s.mul(.14))).r.sub(.71)
-  const damp=max(surface.x,dampness.mul(place.y.oneMinus()))
+  const falling=rainfall.mul(place.y.oneMinus()).mul(surface.y.oneMinus())
+  const damp=max(surface.x,dampness.mul(place.y.oneMinus())).max(falling.mul(.8))
   const water=clamp(damp.add(patches.sub(.5).mul(.94)).sub(polish.mul(.13)).sub(residual.mul(1.23)).sub(verge.mul(.2)),0,1).mul(smoothstep(.02,.3,damp))
   // Traffic clears two tracks per lane. Snow packs between them and drifts in
   // from the shoulders, thicker where the wind leaves it.
   const drift=texture(roughness,vec2(d.mul(.09),s.mul(.013))).r.sub(.5).mul(1.1).add(grain.sub(.5).mul(.5))
-  const lane=abs(fract(marks.sub(1.75).div(3.7)).sub(.5)),track=smoothstep(.13,.2,lane).mul(smoothstep(.36,.29,lane))
+  // Drivers never hold quite the same line, so the tracks weave and break up.
+  const weave=texture(roughness,vec2(s.mul(.0021),marks.sub(1.75).div(3.7).floor().mul(.37))).r.sub(.5).mul(.34).add(texture(roughness,vec2(s.mul(.013),marks.mul(.05))).r.sub(.5).mul(.12))
+  const lane=abs(fract(marks.sub(1.75).div(3.7).add(weave.mul(surface.y))).sub(.5)),track=smoothstep(.13,.2,lane).mul(smoothstep(.36,.29,lane))
   const outer=smoothstep(12.4,15.2,marks).add(smoothstep(2.3,.9,marks))
   const cover=smoothstep(.42,.72,surface.y.mul(outer.mul(1.1).add(.06).sub(track.mul(.1))).add(drift.mul(surface.y).mul(.9)))
   const snowy=vec3(.86,.9,.96).mul(grain.mul(.16).add(.86))
   mat.colorNode=mix(mix(tarmac,paint,stripe.mul(.86)).mul(water.mul(.38).oneMinus()),snowy,cover)
   mat.roughnessNode=mix(clamp(float(.86).sub(water.mul(.74)).add(grain.sub(.5).mul(.25)).sub(polish.mul(.07)),.1,.95),float(.6),cover)
-  mat.normalNode=normalMap(texture(normal,u),vec2(.82).mul(float(1).sub(water.mul(.8))))
+  const rings=ripples(vec2(d,s)).mul(falling).mul(water.mul(.75).add(.12)).mul(smoothstep(34,8,positionWorld.distance(cameraPosition)))
+  // Rings live in the road's own coordinates, like the scanned surface under them.
+  mat.normalNode=normalMap(texture(normal,u).rgb.add(vec3(rings.mul(.6),0)),vec2(.82).mul(float(1).sub(water.mul(.8))))
   mat.envMapIntensity=.8
   mat.receivedShadowNode=shaded as unknown as typeof mat.receivedShadowNode
   // Headlights and lamp pools matter after dark and inside the tunnel.

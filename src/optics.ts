@@ -3,6 +3,7 @@ import { float, int, mix, normalView, output, velocity, vec4, vec2, mrt, pass, s
 import { ssr } from 'three/addons/tsl/display/SSRNode.js'
 import { ao } from 'three/addons/tsl/display/GTAONode.js'
 import { taau } from 'three/addons/tsl/display/TAAUNode.js'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js'
 
 export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.PerspectiveCamera) {
@@ -11,6 +12,8 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   const targets=mrt({output,velocity,normalRough:vec4(packNormalToRGB(normalView),roughness)})
   // Preserve the road normals beneath translucent spray and light sprites.
   targets.setBlendMode('normalRough',targets.getBlendMode('output'))
+  // Rain and mist can also leave the motion beneath them untouched.
+  targets.setBlendMode('velocity',targets.getBlendMode('output'))
   base.setMRT(targets)
   base.getTexture('normalRough').type=T.UnsignedByteType
   const lit=base.getTextureNode('output'), depth=base.getTextureNode('depth')
@@ -35,7 +38,11 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   const beauty=convertToTexture(vec4(combined,lit.a))
   const stable=taau(beauty,depth,motion,camera)
   const scale=uniform(0)
-  pipeline.outputNode=motionBlur(stable.getTextureNode(),motion.xy.mul(vec2(.5,-.5)).mul(scale).clamp(-.0028,.0028),int(5))
+  const picture=motionBlur(stable.getTextureNode(),motion.xy.mul(vec2(.5,-.5)).mul(scale).clamp(-.0028,.0028),int(5))
+  // Light scatters in the lens around lamps, glints and the bright sky.
+  const halo=bloom(stable.getTextureNode().min(7),.07,.5,2.2)
+  halo.setResolutionScale(.25)
+  pipeline.outputNode=picture.add(vec4(halo.rgb,0))
   let lastScale=1
   function render(blur:number,resolution:number){
     if(resolution!==lastScale){

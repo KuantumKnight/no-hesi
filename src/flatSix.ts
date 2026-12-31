@@ -1,24 +1,25 @@
 import * as T from 'three/webgpu'
-import {dashboard} from './gauges.ts'
+import {dashboard,plateMaterial} from './gauges.ts'
+import {analogDial} from './tachometer.ts'
 import {stopLens} from './lamps.ts'
-import {exteriorPlateMaterial} from './bridgeShade.ts'
+import type {Player} from './types.ts'
 
 // Rig for n.brizitskaya's 911, transformed to local metres by scripts/flat-six.mjs.
-export function flatSix(player:T.Group){
-  const screens=dashboard(4)
+export function flatSix(player:T.Group,economy=false){
+  const screens=dashboard(4,economy),dial=analogDial(player)
   const mirror=new T.MeshBasicMaterial({fog:false,color:0xd4dde6})
   const wheels=['FL','FR','RL','RR'].map(side=>player.getObjectByName('Wheel_'+side)!)
   const calipers=['FL','FR'].map(side=>player.getObjectByName('Brake_'+side)!)
   const steering=player.getObjectByName('Steering_Wheel')!
   steering.position.y+=.014
-  // Centre instrument sits just ahead of the original unlit analog tachometer.
-  const gauge=new T.Mesh(new T.CircleGeometry(.055,64),screens.material)
-  gauge.position.set(.34,.850,.431)
-  gauge.rotation.set(.12,Math.PI,0)
-  const tex=gauge.geometry.getAttribute('uv')
-  for(let i=0;i<tex.count;i++)tex.setXY(i,tex.getX(i)*.5,.25+(1-tex.getY(i))*.5)
+  // The rev counter is the model's own. Its lower window shows speed and gear.
+  const gauge=new T.Mesh(new T.PlaneGeometry(.044,.0176),screens.cluster),tex=gauge.geometry.getAttribute('uv')
+  gauge.position.set(.34,.8325,.4795)
+  gauge.rotation.set(dial.lean,Math.PI,0)
+  for(let i=0;i<tex.count;i++)tex.setXY(i,600/1400+tex.getX(i)*200/1400,400/480+(1-tex.getY(i))*80/480)
   player.add(gauge)
   const stopMap=stopLens(1)
+  let centre:T.Mesh|undefined,host:T.Object3D=player
   let glass!:T.MeshStandardMaterial,paint!:T.MeshStandardMaterial
   let side!:T.MeshStandardMaterial,center!:T.MeshStandardMaterial
   player.traverse(child=>{
@@ -38,10 +39,10 @@ export function flatSix(player:T.Group){
       case 'number_plate1':{
         const uv=new T.BufferAttribute(new Float32Array(pos.count*2),2)
         for(let i=0;i<pos.count;i++){
-          uv.setXY(i,.502+(.259-pos.getX(i))*.952,.253+(.603-pos.getY(i))*1.04)
+          uv.setXY(i,(.259-pos.getX(i))*1.904,.012+(.603-pos.getY(i))*8.875)
         }
         g.setAttribute('uv',uv)
-        mesh.material=exteriorPlateMaterial(screens.material)
+        mesh.material=plateMaterial()
         break
       }
       case 'monitor':{
@@ -56,14 +57,20 @@ export function flatSix(player:T.Group){
           const nav=(pos.getX(a)+pos.getX(b)+pos.getX(c))/3<.121
           for(const j of [a,b,c]){
             const x=pos.getX(j),y=pos.getY(j)
-            if(nav)uv.setXY(j,.004+Math.min(1,(.122-x)/.303)*.992,.002+(.847-y)/.094*.246)
-            else uv.setXY(j,(.56-x)/.44,.75+(.912-y)/.124*.25)
+            uv.setXY(j,nav?Math.min(1,(.122-x)/.303):(.56-x)/.44,nav?(.847-y)/.094:(.912-y)/.124*400/480)
           }
         }
-        g.setIndex(keep)
         g.setAttribute('uv',uv)
+        const nav:number[]=[],side:number[]=[]
+        for(let i=0;i<keep.length;i+=3)((pos.getX(keep[i])+pos.getX(keep[i+1])+pos.getX(keep[i+2]))/3<.121?nav:side).push(keep[i],keep[i+1],keep[i+2])
+        const other=g.clone()
+        other.setIndex(nav)
+        g.setIndex(side)
         mesh.position.z=-.002
-        mesh.material=screens.material
+        mesh.material=screens.cluster
+        centre=new T.Mesh(other,screens.centre)
+        centre.position.copy(mesh.position)
+        host=mesh.parent!
         break
       }
       case 'Mirror':{
@@ -118,6 +125,7 @@ export function flatSix(player:T.Group){
         break
     }
   })
+  if(centre)host.add(centre)
   const radii=[.336,.336,.354,.354]
   const eye=new T.Vector3(.34,1.076,-.286)
   function setBrake(brake:number){
@@ -125,5 +133,5 @@ export function flatSix(player:T.Group){
     center.emissiveIntensity=power*1.55
     side.emissiveIntensity=power/side.opacity
   }
-  return {player,eye,screens,mirror,paint,windows:[glass],setBrake,steering,wheels,calipers,radii}
+  return {player,eye,screens:{...screens,update(p:Player,time:number){dial.update(p);return screens.update(p,time)}},mirror,paint,windows:[glass],setBrake,steering,wheels,calipers,radii}
 }

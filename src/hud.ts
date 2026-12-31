@@ -1,7 +1,7 @@
 import {addRun,createStyle,readRecords,type RunEnd} from './style.ts'
 import type {Frame} from './types.ts'
 
-const names={pass:'Overtake',close:'Close pass',razor:'Razor close',thread:'Threaded'}
+const names={pass:'Overtake',close:'Close pass',razor:'Razor close',thread:'Threaded',rival:'Rival beaten'}
 const number=(value:number)=>value.toLocaleString('en-US')
 
 // Small DOM overlay. It writes to the page only when a displayed value changes.
@@ -37,7 +37,8 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
   }
   function update(frame:Frame,now:number){
     if(!enabled)return []
-    const {events,ended}=style.update(frame)
+    const {events,ended,lost}=style.update(frame)
+    if(lost)say('Rival passed you','end',now)
     if(ended)bank(ended,now)
     for(const event of events){
       if(event.kind!=='pass')say(`${names[event.kind]} +${number(event.points)}`,event.kind,now)

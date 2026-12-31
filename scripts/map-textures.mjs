@@ -4,7 +4,7 @@ import {copyFile,mkdir,writeFile} from 'node:fs/promises'
 const src='.tools/polyhaven/',out='public/map/'
 await mkdir(out,{recursive:true})
 // One strip per map. Layers: grass, forest floor, cliff, scree, snow, sand.
-const layers=['aerial_grass_rock','forest_floor','rock_face_03','aerial_rocks_02','snow_02','coast_sand_01'],size=1024
+const layers=['grass_ground','forest_floor','rock_face_03','aerial_rocks_02','snow_02','coast_sand_01'],size=1024
 const raw=(file,gray)=>{let i=sharp(file).resize(size,size);if(gray)i=i.grayscale();return i.removeAlpha().raw().toBuffer({resolveWithObject:true})}
 const color=Buffer.alloc(size*size*layers.length*3),detail=Buffer.alloc(color.length)
 for(const [k,id] of layers.entries()){
@@ -16,6 +16,18 @@ for(const [k,id] of layers.entries()){
 const strip={raw:{width:size,height:size*layers.length,channels:3}}
 await sharp(color,strip).webp({quality:86}).toFile(out+'ground-color.webp')
 await sharp(detail,strip).webp({quality:90}).toFile(out+'ground-detail.webp')
+// Building skins. Layers: brick, plaster, concrete, ribbed steel, paving, roof tiles.
+const skins=['factory_brick','plastered_wall_04','concrete_wall_008','corrugated_iron_02','concrete_pavement','roof_07'],side=512
+const face=(file,gray)=>{let i=sharp(file).resize(side,side);if(gray)i=i.grayscale();return i.removeAlpha().raw().toBuffer({resolveWithObject:true})}
+const skin=Buffer.alloc(side*side*skins.length*3),skinDetail=Buffer.alloc(skin.length)
+for(const [k,id] of skins.entries()){
+  const [d,n,r]=await Promise.all([face(src+id+'_diff.jpg'),face(src+id+'_nor.jpg'),face(src+id+'_rough.jpg',true)]),at=k*side*side*3,rc=r.info.channels
+  d.data.copy(skin,at)
+  for(let i=0;i<side*side;i++){skinDetail[at+i*3]=n.data[i*3];skinDetail[at+i*3+1]=n.data[i*3+1];skinDetail[at+i*3+2]=r.data[i*rc]}
+}
+const wall={raw:{width:side,height:side*skins.length,channels:3}}
+await sharp(skin,wall).webp({quality:88}).toFile(out+'wall-color.webp')
+await sharp(skinDetail,wall).webp({quality:90}).toFile(out+'wall-detail.webp')
 for(const [name,id] of [['day','kloofendal_48d_partly_cloudy_puresky'],['sunset','qwantani_sunset_puresky'],['night','qwantani_night_puresky']])
   await copyFile(src+id+'.hdr',out+'sky-'+name+'.hdr')
 // Tiling ocean normals from a sum of directional waves with whole periods.

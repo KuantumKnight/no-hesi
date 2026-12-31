@@ -513,45 +513,45 @@
     "file": "map/ground-color.webp",
     "title": "Ground materials, color",
     "author": "Poly Haven contributors",
-    "source": "https://polyhaven.com/a/aerial_grass_rock",
-    "url": "https://polyhaven.com/a/aerial_grass_rock https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "url": "https://polyhaven.com/a/grass_ground https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "modifications": "Resized and packed as one strip.",
-    "sha256": "17911ab0f6086c9648e56e9d2d02a95d45862014ad6293062c39d2ec87df0456"
+    "sha256": "a567e1cb3a2a0176739c5e6f1e1e1f4b3af5aa8088fa40881f179ce6891d255a"
   },
   {
     "file": "map/ground-detail.webp",
     "title": "Ground materials, normals and roughness",
     "author": "Poly Haven contributors",
-    "source": "https://polyhaven.com/a/aerial_grass_rock",
-    "url": "https://polyhaven.com/a/aerial_grass_rock https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "url": "https://polyhaven.com/a/grass_ground https://polyhaven.com/a/forest_floor https://polyhaven.com/a/rock_face_03 https://polyhaven.com/a/aerial_rocks_02 https://polyhaven.com/a/snow_02 https://polyhaven.com/a/coast_sand_01",
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "modifications": "Resized and packed as one strip.",
-    "sha256": "a6cad67217658a682a30ac8c32edba179ca2d1493045ac80e209704b8f3a35a9"
+    "sha256": "cb9f90d24e49eb41efe0c987084387af0d6fbad8b9106874eeeaf9044a6e9b60"
   },
   {
     "file": "map/tree-color.webp",
     "title": "Fir and broadleaf trees",
     "author": "Poly Haven contributors",
     "source": "https://polyhaven.com/a/fir_tree_01",
-    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02",
+    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02 https://polyhaven.com/a/island_tree_01 https://polyhaven.com/a/island_tree_02",
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "modifications": "Rendered from eight sides into a card atlas.",
-    "sha256": "4ccfc7371722bc2b0cfcd66aa39d5b5ece616dac6ac85c4a3af3d56d913c5231"
+    "sha256": "c6231354108470438f1934ffd4f7cb0208df1f135306fcb636c75e424fa518d7"
   },
   {
     "file": "map/tree-normal.webp",
     "title": "Tree normals",
     "author": "Poly Haven contributors",
     "source": "https://polyhaven.com/a/fir_tree_01",
-    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02",
+    "url": "https://polyhaven.com/a/fir_tree_01 https://polyhaven.com/a/tree_small_02 https://polyhaven.com/a/island_tree_01 https://polyhaven.com/a/island_tree_02",
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "modifications": "Rendered from eight sides into a card atlas.",
-    "sha256": "a68599d5692389fc0ba5bd1588bca0a6d2ac92fddbd74f40ddecc9a9ad5ee0bb"
+    "sha256": "d31c344a6f47d2acb2c986ea316a16b39f747022e2bcc2aaba65a19b38d7e00d"
   },
   {
     "file": "map/rocks.glb",
@@ -644,6 +644,39 @@
     "license": "MIT",
     "modifications": "Designed in metres and exported with Sculta v0.4.7.",
     "sha256": "fd383e1d7d941a0d3fa27251061283faf8c10771e096cbfbf6f63a2f057d6a37"
+  },
+  {
+    "file": "map/plant-color.webp",
+    "title": "Grass, ferns and flowers",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/grass_medium_01",
+    "url": "https://polyhaven.com/a/grass_medium_01 https://polyhaven.com/a/grass_medium_02 https://polyhaven.com/a/flower_heliophila https://polyhaven.com/a/fern_02 https://polyhaven.com/a/shrub_03 https://polyhaven.com/a/nettle_plant",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered from eight sides into a card atlas.",
+    "sha256": "3d92956af0127c9d19e0b3c94ad3b0a7029ebd043a2defc7baa41e95341e57ae"
+  },
+  {
+    "file": "map/wall-color.webp",
+    "title": "Building materials, color",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/factory_brick",
+    "url": "https://polyhaven.com/a/factory_brick https://polyhaven.com/a/plastered_wall_04 https://polyhaven.com/a/concrete_wall_008 https://polyhaven.com/a/corrugated_iron_02 https://polyhaven.com/a/concrete_pavement https://polyhaven.com/a/roof_07",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Resized and packed as one strip.",
+    "sha256": "38844923c62e07592ac13a2320609046ced32b6e2296238ef5d30860d5e16949"
+  },
+  {
+    "file": "map/wall-detail.webp",
+    "title": "Building materials, normals and roughness",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/factory_brick",
+    "url": "https://polyhaven.com/a/factory_brick https://polyhaven.com/a/plastered_wall_04 https://polyhaven.com/a/concrete_wall_008 https://polyhaven.com/a/corrugated_iron_02 https://polyhaven.com/a/concrete_pavement https://polyhaven.com/a/roof_07",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Resized and packed as one strip.",
+    "sha256": "b44cf62a680a87c980eed10ed22ce919fc8a57a9ebf5c7a02773257c36f35764"
   },
   {
     "file": "port/container_side_diff_1k.jpg",
@@ -919,6 +952,39 @@
     "licenseUrl": "/fonts/OFL-sans.txt",
     "modifications": "Original font file.",
     "sha256": "86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5"
+  },
+  {
+    "file": "fonts/dash-saira.woff2",
+    "title": "Saira",
+    "author": "The Saira Project Authors",
+    "source": "https://github.com/google/fonts/tree/main/ofl/saira",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/saira/Saira%5Bwdth%2Cwght%5D.ttf",
+    "license": "SIL OFL 1.1",
+    "licenseUrl": "/fonts/OFL-saira.txt",
+    "modifications": "Reduced to basic Latin for the instrument displays.",
+    "sha256": "99971bd99663ec993e877bfd711f5eabdd489bcfc14f36eb2363571e2a884fdd"
+  },
+  {
+    "file": "fonts/dash-exo2-italic.woff2",
+    "title": "Exo 2 Italic",
+    "author": "The Exo 2 Project Authors",
+    "source": "https://github.com/google/fonts/tree/main/ofl/exo2",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/exo2/Exo2-Italic%5Bwght%5D.ttf",
+    "license": "SIL OFL 1.1",
+    "licenseUrl": "/fonts/OFL-exo2.txt",
+    "modifications": "Reduced to basic Latin for the instrument displays.",
+    "sha256": "22d9a35137049447719ab58de9c3aef6b8f62c6227b0b4bc75adc14293e5cd70"
+  },
+  {
+    "file": "fonts/dash-inter.woff2",
+    "title": "Inter",
+    "author": "The Inter Project Authors",
+    "source": "https://github.com/google/fonts/tree/main/ofl/inter",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+    "license": "SIL OFL 1.1",
+    "licenseUrl": "/fonts/OFL-inter.txt",
+    "modifications": "Reduced to basic Latin for the instrument displays.",
+    "sha256": "b2ff85f5ecca97c12d21520c4052d3fbf9ad6b24f91fdf84c6cdacf15a6b5460"
   },
   {
     "file": "meridian.jpg",

@@ -288,6 +288,29 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   roadside(0,0,LENGTH)
   for(const [i,alt] of ROUTES.entries())roadside(i+1,alt.from,alt.to)
 
+  // A line of timber power poles follows the open country road.
+  const timber=new T.MeshStandardMaterial({color:0x5b4a3a,roughness:.95}),wire=new T.MeshStandardMaterial({color:0x15171a,roughness:.6})
+  let previous:T.Vector3[]|null=null
+  const strands:T.Matrix4[]=[],from=new T.Vector3(),to=new T.Vector3(),span=new T.Object3D()
+  for(let s=40;s<LENGTH;s+=46){
+    const p=road(s,-31),y=terrain.height(p.x,p.z)
+    if(y<2.5 || y>p.y+9 || y<p.y-14 || onBridge(s) || s>TUNNEL[0]-90 && s<TUNNEL[1]+90 || terrain.sample(terrain.extra,0,p.x,p.z)>.12 || terrain.sample(terrain.ground,3,p.x,p.z)<.5){previous=null;continue}
+    const h=y-p.y
+    box(timber,s,-31,h+5.2,.26,11.4,.26,0,true)
+    box(timber,s,-31,h+9.9,2.5,.13,.15,0,true)
+    box(timber,s,-31,h+8.7,1.9,.12,.14,0,true)
+    const tops=[[-1.1,10.2],[0,11],[1.1,10.2],[-.8,8.95],[.8,8.95]].map(([a,b])=>{const q=road(s,-31+a);return new T.Vector3(q.x,y+b,q.z)})
+    for(const [a,b] of [[-1.1,10.05],[1.1,10.05],[-.8,8.85],[.8,8.85]])box(steel,s,-31+a,h+b,.09,.2,.09,0,true)
+    if(previous)for(const [k,end] of tops.entries())for(let j=0;j<6;j++){
+      const start=previous[k],hang=(t:number,v:T.Vector3)=>{v.lerpVectors(start,end,t);v.y-=t*(1-t)*4.6;return v}
+      hang(j/6,from);hang((j+1)/6,to)
+      span.position.lerpVectors(from,to,.5);span.lookAt(to);span.scale.set(.045,.045,from.distanceTo(to));span.updateMatrix()
+      strands.push(span.matrix.clone())
+    }
+    previous=tops
+  }
+  batch(unit,wire,strands,120,true)
+
   // Crash cushions where the pavement divides.
   for(const [i,{exit}] of noses.entries()){
     const f=fork(exit+14)!,mid=(15.9+f.offset)/2
@@ -348,6 +371,8 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   }
 
   // Downtown: retaining walls and cross streets at ground level.
+  const retaining=surface.barrier.clone()
+  retaining.color.setHex(0xffffff).multiplyScalar(1.9)
   const trench=[CROSSINGS[0]-230,CROSSINGS.at(-1)!+230] as const
   const ground=(s:number,d:number)=>{const p=road(s,d);return Math.max(.4,20.2-p.y)}
   const wallOf=(d:number)=>(s:number):Section=>{
@@ -356,7 +381,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
     return out<0?line.reverse():line
   }
   for(let s=trench[0];s<trench[1];s+=SPAN)
-    piece(s+SPAN/2,0,1600,[[sweep(s,Math.min(trench[1],s+SPAN),0,[wallOf(-18.7),wallOf(18.7)]),surface.barrier,-2,true]])
+    piece(s+SPAN/2,0,1600,[[sweep(s,Math.min(trench[1],s+SPAN),0,[wallOf(-18.7),wallOf(18.7)]),retaining,-2,true]])
   for(const s of CROSSINGS){
     const h=ground(s,0)
     box(surface.bridgeMaterial,s,0,h-.7,44,1.5,15,0,true)

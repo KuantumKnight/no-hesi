@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {addRun,createStyle,MAX_COMBO,readRecords} from './style.ts'
+import {addRun,createStyle,MAX_COMBO,readRecords,jolt,RAZOR} from './style.ts'
 import {newCar} from './dynamics.ts'
 import {LENGTH} from './road.ts'
 import type {Frame,TrafficPose} from './types.ts'
@@ -72,4 +72,10 @@ test('the multiplier is capped and records survive missing or damaged storage',(
   assert.equal(addRun(records,{score:90,combo:5,close:2}),false)
   assert.equal(addRun(records,{score:400,combo:2,close:1}),true)
   assert.deepEqual(records,{best:400,combo:5,close:10})
+})
+
+test('only razor-close passes jolt the camera, harder the closer they are',()=>{
+  assert.equal(jolt(1.2),0)
+  assert.equal(jolt(RAZOR),0)
+  assert(jolt(.5)>0 && jolt(.1)>jolt(.4) && jolt(0)<=1.3)
 })

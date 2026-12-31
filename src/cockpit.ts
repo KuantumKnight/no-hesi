@@ -12,7 +12,7 @@ export function frontHoop(player:T.Group){
     ...points.reverse().map(([x,y,z])=>new T.Vector3(-x,y,z))
   ])
   const tube=new T.TubeGeometry(curve,56,.021,12)
-  const finish=new T.MeshStandardMaterial({color:0xf5f5f0,roughness:.43,metalness:.15})
+  const finish=new T.MeshStandardMaterial({color:0x3c3e40,roughness:.5,metalness:.15})
   player.add(new T.Mesh(tube,finish))
 }
 

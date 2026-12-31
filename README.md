@@ -15,7 +15,7 @@ The game loads finished files from `public/map`. To change the layout, edit `src
 | `node scripts/map-check.mjs` | Print bend radii, gradients and clearances, and draw a plan |
 | `node scripts/map-sources.mjs` | Download the CC0 Poly Haven sources, once |
 | `node scripts/map-paths.mjs` then `python scripts/terrain.py` | Sculpt and erode the terrain around the roads |
-| `node scripts/map-textures.mjs`, `bake-trees.mjs`, `bake-rocks.mjs` | Pack ground materials, trees and rocks |
+| `node scripts/map-textures.mjs`, `bake-trees.mjs`, `bake-rocks.mjs` | Pack ground and wall materials, trees and rocks. The grass atlas command is at the top of `bake-trees.mjs` |
 | `node scripts/registry.mjs` | Refresh hashes and in-game credits |
 
 The bridge towers, cranes, ship and lighthouse are Sculta models in `assets/`.

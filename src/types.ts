@@ -6,6 +6,8 @@ export interface DriverInput {
   brake: number
   brakePower?: number // 1 to 2 times the car's standard braking. Missing means 1
   handbrake: boolean
+  assist?: boolean // Steering help: lane settling, bend following and yaw control. Missing means on
+  rain?: number // 0 dry to 1 heavy, part of the input so a tape replays the same grip
   signal?: number // Blinkers: -1 left, 1 right, 2 hazards
   flash?: boolean // High beams held. Each new press asks the car ahead to move
   analog: boolean
