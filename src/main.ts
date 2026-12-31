@@ -4,7 +4,6 @@ import {DriveAudio} from './audio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
 import {distance,follow,STARTS,wrap,districtName,TUNNEL} from './road.ts'
-import {jointsCrossed} from './roadFeel.ts'
 import {createHud} from './hud.ts'
 import {jolt} from './style.ts'
 import {lit} from './signals.ts'
@@ -25,7 +24,7 @@ const params=new URLSearchParams(location.search)
 const test = params.has('test')
 const audio = new DriveAudio()
 const keys = new Set<string>()
-let laneChangeSensitivity=1, brakePower=1, assist=true, rain=0, manual=false, signal=0, signalFrom=0
+let laneChangeSensitivity=1, brakePower=2, assist=true, rain=0, manual=false, signal=0, signalFrom=0
 const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
 let current:Frame, previous:Frame, at=0
 worker.onmessage = ({data}) => {
@@ -354,7 +353,7 @@ async function main() {
   }
   const brakes=document.querySelector<HTMLInputElement>('#brakePower')!
   const brakeReadout=document.querySelector<HTMLOutputElement>('#brakeValue')!
-  const savedBrakes=Number(recall('brakePower'))
+  const savedBrakes=Number(recall('brakeLevel'))
   if(savedBrakes>=+brakes.min && savedBrakes<=+brakes.max)brakes.valueAsNumber=savedBrakes
   function updateBrakes(){
     brakePower=brakes.valueAsNumber
@@ -363,11 +362,11 @@ async function main() {
   }
   updateBrakes()
   brakes.oninput=updateBrakes
-  brakes.onchange=()=>remember('brakePower',brakes.value)
+  brakes.onchange=()=>remember('brakeLevel',brakes.value)
   document.querySelector<HTMLButtonElement>('#resetBrakes')!.onclick=()=>{
     brakes.value=brakes.defaultValue
     updateBrakes()
-    remember('brakePower',brakes.value)
+    remember('brakeLevel',brakes.value)
   }
   const steering=document.querySelector<HTMLInputElement>('#assist')!
   assist=steering.checked=recall('assist')!=='off'
@@ -512,8 +511,9 @@ async function main() {
     if(e.code==='Comma')indicate(-1)
     if(e.code==='Period')indicate(1)
     if(e.code==='KeyH')indicate(2)
-    if(e.code==='KeyX')paddle(1)
-    if(e.code==='KeyZ')paddle(-1)
+    // Match the printed symbol, wherever a keyboard layout puts it.
+    if(e.key==='+' || e.key==='=' || e.code==='NumpadAdd')paddle(1)
+    if(e.key==='-' || e.key==='_' || e.code==='NumpadSubtract')paddle(-1)
   })
   window.addEventListener('keyup',e=>{
     if(e.code==='KeyP')showPlate(false)
@@ -594,14 +594,6 @@ async function main() {
           lastFeedback=now
           void pad.vibrationActuator.playEffect('dual-rumble',{
             duration:95,weakMagnitude:slip*.43,strongMagnitude:impact*.8
-          }).catch(()=>{lastFeedback=now+5000})
-        }
-        // A light tick from each expansion joint, without masking a slide or contact.
-        const joint=motion.checked && jointsCrossed(lastStation,frame.player.s)>0
-        lastStation=frame.player.s
-        if(joint && pad?.vibrationActuator?.playEffect && now-lastFeedback>80 && frame.player.speed>8){
-          void pad.vibrationActuator.playEffect('dual-rumble',{
-            duration:35,weakMagnitude:.12,strongMagnitude:Math.min(.32,frame.player.speed*.006)
           }).catch(()=>{lastFeedback=now+5000})
         }
         sendInput(pad)

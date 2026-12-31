@@ -1,8 +1,6 @@
 import {distance,LENGTH} from './road.ts'
 
-// Expansion joints share the pavement shader's spacing: one every 50 m,
-// centered between the 50 m marks. Heights are in metres.
-export const JOINT_SPACING=50
+// Long, gentle undulations in metres. Slab joints are painted on but not felt.
 const waves=[[310,.0042,.3],[590,.0031,1.7],[1130,.0019,4.1],[2270,.0009,2.6]] as const
 const k=2*Math.PI/LENGTH
 
@@ -10,16 +8,7 @@ const k=2*Math.PI/LENGTH
 export function roadHeight(s:number,d:number){
   let height=0
   for(const [n,size,phase] of waves)height+=size*Math.sin(n*k*s+phase+d*.7)
-  const joint=Math.abs(s-JOINT_SPACING*(Math.floor(s/JOINT_SPACING)+.5))
-  return joint<.45?height+.011*Math.cos(joint/.45*Math.PI/2):height
-}
-
-// Joints passed while moving from one station to the next, in either direction.
-export function jointsCrossed(from:number,to:number){
-  const ds=distance(to,from)
-  if(Math.abs(ds)>12)return 0
-  const cell=(s:number)=>Math.floor(s/JOINT_SPACING+.5)
-  return Math.abs(cell(from+ds)-cell(from))
+  return height
 }
 
 // Each axle is a damped spring riding over the surface. This is presentation

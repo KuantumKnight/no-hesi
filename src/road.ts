@@ -83,8 +83,21 @@ function tabulate(points: number[][], closed: boolean) {
   const turn = closed ? table[n*STRIDE+3] - table[3] : 0, half = 14
   const yawAt = (i: number) => closed
     ? table[(((i % n) + n) % n)*STRIDE+3] + Math.floor(i/n)*turn : table[Math.max(0, Math.min(n, i))*STRIDE+3]
+  let bend = Float64Array.from({length: n+1}, (_, i) => (yawAt(i+half) - yawAt(i-half)) / (2*half*table[i*STRIDE+7]))
+  // The line is made of short straight pieces, which would leave a ripple in the
+  // banking every ten metres or so: a washboard on the outside of a ramp.
+  for (let pass = 0; pass < 3; pass++) {
+    const R = 11, from = bend, value = (i: number) => from[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n, i))]
+    let sum = 0
+    for (let j = -R; j <= R; j++) sum += value(j)
+    bend = from.map((_, i) => {
+      const mean = sum/(2*R+1)
+      sum += value(i+R+1) - value(i-R)
+      return mean
+    })
+  }
   for (let i = 0; i <= n; i++) {
-    const curvature = (yawAt(i+half) - yawAt(i-half)) / (2*half*table[i*STRIDE+7])
+    const curvature = bend[i]
     table[i*STRIDE+6] = curvature
     table[i*STRIDE+5] = Math.max(-.085, Math.min(.085, -curvature*23))
   }
@@ -170,13 +183,34 @@ const alternates: (Alternate & {table: Float64Array})[] = branches.map(b => {
   }
   const inner = even(rounded, to - from - 2*FORK, false)
   const points = [...start.slice(0, FORK), ...inner.out, ...end.slice(1)]
+  // Ease the change of slope where each ramp hands over to the open road.
+  for (let pass = 0; pass < 2; pass++) {
+    const heights = points.map(p => p[2])
+    for (const joint of [FORK, points.length-1-FORK]) for (let i = joint-60; i <= joint+60; i++) {
+      let sum = 0
+      for (let j = -14; j <= 14; j++) sum += heights[i+j]
+      points[i] = [points[i][0], points[i][1], heights[i] + (sum/29 - heights[i])*smooth((60-Math.abs(i-joint))/30)]
+    }
+  }
   // Share the loop's banking until the pavements part, so they meet flush.
   const rows = tabulate(points, false), end_ = rows.length/STRIDE - 1
   for (let i = 0; i <= FORK; i++) {
     const own = smooth((spread(i) - 17)/22)
     for (const [k, s] of [[i, from+i], [end_-i, to-i]]) {
       const at = k*STRIDE + 5
-      rows[at] = table[s*STRIDE+5] + (rows[at] - table[s*STRIDE+5])*own
+      // The branch points slightly away from the loop, so the loop's slope runs
+      // across it. Read the loop's surface under the middle lane and tilt the
+      // branch to match, or the two would step where one becomes the other.
+      const px = rows[k*STRIDE] - Math.cos(rows[k*STRIDE+3])*7.5, pz = rows[k*STRIDE+2] + Math.sin(rows[k*STRIDE+3])*7.5
+      let near = s, off = 0
+      const loopAt = (j: number) => { const n = Math.floor(near), t = near - n; return table[n*STRIDE+j]*(1-t) + table[(n+1)*STRIDE+j]*t }
+      for (let n = 0; n < 4; n++) {
+        const dx = px - loopAt(0), dz = pz - loopAt(2), yaw = loopAt(3)
+        near += (dx*Math.sin(yaw) + dz*Math.cos(yaw)) / loopAt(7)
+        off = -dx*Math.cos(yaw) + dz*Math.sin(yaw)
+      }
+      const flush = Math.asin((rows[k*STRIDE+1] - loopAt(1) + Math.sin(loopAt(5))*off) / 7.5)
+      rows[at] = flush + (rows[at] - flush)*own
     }
   }
   return {name: b.name, from, to, length: inner.total + 2*FORK, table: rows}

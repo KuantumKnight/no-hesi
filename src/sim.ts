@@ -34,12 +34,20 @@ const chance=(id:number,at:number)=>{
   h=Math.imul(h^h>>>15,0x2c1b3c6d)
   return ((h^h>>>13)>>>0)/4294967296
 }
-// Whether this driver moves over unasked. It never changes during a drive.
-const courteous=(a:{id:number,model:number})=>chance(a.id,0)<temperaments[a.model].obey
+// Traffic holds its line. Being fast is no reason for anyone to move: only a
+// car sitting on the bumper, or a flash of headlights, puts them under pressure.
+const CLOSE=26
+// Seconds of tailgating before a driver reacts. Stubborn ones take longer.
+const nerve=(a:{id:number,model:number})=>1.1+2.2*(1-temperaments[a.model].obey)+.6*chance(a.id,1)
+// Seconds a driver keeps looking for a safe gap after agreeing to move.
+const LOOKING=7
+// Drivers hold their lane but press on when somebody quick fills the mirror.
+const PRESS=1.4
 
-// Traffic lives within 3.5 km of the player. A car that falls out of one end
+// Traffic lives within 4.3 km of the player. A car that falls out of one end
 // comes back in at the other, far beyond sight.
-export const BUBBLE = 7000
+export const BUBBLE = 8600
+const WAVE = 80
 
 interface Traffic extends TrafficPose {
   dir: number
@@ -53,6 +61,7 @@ interface Traffic extends TrafficPose {
   askedFor?: number // Seconds until those are forgotten
   aside?: number // Seconds left of trying to clear the lane
   refused?: number // Seconds left of deliberately staying put
+  pressure?: number // Seconds the player has been on this car's bumper
 }
 
 function populate(seed: number) {
@@ -84,6 +93,9 @@ function populate(seed: number) {
         while(i && choices[slot]===cars[cars.length-1].model) slot=(slot+1)%choices.length
         const model=choices[slot]
         let s = gap * (i + .5 + (random() - .5) * .56)
+        // Bunch each lane at a different point, so a thick patch in one lane
+        // sits beside an opening in another and there is a line to find.
+        s += WAVE * Math.sin(Math.PI*2*(s/BUBBLE*5 + lane/3))
         let speed = [34, 27, 22][lane] + 7 * (random() - .5)
         if (dir > 0) {
           if (!i) {
@@ -98,7 +110,7 @@ function populate(seed: number) {
         // Enter a moving pack below free-flow speed, with room to brake.
         if(highSpeed)speed+=13
         cars.push({
-          id: cars.length + 1, model, highSpeed, dir, lane, s: s > BUBBLE/2 ? wrap(s - BUBBLE) : s, route: 0, d: dir * LANES[lane],
+          id: cars.length + 1, model, highSpeed, dir, lane, s: wrap(s > BUBBLE/2 ? s - BUBBLE : s), route: 0, d: dir * LANES[lane],
           speed, cruise, yaw: dir < 0 ? Math.PI : 0, brake: 0, drift: 0, accel: 0,
           wait: highSpeed ? random()*.55 : 3 + random() * 12,
           signal: 0, signalTicks: 0
@@ -128,7 +140,7 @@ function flash(cars: Traffic[], p: Player, tick: number) {
   if (nearest.highSpeed || nearest.asked < flashes || nearest.aside || nearest.refused) return
   // Having made up their mind, a driver sticks to it for a while.
   // Being asked works better than being followed, but it is never certain.
-  if (chance(nearest.id, tick) < .3 + .65*obey) nearest.aside = 5 + react
+  if (chance(nearest.id, tick) < .35 + .55*obey) nearest.aside = LOOKING + react
   else nearest.refused = 7
 }
 
@@ -166,11 +178,8 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
     let yielding = false, courtesy = false
     const split = a.dir > 0 ? fork(a.s) : null
     // The driver has noticed the flash and is looking for a way out.
-    const asked = !!a.aside && a.aside < 5
-    let manners = false, behindRacer = false
-    // Everyone else clears a path. Only the fast lane has drivers who will not,
-    // so weaving stays quick and sitting on the left does not.
-    const willing = !fast && !a.refused && (lane > 0 || courteous(a))
+    const asked = !!a.aside && a.aside < LOOKING
+    let manners = false, behindRacer = false, pressed = false
     // Distance ahead of the player along the road, negative when behind.
     const ahead=a.dir>0 ? distance(a.s,player.s) : -1
     function check(b?: Traffic) {
@@ -186,13 +195,12 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
       const room = Math.abs(ds)-length*.5-(b?trafficModels[b.model].length*.5:specs[player.model].halfLength)
       const speed = b ? b.speed : player.speed * Math.cos(player.yaw)
       // Give commuters enough time to signal and clear a closing racer.
-      if (!fast && parallel && b?.highSpeed && b.lane===lane && ds<0 && room<Math.max(145,(b.cruise-a.speed)*11)) yielding=behindRacer=true
+      // The player in between is the racer's problem, not theirs.
+      if (!fast && parallel && b?.highSpeed && b.lane===lane && ds<0 && !(steady===lane && ahead>0 && ahead<-ds) && room<Math.max(145,(b.cruise-a.speed)*11)) yielding=behindRacer=true
       // Drop back in line for a quicker commuter waiting behind.
-      if (!fast && parallel && b && !b.highSpeed && b.lane===lane && ds<0 && room<75 && b.cruise>a.cruise+1.5) manners=true
-      // Let a faster player through too. Move while there is still plenty of
-      // room, or not at all, so nobody swerves into the line they are taking.
-      if (!b && parallel && willing && ds<0 && steady===lane && pace>a.speed+4 && room>32+(pace-a.speed)*1.1 && room<60+(pace-a.speed)*7) yielding=courtesy=true
-      if (b && parallel && !b.highSpeed && Math.abs(ds)<24) flank[b.lane]=true
+      if (!fast && parallel && b && !b.highSpeed && b.lane===lane && ds<0 && !(steady===lane && ahead>0 && ahead<200) && room<40 && b.cruise>a.cruise+1.5) manners=true
+      if (!b && parallel && !fast && ds<0 && steady===lane && room<CLOSE && pace>a.speed-2.5) pressed=true
+      if (b && parallel && !b.highSpeed && Math.abs(ds)<40) flank[b.lane]=true
       for (let j = 0; j < 3; j++) {
         if (!(parallel && b?.lane === j) && Math.abs(beside - a.dir * LANES[j]) > 2.45) continue
         if (ds > 0 && room < gap[j]) {
@@ -226,6 +234,15 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
       const index = (center + i + count) % count
       for (const b of sections[index]) if (b !== a) check(b)
     }
+    // Pressure builds while the player stays close and drains when they drop
+    // back. A driver who has had enough either moves over or digs in.
+    const built = a.pressure ?? 0
+    a.pressure = pressed || built < 0 ? built + .1 : Math.max(0, built - .2)
+    if (a.pressure > nerve(a) && !a.aside && !a.refused) {
+      // Below zero: tailgating is ignored for a while, though a flash still counts.
+      a.pressure = -5
+      if (chance(a.id, tick) < .1 + .5*mood.obey) a.aside = LOOKING
+    }
     if (asked) yielding=courtesy=true
     // Commuters change lanes for a reason: a slower car close ahead, or
     // somebody faster behind. Otherwise they stay where they are.
@@ -243,7 +260,9 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
       : clamp(pace + (attack || blocking ? (ahead<120 ? 6 : 1) : ahead<60 ? 0 : -5), blocking ? a.cruise : a.cruise*.86, DUEL_TOP)
     if (rival) a.wait = Math.min(a.wait, .5)
     const closing = gap[lane] < a.speed * mood.look && lead[lane] < goal - mood.urge
-    if ((a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2 && !split) {
+    // Hold still for a player closing in from behind, so the gap they picked stays put.
+    const committed = !fast && !yielding && lane===steady && pace>a.speed+3 && ahead>0 && ahead<Math.max(60,(pace-a.speed)*5)
+    if (!committed && (a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2 && !split) {
       if(asked && (tight[lane+1] || tight[lane-1])){
         a.lane+=tight[lane+1]?1:-1
       }else if(fast && closing){
@@ -279,12 +298,12 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
     // Three abreast is a wall. Ahead of the player the left lane pulls on and
     // the right lane eases off until there is a way through.
     let target = goal * (1 - .1*rain)
-    if (!fast && ahead>12 && ahead<320 && flank[(lane+1)%3] && flank[(lane+2)%3])
+    if (!fast && ahead>12 && ahead<450 && flank[(lane+1)%3] && flank[(lane+2)%3])
       target *= [1.34,1.08,.8][lane]
     else if (!fast && courtesy && !a.signal) target = Math.max(target,Math.min(pace,a.cruise*(asked?1.32:1.22)))
     // Drivers who will not move still feel the car behind and press on.
-    if (!fast && !willing && !asked && lane===steady && ahead>0 && ahead<150 && pace>a.speed)
-      target = Math.max(target, Math.min(pace, a.cruise*1.4))
+    if (!fast && !asked && lane===steady && ahead>0 && ahead<110 && pace>a.speed)
+      target = Math.max(target, Math.min(pace, a.cruise*PRESS))
     if (merging) target = Math.min(target,pace-2)
     // Slow for a bend before reaching it. Racers carry more speed through.
     for (const reach of [0, 70]) {

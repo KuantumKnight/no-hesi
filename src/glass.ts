@@ -9,7 +9,7 @@ import {blades,wipers as motor} from './wipers.ts'
 type F=T.Node<'float'>
 type V=T.Node<'vec2'>
 const swing=uniform(0),period=uniform(1.1),pause=uniform(0),soaked=uniform(0),pouring=uniform(0)
-const wetness=uniform(0),glare=uniform(1),falls=uniform(0),streams=uniform(0),blown=uniform(0)
+const wetness=uniform(0),glare=uniform(1),falls=uniform(0),streams=uniform(0),blown=uniform(0),slip=uniform(0),climb=uniform(0)
 let last=0
 // The compact preset draws multisampled, which cannot be read back halfway
 // through. Its drops bend the frame before instead.
@@ -43,6 +43,10 @@ export function setGlass(wet:number,soaking:number,light:number,speed:number,tim
   // Water runs down at rest and is driven back over the car at speed.
   // In between, gravity and wind cancel out and the drops hang still.
   falls.value=(falls.value+dt*.05*(1-wind)**2)%4000
+  // Air rushing past the doors carries the beads there back much sooner.
+  slip.value=(slip.value+dt*T.MathUtils.smoothstep(speed,6,30)*(.1+.62*Math.min(1.4,speed/45)))%900
+  // On the raked windscreen gravity holds them until the wind is stronger.
+  climb.value=(climb.value+dt*T.MathUtils.smoothstep(speed,13,33)*(.05+.42*Math.min(1.4,speed/45)))%900
   streams.value=(streams.value+dt*wind**2*(.05+.30*Math.min(1.4,speed/45)))%900
 }
 
@@ -86,7 +90,8 @@ export function rainGlass(player:T.Object3D,windows:readonly T.Material[],eye:T.
   for(const [bin,[y,z]] of border){const q=(bin/12)**2;top+=q*(foot.z-z);rise2+=q*(y-foot.y);sum+=q*q}
   const recede=sum?Math.max(.05,top/sum):.3,lift=sum?rise2/sum:0
   const side=Math.sign(eye.x)||1,p=varying(positionGeometry),n=varying(normalGeometry)
-  const screen=smoothstep(eye.z+.1,eye.z+.25,p.z).mul(step(.25,abs(n.y)))
+  // A door window leans too, but it faces sideways where a windscreen does not.
+  const screen=smoothstep(eye.z+.1,eye.z+.25,p.z).mul(step(.25,abs(n.y))).mul(step(abs(n.x),.72))
   const rise=vec2(p.y.sub(foot.y),p.z.sub(foot.z)).length()
   const uv:V=mix(vec2(p.z,p.y),vec2(p.x,rise),screen).toVar() // metres across and up the glass
   const right=dFdx(uv).toVar(),down=dFdy(uv).negate().toVar(),spanX=vec2(right.x,down.x).length().max(1e-6),spanY=vec2(right.y,down.y).length().max(1e-6),pixel=spanX.mul(spanY).sqrt().toVar()
@@ -117,30 +122,34 @@ export function rainGlass(player:T.Object3D,windows:readonly T.Material[],eye:T.
   interface Water {tilt:V,mask:F}
   const over=(under:Water,top:Water):Water=>({tilt:mix(under.tilt.mul(under.mask),top.tilt,top.mask),mask:max(under.mask,top.mask)})
   const keyOf=(id:V,seed:number)=>id.x.add(700).mod(1400).add(id.y.add(700).mod(1400).mul(1400)).add(seed)
-  // Side windows use longer cells, which leaves space to slide and stretch.
-  const wide=mix(float(2.3),float(1),screen).toVar()
+  // Beads travel back along the doors and up the windscreen. Work in metres
+  // against that direction and across it. Long cells leave space to stretch.
+  const wide=mix(float(2.3),float(1.7),screen).toVar(),path=mix(uv,vec2(uv.y.negate(),uv.x),screen).toVar()
+  const facing=mix(round,round.yx,screen).toVar()
   // Beads that land, grow, hold still and are wiped or replaced.
-  function beads(size:number,seed:number,share:number,largest:number,slide=0):Water {
-    // At speed the wind drags bigger beads back along the side windows. Every
-    // row has its own pace, and some hardly move at all.
-    const row=floor(uv.y.div(size).add(seed*.137)),pace=hash(row.add(seed+7700)).sub(.18).max(0).mul(slide).mul(screen.oneMinus())
-    const cell=vec2(uv.x.add(streams.mul(pace)).div(wide),uv.y).div(size).add(seed*.137),id=floor(cell),key=keyOf(id,seed)
+  function beads(size:number,seed:number,share:number,largest:number,slide=0,flankSize=1):Water {
+    // At speed the wind drags every bead along the glass, each row
+    // at its own pace. Water clings and lets go, so none of them glides evenly.
+    const row=floor(path.y.div(size).add(seed*.137)),pace=hash(row.add(seed+7700)).mul(.55).add(.45).mul(slide)
+    const run=mix(slip,climb,screen).mul(pace),moved=run.add(sin(run.mul(26).add(row.mul(2.4))).mul(.024))
+    const cell=vec2(path.x.add(moved).div(wide),path.y).div(size).add(seed*.137),id=floor(cell),key=keyOf(id,seed)
     const r=(k:number)=>hash(key.add(k*7919))
     const life=fract(rainClock.mul(r(1).mul(.05).add(.05)).add(r(2)))
     // A moving bead is drawn out, with its tail towards the front of the car.
     // Leave each one room for its full outline, so no cell edge can slice it.
-    const dragged=blown.mul(smoothstep(0,.35,pace)),base=r(7).pow(1.4).mul(largest-.1).add(.1).mul(slant.mul(.45).add(.55))
-    const room=vec2(base.mul(1.22).div(round.x.mul(mix(float(1),float(.55),dragged))).div(wide),base.mul(1.22).div(round.y)).min(.5)
-    const spot=fract(cell).sub(mix(room,room.oneMinus(),vec2(r(3),r(4)))).mul(vec2(wide,1)).mul(round)
-    const at=vec2(spot.x.mul(mix(float(1),spot.x.greaterThan(0).select(float(.55),float(.95)),dragged)),spot.y).toVar()
+    const dragged=blown.mul(smoothstep(0,.35,pace)),base=r(7).pow(1.4).mul(largest-.1).add(.1).mul(slant.mul(.45).add(.55)).mul(dragged.mul(.34).oneMinus()).mul(mix(float(flankSize),float(1),screen))
+    const room=vec2(base.mul(1.22).div(facing.x.mul(mix(float(1),float(.36),dragged))).div(wide),base.mul(1.22).div(facing.y)).min(.5)
+    const spot=fract(cell).sub(mix(room,room.oneMinus(),vec2(r(3),r(4)))).mul(vec2(wide,1)).mul(facing)
+    const at=vec2(spot.x.mul(mix(float(1),spot.x.greaterThan(0).select(float(.36),float(.95)),dragged)),spot.y).toVar()
     // Surface tension never makes a perfect circle.
     const spin=r(5).mul(6.28),lobes=sin(atan(at.y,at.x).mul(2).add(spin)).mul(.13).add(sin(atan(at.y,at.x).mul(3).add(spin.mul(1.7))).mul(.07)).add(1)
     const filled=age.mul(pouring.mul(1.5).add(.3)),grown=smoothstep(0,.05,life).mul(smoothstep(1,.9,life)).mul(smoothstep(r(6).mul(.8),r(6).mul(.8).add(.22),filled))
     const radius=base.mul(grown).mul(lobes).max(.0001)
     const q=at.div(radius),edge=q.length(),soft=pixel.div(size).div(radius).mul(1.7).add(.22)
-    const mask=smoothstep(1,float(1).sub(soft).max(0),edge).mul(step(r(8),pouring.mul(.55).add(.45).mul(share).mul(mix(float(1.5),float(1),screen)))).mul(smoothstep(.004,.02,radius)).mul(smoothstep(.3,.1,pixel.div(size)))
+    const mask=smoothstep(1,float(1).sub(soft).max(0),edge).mul(step(r(8),pouring.mul(.55).add(.45).mul(share).mul(mix(mix(float(1.5),float(.95),blown),mix(float(1.65),float(1.4),blown),screen)))).mul(smoothstep(.004,.02,radius)).mul(smoothstep(.3,.1,pixel.div(size)))
     // Never steeper than the rim, or a soft edge would look across the cabin.
-    return {tilt:q.div(edge.max(1)),mask}
+    const lean=q.div(edge.max(1))
+    return {tilt:mix(lean,vec2(lean.y,lean.x.negate()),screen),mask}
   }
   // Heavier drops that run, dragging a wet track that breaks up into beads.
   function rivulets(along:F,across:F,flow:F,heading:V,sideways:V,seed:number,strength:F):Water {
@@ -160,10 +169,10 @@ export function rainGlass(player:T.Object3D,windows:readonly T.Material[],eye:T.
     const tilt=mix(sideways.mul(line.clamp(-1,1)).mul(.7),sideways.mul(q.x).add(heading.mul(q.y.negate())).div(edge.max(1)),headMask)
     return {tilt,mask:max(headMask,tail).mul(here)}
   }
-  let water=beads(.0062,9001,.8,.34)
+  let water=beads(.0062,9001,.8,.34,.3)
   water=over(water,beads(.0125,5003,.7,.4,.9))
   if(!economy)water=over(water,beads(.0098,7013,.55,.4,.55))
-  water=over(water,beads(.027,1009,.55,.36,1.5))
+  water=over(water,beads(.027,1009,.55,.36,1.5,.62))
   // At rest water runs down every pane. In the wind it climbs the windscreen
   // and streaks backwards along the side windows.
   water=over(water,rivulets(uv.y.negate(),uv.x,falls,vec2(0,-1),vec2(1,0),11,wetness.mul(blown.oneMinus())))
@@ -195,10 +204,21 @@ export function rainGlass(player:T.Object3D,windows:readonly T.Material[],eye:T.
   const lens=max(bent,plain.mul(.6)).min(plain.mul(economy?1.12:1.5).add(glare.oneMinus().max(0).mul(economy?.05:.32).add(.015))).mul(mix(float(economy?.97:1.03),float(.93),smoothstep(.5,1,tilt.length())))
     .add(vec3(.8,.88,1).mul(glare).mul(smoothstep(.45,.1,onScreen(tilt).sub(vec2(-.28,-.34)).length())).mul(economy?.03:.1))
     .add(plain.mul(smoothstep(.1,.95,high).mul(-.42).add(smoothstep(.05,.8,high.negate()).mul(.36))))
+    // Beside the roof lining every ray may land on black trim.
+    .max(plain.mul(.64))
   const hazed=economy?vec3(.62,.68,.74).mul(glare):mix(mix(plain,bent,smear.min(1)),vec3(.62,.68,.74).mul(glare),film.mul(.07))
   const material=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false})
-  material.colorNode=mix(hazed,lens,drop.mul(.92))
-  material.opacityNode=economy?drop.max(film.mul(.07)).mul(smoothstep(0,.12,wetness)):smoothstep(0,.12,wetness)
+  // The compact preset blends over the picture. Weigh the haze and the drop by
+  // what each one covers, or the soft rim of every drop turns into a pale ring.
+  // Its picture of the road is a frame old and already holds this very drop, so
+  // never read the spot the drop sits on: it would darken again every frame.
+  // Take only the bent view, and let the live scene show through instead.
+  const shaded=bent.mul(smoothstep(.1,.95,high).mul(-.3).add(smoothstep(.05,.8,high.negate()).mul(.25)).add(1))
+    .add(vec3(.8,.88,1).mul(glare).mul(smoothstep(.45,.1,onScreen(tilt).sub(vec2(-.28,-.34)).length())).mul(.04))
+  const cover=drop.mul(mix(float(.16),float(.6),smoothstep(.004,.09,bent.dot(vec3(.3,.6,.1)))))
+  const veil=film.mul(.07).mul(drop.oneMinus())
+  material.colorNode=economy?hazed.mul(veil).add(shaded.mul(cover)).div(veil.add(cover).max(1e-4)):mix(hazed,lens,drop.mul(.92))
+  material.opacityNode=economy?veil.add(cover).mul(smoothstep(0,.12,wetness)):smoothstep(0,.12,wetness)
   // Drops ride with the car. The road between them keeps its own motion.
   material.mrtNode=mrt({normalRough:vec4(0),velocity:vec4(velocity,0,step(.4,drop))})
   const meshes:T.Object3D[]=panes.map(g=>{
