@@ -1,9 +1,10 @@
 import * as T from 'three/webgpu'
 import {Fn,attribute,cameraPosition,exp,float,int,max,mix,mrt,normalize,positionPrevious,positionWorld,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
 import {SUNS,type Sky} from './suns.ts'
-import {LENGTH,road,ROUTES,TUNNEL} from './road.ts'
+import {bayWidth,localStops,LENGTH,road,ROUTES,TUNNEL} from './road.ts'
 import {rainfall} from './weather.ts'
 import {createOutcrops} from './outcrops.ts'
+import {streetField,streetIllumination} from './streetLight.ts'
 
 // Matches scripts/terrain.py. Columns run west to east and rows south to north,
 // while world X points west.
@@ -19,7 +20,7 @@ export interface Terrain {
   light:Uint8ClampedArray // sky, day sun, sunset sun, unused
   block(x:number,z:number):void // stop plants growing here
   sample(data:Uint8ClampedArray,channel:number,x:number,z:number):number
-  maps:{ground:T.Texture,light:T.Texture,extra:T.Texture,shape:T.DataTexture,height:T.DataTexture}
+  maps:{ground:T.Texture,light:T.Texture,extra:T.Texture,shape:T.DataTexture,height:T.DataTexture,streets:T.DataTexture}
 }
 
 async function pixels(url:string){
@@ -56,17 +57,37 @@ export async function loadTerrain():Promise<Terrain> {
     sum=(sum+packed[i]+(packed[count+i]<<8))&65535
     heights[i]=LOW+sum/65535*(HIGH-LOW)
   }
+  // The original height map curls up again offshore. Cut a continuous berth
+  // through that lip so the ships float outside the new quay wall.
+  for(let j=Math.floor(row(-1960));j<=Math.ceil(row(-1875));j++)
+    for(let i=Math.floor(column(-580));i<=Math.ceil(column(-3800));i++){
+      const k=j*GRID+i
+      heights[k]=Math.min(heights[k],j>row(-1912)?4.2:-4)
+    }
   // Trim hillsides that would poke through the road between two grid points,
   // and mark the corridor so that no plant grows through a deck.
   for(let i=3;i<count*4;i+=4)ground.data[i]=255
   function clear(s:number,d:number,route:number,away:number){
     const p=road(s,d,route),k=Math.round(row(p.z))*GRID+Math.round(column(p.x))
     if(!(k>=0 && k<count))return
-    heights[k]=Math.min(heights[k],p.y-1.15+Math.max(0,away-18.5)*.32)
+    const slope=Math.max(0,away-18.5)*.32+(route===8?Math.max(0,away-30)*1.45:0)
+    heights[k]=Math.min(heights[k],p.y-1.15+slope)
     if(away<21)ground.data[k*4+3]=0
   }
   for(let s=0;s<LENGTH;s+=5)if(s<TUNNEL[0]-4 || s>TUNNEL[1]+4)for(let d=-24;d<=24;d+=4)clear(s,d,0,Math.abs(d))
-  for(const [i,a] of ROUTES.entries())for(let s=a.from;s<a.to;s+=5)for(let d=-16;d<=16;d+=4)clear(s,8.2+d,i+1,Math.abs(d)+8)
+  for(const [i,a] of ROUTES.entries()){
+    const route=i+1,stops=localStops.filter(q=>q.route===route && route!==12)
+    // Sample in physical metres so the steepest relief and the stretches
+    // where several metres pass per station cannot leak through the deck.
+    for(let s=a.from;s<=a.to;){
+      const p=road(s,8,route),bay=bayWidth(s,route)
+      const apron=stops.some(q=>Math.abs((s-q.s)*p.scale-12)<23)?50:0
+      const verge=route===8?72:0
+      for(let d=-28-apron-verge;d<=44+bay+verge;d+=4)
+        clear(s,d,route,Math.max(0,-d-apron,d-16-bay)+6)
+      s+=Math.min(4,3.5/p.scale)
+    }
+  }
   // Normals in red and green, height near the waterline in blue.
   const shape=new Uint8Array(count*4)
   for(let j=0,i=0;j<GRID;j++)for(let k=0;k<GRID;k++,i++){
@@ -96,7 +117,7 @@ export async function loadTerrain():Promise<Terrain> {
   }
   const block=(x:number,z:number)=>{ground.data[(Math.round(row(z))*GRID+Math.round(column(x)))*4+3]=0}
   return {heights,height:at,sample,block,ground:ground.data,extra:extra.data,light:light.data,
-    maps:{ground:plain(ground),light:plain(light),extra:plain(extra),shape:relief,height}}
+    maps:{ground:plain(ground),light:plain(light),extra:plain(extra),shape:relief,height,streets:streetField()}}
 }
 
 // Which baked sun shadow applies, shared by everything that stands outdoors.
@@ -133,13 +154,15 @@ export function setSun(sky:Sky,rain=0){
 const world=positionWorld.xz
 export const mapUV=(p:typeof world)=>vec2(p.x.negate().sub(EAST),p.y.sub(NORTH)).div(CELL*GRID).add(.5)
 // Distant mountains shade whole valleys, far outside the live shadow map.
-export function mountainShade(terrain:Terrain){
+export function mountainShade(terrain:Terrain,street=false){
   const baked=texture(terrain.maps.light,mapUV(world))
   const sun=mix(float(1),baked.g.mul(sunMix.x).add(baked.b.mul(sunMix.y)),sunMix.x.add(sunMix.y))
   // Slide along the sun's rays, so peaks and valleys share one cloud.
   const under=world.sub(sunDirection.xz.div(sunDirection.y.max(.2)).mul(positionWorld.y))
   const cloud=texture(clouds,under.div(5200).add(vec2(cloudTime.mul(.0016),cloudTime.mul(.0007)))).r
-  return {sun:sun.mul(cloud.mul(cloudShade).oneMinus()),sky:baked.r}
+  const light=sun.mul(cloud.mul(cloudShade).oneMinus())
+  const city=street?streetIllumination(terrain.maps.streets,sunDirection,sunMix):null
+  return {sun:city?light.mul(city.sun):light,sky:baked.r,ambient:city?.ambient??float(1)}
 }
 
 export async function layers(url:string,color:boolean){
@@ -245,13 +268,27 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
       .add(step(11.9,y).mul(step(y,12.4)).mul(step(x,5.2)))
     return {white:white.mul(step(x,7.4)),amber:line(x,.16,.055).mul(clear)}
   }
-  const s1=street(da,db),s2=street(db,da),gridded=smoothstep(.85,.95,extra.r).mul(step(-1130,world.y)).mul(blur)
+  const district=smoothstep(.85,.95,extra.r).mul(step(-1130,world.y))
+  // Do not carry the background street grid down a cutting. Preserve the
+  // scanned rock on cliffs and seed the shallower banks with ground cover.
+  const bank=smoothstep(.006,.029,slope.dot(slope)).mul(district)
+  const s1=street(da,db),s2=street(db,da),gridded=district.mul(blur).mul(classes.a)
   const tar=vec3(.088,.089,.092).mul(broad.mul(.5).add(.75)).mul(pick(colors,vec2(world.div(5)),5).g.mul(.8).add(.6))
   const paved=mix(mix(tar,vec3(.5,.5,.48),s1.white.add(s2.white).min(1).mul(gridded).mul(.8)),vec3(.5,.33,.05),s1.amber.add(s2.amber).min(1).mul(gridded).mul(.8))
-  ground=mix(ground,paved,extra.r.mul(steep.oneMinus()))
+  // Sawn concrete paving outside the side-street kerbs. Filter the joints
+  // with the same derivatives as the linework at grazing angles.
+  const tiles=across.div(vec2(1.45,2.9)).fract().sub(.5).abs()
+  const joint=tiles.x.max(tiles.y)
+  const seam=smoothstep(float(.49).sub(wide.mul(.3)),.5,joint).mul(smoothstep(.6,.02,wide))
+  const stonework=smoothstep(7.08,7.39,da.min(db)).max(classes.a.oneMinus()).mul(district)
+  const pavers=tar.mul(vec3(2.07,2.04,1.94)).mul(seam.mul(.52).oneMinus())
+  const pavement=mix(paved,pavers,stonework)
+  const turf=grass.mul(vec3(.71,.9,.83)).mul(broad.mul(.84).add(.72))
+  const bankCover=mix(turf,stone,smoothstep(.92,.66,up))
+  ground=mix(ground,mix(pavement,bankCover,bank),extra.r.mul(steep.oneMinus()))
   // Street lamps stand in the same places on every block.
   const spot=(x:T.Node<'float'>,y:T.Node<'float'>,far:number)=>exp(x.sub(7).mul(x.sub(7)).add(y.sub(far).mul(y.sub(far))).div(-70))
-  const lamps=uniform(0),pools=spot(da,db,19).add(spot(db,da,25)).mul(smoothstep(.85,.95,extra.r)).mul(step(-1130,world.y))
+  const lamps=uniform(0),pools=spot(da,db,19).add(spot(db,da,25)).mul(district).mul(bank.oneMinus()).mul(classes.a)
   material.emissiveNode=paved.add(.02).mul(vec3(1,.7,.42)).mul(pools).mul(lamps)
   // Snow settles in the hollows first and slides off steep faces.
   const relief=both(details,4,6,44),hollow=pick(details,vec2(world.div(11)),2).b
@@ -264,9 +301,9 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   const tilt=bump.rg.mul(2).sub(1).mul(economy?.6:mix(float(1),float(.55),far))
   // Rotate the detail into the slope well enough for a height field.
   material.normalNode=transformNormalToView(normalize(vec3(flat.x.sub(tilt.x),flat.y,flat.z.add(tilt.y))))
-  const shade=mountainShade(terrain)
+  const shade=mountainShade(terrain,true)
   const selectOutcrops=createOutcrops(scene,terrain,colors,details,shade)
-  material.aoNode=shade.sky.mul(.75).add(.25)
+  material.aoNode=shade.sky.mul(.75).add(.25).mul(shade.ambient)
   material.receivedShadowNode=Fn(([live]:[T.Node<'float'>])=>float(live).mul(shade.sun)) as unknown as typeof material.receivedShadowNode
   material.envMapIntensity=.9
   const mesh=new T.Mesh(geometry,material)
@@ -295,7 +332,7 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.Box3(),eye=new T.Vector3()
   let detail=0
-  let count=0,firstChanged=0
+  let count=0,changed=false
   function visit(level:number,i:number,j:number,limit:number){
     const n=GRID/PATCH>>level,size=PATCH<<level,k=(j*n+i)*2,m=size*CELL
     const west=(i*size-GRID/2+.5)*CELL+EAST,south=(j*size-GRID/2+.5)*CELL+NORTH
@@ -311,7 +348,7 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     if(count===nodes.count)return
     const x=i*size,y=j*size,step=1<<level
     if(nodes.getX(count)!==x || nodes.getY(count)!==y || nodes.getZ(count)!==step){
-      firstChanged=Math.min(firstChanged,count)
+      changed=true
       nodes.setXYZ(count,x,y,step)
     }
     count++
@@ -324,18 +361,22 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(matrix,camera.coordinateSystem,camera.reversedDepth)
     count=0
-    firstChanged=nodes.count
+    changed=false
     visit(LEVELS-1,0,0,camera.far)
+    const grew=count>geometry.instanceCount
     geometry.instanceCount=count
     mesh.visible=count>0
-    if(firstChanged<count){
+    if(count && (changed || grew)){
+      // A mirror, cockpit and garage can all select tiles before the GPU
+      // consumes an update. The CPU's unchanged prefix can still contain
+      // mirror tiles on the GPU. Send all active triples on a change.
       nodes.clearUpdateRanges()
-      nodes.addUpdateRange(firstChanged*3,(count-firstChanged)*3)
+      nodes.addUpdateRange(0,count*3)
       nodes.needsUpdate=true
     }
     return frustum
   }
-  return {select,mesh,setNight(power:number){lamps.value=power*4.2},colors,details,get patches(){return count}}
+  return {select,mesh,setNight(power:number){lamps.value=power*2.3},colors,details,get patches(){return count}}
 }
 export const quiet=mrt({normalRough:vec4(0)})
 // For rain, snow and mist: leave the motion of whatever is behind them alone.

@@ -1,5 +1,5 @@
 import {specs} from './dynamics.ts'
-import {createMap} from './menuMap.ts'
+import {createMap,nearestStart} from './menuMap.ts'
 
 type Panel='home'|'settings'|'world'|'collection'|'controls'
 const element=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -11,7 +11,8 @@ const bindings=[
   ['Steer','A D / ← →','Left stick'],['Look','Q E / Drag','Right stick'],
   ['Camera','C','Y'],['Handbrake','Space','A'],['Signal','Comma / Period','← →'],
   ['Hazards','H','↓'],['Flash','F','↑'],['Shift down / up','− / +','LB / RB'],
-  ['Reset car','R','X'],['Pause / resume','Esc','Start'],['Inspect plate','Hold P','—']
+  ['Reset car','R','X'],['Pause / resume','Esc','Start'],['Inspect plate','Hold P','—'],
+  ['Map in menu','M','X']
 ]
 
 interface Actions {
@@ -190,7 +191,7 @@ export function createMenu(actions:Actions) {
       return true
     }
     const items=[...panels[panel].querySelectorAll<HTMLElement>('button,input,select')]
-      .filter(x=>x.offsetWidth && !x.matches(':disabled,#atlas button'))
+      .filter(x=>x.offsetWidth && !x.matches(':disabled,#overview button'))
     items.push(panel==='settings'?config:back)
     const index=items.indexOf(current)
     items[index<0?0:(index+(dy||dx)+items.length)%items.length].focus()
@@ -211,6 +212,11 @@ export function createMenu(actions:Actions) {
     for(const [i,key] of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].entries())
       if(down & (1<<(12+i)))navigation(key,true)
   }
-  return {close,reset:()=>setPanel('home'),car,camera,weather,gamepad,navigation,
+  function destination(){
+    if(panel==='world')return select('destination').selectedIndex
+    const {s,route}=actions.location()
+    return nearestStart(s,route)
+  }
+  return {close,reset:()=>setPanel('home'),car,camera,weather,gamepad,navigation,destination,
     get home(){return panel==='home'}}
 }

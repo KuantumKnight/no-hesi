@@ -386,7 +386,7 @@
     "license": "CC BY-NC 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
     "modifications": "User-supplied model. Baked metric exterior only, removed cabins, textures and buried surfaces, isolated lamps, recolored trim, instanced the running gear and simplified distance levels.",
-    "sha256": "8f5da72e0e79e343d6ac19edc1a7b2f6fa7b0791c7ff4e07f822539bee4be798"
+    "sha256": "9d34be752ff3b342ccb53afe145836a5f0759592904489e5a18c2943e4c286cf"
   },
   {
     "file": "cars/190e.glb",
@@ -515,6 +515,28 @@
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "modifications": "Original 2K panorama.",
     "sha256": "d66e08231e9c09ca40c6d035214ae8efb638782745c82addbb2a063fa32cabef"
+  },
+  {
+    "file": "map/sky-day.webp",
+    "title": "Kloofendal partly cloudy sky, visible panorama",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Cropped 4K sky, capped radiance, log RGB encoded in lossless WebP by scripts/sky-detail.mjs.",
+    "sha256": "64fd6e1e2f6dcb2b283d0f6031dfe00df9e3c02068e6ec337cacf33d3a7be119"
+  },
+  {
+    "file": "map/sky-sunset.webp",
+    "title": "Qwantani sunset, visible panorama",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/qwantani_sunset_puresky_4k.hdr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Cropped 4K sky, capped radiance, log RGB encoded in lossless WebP by scripts/sky-detail.mjs.",
+    "sha256": "54001eed3fddfed5ebc6238c8b1d12bbf919ea3693adb3bceea4858a3ff76351"
   },
   {
     "file": "map/sky-night.hdr",
@@ -979,6 +1001,86 @@
     "title": "tunnel.mp3",
     "author": "djericmark",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "file": "sound/engines/competition.mp3",
+    "title": "BMW M4 Competition 450hp Acceleration (F82, S55)",
+    "author": "LA VLOGS",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://commons.wikimedia.org/wiki/File:BMW_M4_Competition_-_engine_and_exhaust_sound_(YouTube_cURoZmhp53c).opus",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "1286eec284c5c8e303789d8e108450d73dfd375f1893d8ce0fb7108d575494c1"
+  },
+  {
+    "file": "sound/engines/competition.mp3",
+    "title": "BMW M3 G80 Competition with M Power Sound (S58)",
+    "author": "FiExhaust",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "1286eec284c5c8e303789d8e108450d73dfd375f1893d8ce0fb7108d575494c1"
+  },
+  {
+    "file": "sound/engines/competition.mp3",
+    "title": "AUDIO M4 WAV",
+    "author": "Andreabarata",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://freesound.org/people/Andreabarata/sounds/335345/",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "1286eec284c5c8e303789d8e108450d73dfd375f1893d8ce0fb7108d575494c1"
+  },
+  {
+    "file": "sound/engines/wing.mp3",
+    "title": "BMW F8X M4 GTS x Fi Exhaust (S55)",
+    "author": "FiExhaust",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://commons.wikimedia.org/wiki/File:BMW_M4_GTS_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_bigVKnaP69Q).opus",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "6dfa8868eab217d1e02a71cc23fbde2bd7d7f452f32f50d6f2f82023a41b9832"
+  },
+  {
+    "file": "sound/engines/rx8.mp3",
+    "title": "MAZDA RX8 FULL GAS",
+    "author": "cz125cz125",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://commons.wikimedia.org/wiki/File:Mazda_RX-8_-_engine_and_exhaust_sound_(YouTube_u-Lc2Nt3OR8).opus",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "545263255175e28594fce2f0b427b74987f85af55b0bdcbfcb1d0a76842fd87b"
+  },
+  {
+    "file": "sound/engines/supra.mp3",
+    "title": "Import car revs on Chassis Dyno with Turbo (Toyota Supra)",
+    "author": "editboy23",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://freesound.org/people/editboy23/sounds/496171/",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sha256": "5d74cbae493c8c89aa297874446f2541544a1c3d2c428bd209194b4768dec28e"
+  },
+  {
+    "file": "sound/engines/911.mp3",
+    "title": "Porsche 911 GT3 992",
+    "author": "Mr.Alexandre",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://commons.wikimedia.org/wiki/File:Porsche_992_-_engine_and_exhaust_sound_(YouTube_PqvY5ONBjxw).opus",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "sha256": "edf716ae02959626137755b99507b7b79d03faad8cfe99d7cca751a2ec71a63b"
+  },
+  {
+    "file": "sound/engines/911.mp3",
+    "title": "vehicle car porsche 911 revving engine motor boxer",
+    "author": "jerry.berumen",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed.",
+    "source": "https://freesound.org/people/jerry.berumen/sounds/772802/",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "edf716ae02959626137755b99507b7b79d03faad8cfe99d7cca751a2ec71a63b"
   },
   {
     "file": "fonts/title.ttf",

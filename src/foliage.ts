@@ -51,12 +51,12 @@ export async function foliage(terrain:Terrain,atlas:keyof typeof fadeLength,rows
   const exposed=varying(light.rgb.dot(channel)),sky=varying(light.r)
   const sunLocal=varying(vec3(right.dot(sun),sun.y,toCamera.dot(sun.xz)))
   const snow=smoothstep(.06,.58,facing.y.add(positionGeometry.y.mul(.21)).add(kind.z.sub(1).mul(.93))).mul(smoothstep(.1,.55,kind.z))
-  const green=mix(vec3(.52,.88,1.02),vec3(1.34,1.39,.87),kind.w)
+  const green=mix(vec3(.48,.8,1.04),vec3(1.08,1.15,.93),kind.w)
   const tint=atlas==='tree'?green:mix(green,vec3(1.24,1.14,.92),smoothstep(3.4,4,kind.y).mul(smoothstep(4,4.6,kind.y).oneMinus()))
   // The lower branches are shaded by neighbouring trees. Upper branches
   // see more skylight, especially near the outer edges of the crown.
   const top=positionGeometry.y
-  const depth=top.mul(top).mul(.91).add(positionGeometry.x.abs().mul(.23)).add(.41)
+  const depth=top.mul(top).mul(.78).add(positionGeometry.x.abs().mul(.23)).add(.39)
   // Diffuse reflection plus a softer transmitted component on backlit sprays.
   // Keep the shaded side of the crown visible even when each individual
   // twig occupies less than a pixel in the atlas mip levels.

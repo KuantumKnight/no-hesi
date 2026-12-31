@@ -1,12 +1,14 @@
+import {createAtlas} from './atlas.ts'
 import {createResolution} from './resolution.ts'
 import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
-import {follow,STARTS,wrap,districtName,BRIDGES,TUNNEL} from './road.ts'
+import {follow,isLocal,STARTS,wrap,districtName,BRIDGES,TUNNEL} from './road.ts'
 import {createPresentation} from './presentation.ts'
 import {createHud} from './hud.ts'
 import {createMenu} from './menu.ts'
+import {nearestStart} from './menuMap.ts'
 import {PAUSE_MOVES} from './showcase.ts'
 import {jolt} from './style.ts'
 import {lit} from './signals.ts'
@@ -72,6 +74,8 @@ function controls(pad:Gamepad|null|undefined):DriverInput {
 async function main() {
   const profileGPU=test && params.get('test')!=='frames'
   const canvas=document.querySelector('canvas')!
+  // Audio loads alongside the world. Never block driving on a sound device.
+  void audio.prepare().catch(e=>console.warn('Audio will retry on Start drive',e))
   const view=await createView(canvas,profileGPU)
   caption.textContent='Loading car'
   const vendor=view.adapter?.vendor
@@ -86,7 +90,14 @@ async function main() {
     const ds=s-frame.player.s
     frame.player.s=s
     frame.player.route=route
-    for(const car of frame.traffic){car.s=wrap(car.s+ds);car.route=car.d>0?follow(car.s,car.d,route).route:0}
+    if(ds || frame.player.route!==current.player.route){
+      // Keep a local street's counterflow off the ramp in camera previews.
+      frame.traffic=frame.traffic.filter(car=>!isLocal(car.route) && !(isLocal(route) && car.d<5.45))
+      for(const car of frame.traffic){
+        car.s=wrap(car.s+ds)
+        car.route=car.d>0?follow(car.s,car.d,route).route:0
+      }
+    }
     return frame
   }
   let mode=0, started=false, playing=false, dirty=true, last=0
@@ -223,6 +234,7 @@ async function main() {
     }
   }
   function showCar(){
+    audio.preloadEngine(selectedCar)
     if(preview){
       const id=specs[selectedCar].id
       choice.replaceChildren(new Option('Normal game mix','shared'))
@@ -274,22 +286,31 @@ async function main() {
     dirty=true
     settle=20
   }
-  place.onchange=()=>{
-    const {s,route,name}=STARTS[+place.value]
+  const driveMenu=createMenu({setCar,cycleCar,cycleView,elevation:view.terrain.height,location:()=>current.player,
+    redraw:()=>{dirty=true;settle=10}})
+  function choosePlace(index:number){
+    const {s,route,name}=STARTS[index]
+    place.selectedIndex=index
     travel(s,route)
     document.querySelector('#location b')!.textContent=name
   }
-  const driveMenu=createMenu({setCar,cycleCar,cycleView,elevation:view.terrain.height,location:()=>current.player,
-    redraw:()=>{dirty=true;settle=10}})
+  place.onchange=()=>choosePlace(place.selectedIndex)
+  const atlas=createAtlas(view.terrain,index=>{
+    choosePlace(index)
+    driveMenu.reset()
+    drive.focus({preventScroll:true})
+  },()=>started?current.player:undefined,driveMenu.destination)
   const startAt=params.get('start')
   if(startAt!==null && Number.isFinite(+startAt)){
-    const route=Number(params.get('route')??0)
-    const index=STARTS.findIndex(p=>p.s===+startAt && p.route===route)
-    if(index>=0)place.selectedIndex=index
-    travel(+startAt,route)
+    const s=wrap(+startAt),route=follow(s,7.3,Number(params.get('route'))||0).route
+    const index=nearestStart(s,route)
+    if(STARTS[index].s===s && STARTS[index].route===route)choosePlace(index)
+    else{
+      place.selectedIndex=index
+      travel(s,route)
+    }
   }else{
-    place.selectedIndex=STARTS.findIndex(p=>p.name==='Rocha Strait Bridge')
-    place.dispatchEvent(new Event('change'))
+    choosePlace(STARTS.findIndex(p=>p.name==='Rocha Strait Bridge'))
   }
   const requested=params.get('car')
   let selectedQuality=quality.value
@@ -439,7 +460,7 @@ async function main() {
   }
   const hud=createHud(()=>recall('records'),text=>remember('records',text))
   const scoring=document.querySelector<HTMLInputElement>('#scoring')!
-  scoring.checked=recall('scoring')!=='off'
+  scoring.checked=recall('scoring')==='on'
   hud.setEnabled(scoring.checked)
   function showResults(){
     const {enabled,score,combo,records,lastPass}=hud.summary
@@ -592,6 +613,15 @@ async function main() {
       if(playing)e.preventDefault()
       return
     }
+    if(atlas.dialog.open){
+      if(e.code==='KeyM' && !e.ctrlKey && !e.metaKey && !e.altKey)atlas.dialog.close()
+      return
+    }
+    if(!playing && !drive.disabled && e.code==='KeyM' && !inspectingPlate && !e.ctrlKey && !e.metaKey && !e.altKey){
+      e.preventDefault()
+      document.getElementById('openMap')!.click()
+      return
+    }
     if(e.code==='Escape') {
       if(inspectingPlate)showPlate(false)
       else if(driveMenu.close())e.preventDefault()
@@ -604,7 +634,6 @@ async function main() {
         if(e.code==='KeyP' && !drive.disabled)showPlate(true)
         if(e.code==='KeyC')cycleView()
       }
-      if(e.code==='KeyM' && driveMenu.home)document.querySelector<HTMLButtonElement>('#world')!.click()
       if(e.code==='KeyK' && driveMenu.home)document.querySelector<HTMLButtonElement>('#bindings')!.click()
       if(e.code.startsWith('Arrow') && driveMenu.navigation(e.code))e.preventDefault()
       if(e.code==='Enter'&&document.activeElement===document.body && driveMenu.home)enter(true)
@@ -641,7 +670,7 @@ async function main() {
       if(playing || value<.75 || value>1 || !Number.isFinite(value))throw RangeError('Invalid test resolution')
       adapt(value)
     },
-    state:()=>({frame:current,mode,playing,audio:audio.state(),calls:view.renderer.info.render.drawCalls,triangles:view.renderer.info.render.triangles}),
+    state:()=>({frame:current,mode,playing,audio:audio.state(),engine:audio.engine(),calls:view.renderer.info.render.drawCalls,triangles:view.renderer.info.render.triangles}),
     clear(){ms.length=cpu.length=passes.length=view.gpu.length=0},
     prepareAudio:()=>audio.start(),
     queueTape(first:number,inputs:DriverInput[]){
@@ -677,7 +706,9 @@ async function main() {
     const down=pressed&~padButtons
     padButtons=pressed
     if(!(pressed & 1))waitForRelease=false
-    if(down & (1<<9))enter(!playing)
+    if(atlas.dialog.open){
+      if(down)atlas.gamepad(down)
+    }else if(down & (1<<9))enter(!playing)
     else if(down && !playing && !drive.disabled && !inspectingPlate)driveMenu.gamepad(down)
     if(playing){
       if(down & (1<<3))cycleView()

@@ -18,6 +18,8 @@ const catalog=[
   ...await load('map'),
   ...port.map(p=>({...p,file:p.file.replace('public/',''),modifications:'Used in the port texture atlas.'})),
   ...surface.map(({creator,...e})=>({...e,title:e.file.split('/')[1],author:creator,licenseUrl:cc0})),
+  ...(await load('engine-sounds')).map(({cars,url,license,...e})=>({file:'sound/engines/'+cars[0]+'.mp3',...e,source:url,license,
+    licenseUrl:license==='CC0 1.0'?cc0:'https://creativecommons.org/licenses/by/'+license.slice(6)+'/'})),
   ...['title','sans'].map((id,i)=>({file:'fonts/'+id+'.ttf',title:i?'Barlow SemiBold':'Barlow Condensed ExtraBold Italic',author:'The Barlow Project Authors',
     source:'https://github.com/jpt/barlow',url:'https://raw.githubusercontent.com/google/fonts/main/ofl/'+(i?'barlow/Barlow-SemiBold.ttf':'barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf'),
     license:'SIL OFL 1.1',licenseUrl:'/fonts/OFL-'+id+'.txt',modifications:'Original font file.'})),

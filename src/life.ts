@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {attribute,cos,float,Fn,fract,hash,mix,normalGeometry,positionGeometry,sin,smoothstep,step,transformNormalToView,uniform,varying,vec3} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {heightNode,mountainShade,STREETS,type Terrain} from './landscape.ts'
+import {streetGrade} from './metroClearance.ts'
 import {rainfall} from './weather.ts'
 
 // Cars and people on the side streets. Each one follows a straight run of
@@ -41,7 +42,8 @@ export function createLife(scene:T.Object3D,terrain:Terrain,clearance:(x:number,
       let start=NaN,near=999
       for(let t=from;t<=to;t+=6){
         const [x,z]=along?spot(t,across):spot(across,t),room=clearance(x,z)
-        const open=z>-1100 && t<to && terrain.sample(terrain.extra,0,x,z)>.95 && room>13 && room<far+40 && terrain.height(x,z)>=14
+        const open=z>-1100 && t<to && terrain.sample(terrain.extra,0,x,z)>.95 && room>13 && room<far+40 &&
+          terrain.height(x,z)>=14 && streetGrade(terrain.height,x,z)<.055
         if(open){if(Number.isNaN(start))start=t;near=Math.min(near,room);continue}
         if(!Number.isNaN(start) && t-start>100 && near<far){
           // Keep right: travel towards +t on one side of the street, -t on the other.

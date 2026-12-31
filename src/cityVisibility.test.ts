@@ -1,7 +1,23 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
-import {cityShadows,parkedCars} from './cityVisibility.ts'
+import {buildingOcclusion,cityShadows,parkedCars} from './cityVisibility.ts'
+
+test('solid building interiors hide cars without blocking sightlines over roofs, beneath gaps or around corners',()=>{
+  const blocked=buildingOcclusion([{x:-40,y:35,z:0,w:44,h:40,l:42,turn:.14}])
+  const eye=new T.Vector3(-40,18,-80),car=new T.Sphere(new T.Vector3(-40,18,80),3)
+  assert.ok(blocked(eye,car))
+  eye.y=130
+  assert.ok(!blocked(eye,car))
+  eye.y=car.center.y=12
+  assert.ok(!blocked(eye,car))
+  eye.y=car.center.y=25
+  eye.x=car.center.x=-18
+  assert.ok(!blocked(eye,car))
+  eye.x=car.center.x=-40
+  car.radius=4
+  assert.ok(!blocked(eye,car))
+})
 
 test('sun batches keep box dimensions, off-camera edges and enough travel between uploads',()=>{
   const scene=new T.Scene(),casters=cityShadows(scene)

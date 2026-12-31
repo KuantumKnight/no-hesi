@@ -151,14 +151,14 @@ kbd:last-of-type {margin-right:.55em}
 #lineup button[aria-pressed=true] {border-color:var(--hot);box-shadow:inset 4px 0 var(--fire)}
 #lineup button:hover {border-color:white}
 #lineup small {color:#c3d1e4;font-size:.83em}
-#atlas {position:relative;margin:0 0 .5em;aspect-ratio:1.87;isolation:isolate;overflow:hidden;
+#overview {position:relative;margin:0 0 .5em;aspect-ratio:1.87;isolation:isolate;overflow:hidden;
   background:radial-gradient(ellipse at 54% 60%,#203c50,#0c1c2d);border-radius:4px}
-#atlas canvas {display:block;width:100%}
-#atlas button,#atlas i {position:absolute;transform:translate(-50%,-50%);width:7%;aspect-ratio:1;border-radius:50%}
-#atlas i {pointer-events:none;border:2px solid #60edf9;background:#49d4fa35;box-shadow:0 0 16px #49d4fa6b}
-#atlas button:is(:focus-visible,:hover) {z-index:1}
-#atlas button::after {content:'';width:31%;height:31%;border-radius:50%;background:#0b1c25;border:2px solid white;box-shadow:0 1px 6px #000a}
-#atlas button[aria-pressed=true]::after,#atlas button:hover::after {background:#ff652b;box-shadow:0 0 0 4px #ff642b74;width:44%;height:44%}
+#overview canvas {display:block;width:100%}
+#overview button,#overview i {position:absolute;transform:translate(-50%,-50%);width:7%;aspect-ratio:1;border-radius:50%}
+#overview i {pointer-events:none;border:2px solid #60edf9;background:#49d4fa35;box-shadow:0 0 16px #49d4fa6b}
+#overview button:is(:focus-visible,:hover) {z-index:1}
+#overview button::after {content:'';width:31%;height:31%;border-radius:50%;background:#0b1c25;border:2px solid white;box-shadow:0 1px 6px #000a}
+#overview button[aria-pressed=true]::after,#overview button:hover::after {background:#ff652b;box-shadow:0 0 0 4px #ff642b74;width:44%;height:44%}
 #travel {width:100%;background:#e84b17;gap:1em;padding:.64em;margin:.7em 0;border-radius:3px}
 #travel:disabled {opacity:.6}
 #travel:hover {background:#ff662d}
@@ -267,8 +267,8 @@ td:nth-child(2),td:nth-child(3) {color:#cfdbeb}
 .heading {display:flex;align-items:center;justify-content:space-between;padding-right:4.6cqw}
 .heading h2 {padding-block:.52em .45em}
 #driving {padding-top:1em}
-#bindings {gap:.45em;font-size:.92em;padding:.53em .76em;border:1px solid #ffffff40;border-radius:4px}
-#bindings:hover {background:#ffffff19}
+:is(#bindings,#openMap) {gap:.45em;font-size:.92em;padding:.53em .76em;border:1px solid #ffffff40;border-radius:4px}
+:is(#bindings,#openMap):hover {background:#ffffff19}
 .tuning {
   --step:2.14em;--tint:#62ffc1;
   display:grid;grid-template-columns:1fr auto auto;align-items:center;

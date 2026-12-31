@@ -1,0 +1,1395 @@
+{
+  "avenue": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 13884,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 362,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 0.9375,
+          "width": 1200,
+          "height": 750,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 195,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 194,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.8125,
+          "width": 1040,
+          "height": 650,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 195,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 791,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 958,
+              "scale": 0.8125,
+              "width": 1040,
+              "height": 650,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 860,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": [
+          [
+            883,
+            14245,
+            33.4,
+            9.4
+          ]
+        ]
+      },
+      "frame": {
+        "n": 668,
+        "mean": 14.948,
+        "p50": 12.6,
+        "p95": 20.9,
+        "p99": 29.2,
+        "max": 33.4
+      },
+      "cpu": {
+        "n": 668,
+        "mean": 9.541,
+        "p50": 9,
+        "p95": 13.2,
+        "p99": 14.9,
+        "max": 15.4
+      },
+      "gpu": {
+        "n": 666,
+        "mean": 13.275,
+        "p50": 12.65,
+        "p95": 17.04,
+        "p99": 18.35,
+        "max": 21.95
+      },
+      "fps": 66.9,
+      "over20": 87,
+      "over33": 1,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 17967,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 363,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 222,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 1048,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 826,
+        "mean": 12.083,
+        "p50": 12.5,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 20.9
+      },
+      "cpu": {
+        "n": 826,
+        "mean": 11.233,
+        "p50": 10.4,
+        "p95": 14.8,
+        "p99": 16.2,
+        "max": 24
+      },
+      "gpu": {
+        "n": 825,
+        "mean": 10.488,
+        "p50": 10.29,
+        "p95": 14.02,
+        "p99": 15.73,
+        "max": 17.1
+      },
+      "fps": 82.8,
+      "over20": 4,
+      "over33": 0,
+      "errors": []
+    }
+  ],
+  "markings": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 12607,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 362,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 0.9375,
+          "width": 1200,
+          "height": 750,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 139,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 190,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.875,
+          "width": 1120,
+          "height": 700,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 139,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 852,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 862,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": [
+          [
+            778,
+            14237,
+            33.4,
+            9.9
+          ],
+          [
+            881,
+            14245,
+            37.6,
+            10.9
+          ]
+        ]
+      },
+      "frame": {
+        "n": 672,
+        "mean": 14.89,
+        "p50": 12.6,
+        "p95": 25,
+        "p99": 29.3,
+        "max": 37.6
+      },
+      "cpu": {
+        "n": 672,
+        "mean": 9.198,
+        "p50": 8.7,
+        "p95": 13,
+        "p99": 14.8,
+        "max": 15.7
+      },
+      "gpu": {
+        "n": 675,
+        "mean": 13.828,
+        "p50": 13.11,
+        "p95": 17.5,
+        "p99": 18.61,
+        "max": 21.95
+      },
+      "fps": 67.2,
+      "over20": 79,
+      "over33": 2,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 17302,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 361,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 226,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 1019,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 793,
+        "mean": 12.592,
+        "p50": 12.5,
+        "p95": 16.7,
+        "p99": 17.4,
+        "max": 29.2
+      },
+      "cpu": {
+        "n": 793,
+        "mean": 11.71,
+        "p50": 11.1,
+        "p95": 15.8,
+        "p99": 17.5,
+        "max": 27.6
+      },
+      "gpu": {
+        "n": 792,
+        "mean": 10.811,
+        "p50": 10.55,
+        "p95": 14.29,
+        "p99": 15.47,
+        "max": 21.5
+      },
+      "fps": 79.4,
+      "over20": 7,
+      "over33": 0,
+      "errors": []
+    }
+  ],
+  "terrain": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 12441,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 363,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 0.875,
+          "width": 1120,
+          "height": 700,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 135,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 302,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 170,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.75,
+          "width": 960,
+          "height": 600,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 135,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 302,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 467,
+              "scale": 0.8125,
+              "width": 1040,
+              "height": 650,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 694,
+              "scale": 0.75,
+              "width": 960,
+              "height": 600,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 828,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 658,
+        "mean": 15.181,
+        "p50": 12.6,
+        "p95": 25,
+        "p99": 29.2,
+        "max": 33.3
+      },
+      "cpu": {
+        "n": 658,
+        "mean": 9.131,
+        "p50": 8.6,
+        "p95": 12.9,
+        "p99": 14.1,
+        "max": 15
+      },
+      "gpu": {
+        "n": 657,
+        "mean": 14.059,
+        "p50": 13.63,
+        "p95": 18.15,
+        "p99": 20.32,
+        "max": 21.36
+      },
+      "fps": 65.9,
+      "over20": 107,
+      "over33": 0,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 15885,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 360,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 205,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 1038,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 833,
+        "mean": 12.002,
+        "p50": 12.5,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 20.8
+      },
+      "cpu": {
+        "n": 833,
+        "mean": 11.138,
+        "p50": 10.4,
+        "p95": 15.1,
+        "p99": 15.8,
+        "max": 19.9
+      },
+      "gpu": {
+        "n": 832,
+        "mean": 10.314,
+        "p50": 10.16,
+        "p95": 12.26,
+        "p99": 13.37,
+        "max": 14.55
+      },
+      "fps": 83.3,
+      "over20": 2,
+      "over33": 0,
+      "errors": []
+    }
+  ],
+  "trees": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 11760,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 363,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1280,
+          "height": 800,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [],
+          "shadowPasses": 191,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.875,
+          "width": 1120,
+          "height": 700,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 621,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 1400,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 841,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": [
+          [
+            434,
+            14215,
+            33.4,
+            8.8
+          ],
+          [
+            504,
+            14219,
+            33.4,
+            6.7
+          ],
+          [
+            631,
+            14227,
+            41.6,
+            10
+          ],
+          [
+            1265,
+            14275,
+            33.4,
+            7.3
+          ]
+        ]
+      },
+      "frame": {
+        "n": 650,
+        "mean": 15.368,
+        "p50": 16.6,
+        "p95": 25,
+        "p99": 33.2,
+        "max": 41.6
+      },
+      "cpu": {
+        "n": 650,
+        "mean": 8.681,
+        "p50": 8,
+        "p95": 12.9,
+        "p99": 13.9,
+        "max": 17.8
+      },
+      "gpu": {
+        "n": 654,
+        "mean": 14.731,
+        "p50": 14.16,
+        "p95": 18.22,
+        "p99": 18.94,
+        "max": 20.25
+      },
+      "fps": 65.1,
+      "over20": 105,
+      "over33": 4,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 15109,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 362,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 243,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 1093,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 850,
+        "mean": 11.747,
+        "p50": 12.5,
+        "p95": 16.7,
+        "p99": 16.7,
+        "max": 25
+      },
+      "cpu": {
+        "n": 850,
+        "mean": 10.909,
+        "p50": 10.1,
+        "p95": 14.7,
+        "p99": 16.3,
+        "max": 22.2
+      },
+      "gpu": {
+        "n": 850,
+        "mean": 10.295,
+        "p50": 10.03,
+        "p95": 13.76,
+        "p99": 15.07,
+        "max": 17.3
+      },
+      "fps": 85.1,
+      "over20": 2,
+      "over33": 0,
+      "errors": []
+    }
+  ],
+  "release": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 13443,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 362,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1280,
+          "height": 800,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [],
+          "shadowPasses": 198,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.9375,
+          "width": 1200,
+          "height": 750,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 1408,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 850,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": [
+          [
+            1416,
+            14288,
+            62.5,
+            10.1
+          ]
+        ]
+      },
+      "frame": {
+        "n": 652,
+        "mean": 15.314,
+        "p50": 16.6,
+        "p95": 25,
+        "p99": 33.2,
+        "max": 62.5
+      },
+      "cpu": {
+        "n": 652,
+        "mean": 8.54,
+        "p50": 8.1,
+        "p95": 12.2,
+        "p99": 13.3,
+        "max": 14.6
+      },
+      "gpu": {
+        "n": 649,
+        "mean": 14.737,
+        "p50": 14.22,
+        "p95": 18.02,
+        "p99": 18.22,
+        "max": 19.2
+      },
+      "fps": 65.3,
+      "over20": 75,
+      "over33": 1,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 17478,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 361,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 247,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 1117,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 870,
+        "mean": 11.482,
+        "p50": 12.5,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 25
+      },
+      "cpu": {
+        "n": 870,
+        "mean": 10.661,
+        "p50": 9.8,
+        "p95": 14.2,
+        "p99": 15.1,
+        "max": 27.5
+      },
+      "gpu": {
+        "n": 869,
+        "mean": 10.177,
+        "p50": 10.03,
+        "p95": 13.43,
+        "p99": 15.14,
+        "max": 17.24
+      },
+      "fps": 87.1,
+      "over20": 1,
+      "over33": 0,
+      "errors": []
+    }
+  ],
+  "startup": {
+    "before": {
+      "n": 360,
+      "max": 141.59999999999854,
+      "first": [
+        91.60000000000218,
+        12.5,
+        20.799999999999272,
+        25.099999999998545,
+        16.600000000002183,
+        29.200000000000728,
+        25,
+        20.799999999999272
+      ],
+      "median": 12.5,
+      "index": 55,
+      "over33": 2
+    },
+    "after": [
+      {
+        "n": 349,
+        "max": 33.29999999999927,
+        "first": [
+          33.29999999999927,
+          16.700000000000728,
+          16.700000000000728,
+          16.69999999999709,
+          12.5,
+          20.80000000000291,
+          16.69999999999709,
+          16.600000000002183
+        ],
+        "median": 12.5,
+        "index": 0,
+        "over33": 0
+      },
+      {
+        "n": 363,
+        "max": 33.400000000001455,
+        "first": [
+          33.400000000001455,
+          20.799999999999272,
+          12.5,
+          16.600000000002183,
+          12.5,
+          16.69999999999709,
+          16.600000000002183,
+          16.700000000000728
+        ],
+        "median": 12.5,
+        "index": 0,
+        "over33": 1
+      }
+    ]
+  }
+}

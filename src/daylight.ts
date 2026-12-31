@@ -19,7 +19,7 @@ aim('day')
 const looks={
   day:{sun:0xfff2dc,power:3.55,sky:0xbddfff,ground:0x918578,fill:.51,world:.69,exposure:.84,shadow:.96},
   sunset:{sun:0xff9347,power:3.6,sky:0xa7b6e6,ground:0x5b463c,fill:.22,world:.3,exposure:.9,shadow:.95},
-  night:{sun:0x9fb8e6,power:.31,sky:0x536fa0,ground:0x1f2a3b,fill:.21,world:.08,exposure:1.48,shadow:.6}
+  night:{sun:0x9fb8e6,power:.31,sky:0x637eab,ground:0x29374c,fill:.24,world:.095,exposure:1.48,shadow:.6}
 }
 
 export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean,
@@ -78,7 +78,8 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
   let current:Sky='day',night=0,wet=0
   function setSky(sky:Sky,rain=0){current=sky;wet=rain;night=sky==='night'?1:0;aim(sky);invalidate()}
   // `sunlit` is the baked mountain shadow at the car, 0 to 1.
-  function update(frame:Frame,sunlit:number) {
+  const citySky=new T.Color(0x98b1d2),reflected=new T.Color(0x957764)
+  function update(frame:Frame,sunlit:number,urban=0) {
     const {s,d,model,route=0}=frame.player
     const inside=route?-100:Math.min(s-TUNNEL[0],TUNNEL[1]-s)
     const enclosed=T.MathUtils.smoothstep(inside,-4,24)
@@ -92,9 +93,9 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     const look=looks[current]
     sun.color.setHex(look.sun)
     sun.intensity=look.power*outside*(1-.88*wet)
-    sky.color.setHex(look.sky)
-    sky.groundColor.setHex(look.ground)
-    sky.intensity=look.fill*outside*(1-.4*cover)*(1+.9*wet)+.5*enclosed
+    sky.color.setHex(look.sky).lerp(citySky,urban)
+    sky.groundColor.setHex(look.ground).lerp(reflected,urban)
+    sky.intensity=(look.fill+urban*.14)*outside*(1-.4*cover)*(1+.9*wet)+.5*enclosed
     scene.environmentIntensity=look.world*outside*(1+.45*wet)*(1-.35*cover)*(.72+.28*sunlit)+.043*enclosed
     // Eyes open up inside the tunnel and in the shadow of the mountains.
     renderer.toneMappingExposure=look.exposure*(1+(1-sunlit)*.22*outside)+enclosed*(night?.1:.62)

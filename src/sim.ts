@@ -1,5 +1,5 @@
 import { advance, clamp, DT, specs, newCar, type Car } from './dynamics.ts'
-import { apart, distance, EDGE, follow, fork, LANES, LENGTH, rightEdge, road, ROUTES, transfer, wrap } from './road.ts'
+import { parkingBays, apart, distance, EDGE, follow, fork, green, isLocal, LANES, LENGTH, localMetres, localStops, phase, rightEdge, road, ROUTES, transfer, wrap } from './road.ts'
 import { temperaments, variety } from './temperament.ts'
 import type { CarPose, Player, TickInput, TrafficPose, Frame } from './types.ts'
 
@@ -65,7 +65,7 @@ export function beat(bar: number, lane: number) {
 function rhythm(cars: Traffic[], p: Player, tick: number) {
   const places = new Map<Traffic, {off: number, to: number}>()
   const taken = LANES.map(() => new Set<number>()), spare: {a: Traffic, bar: number}[] = []
-  if (p.speed*Math.cos(p.yaw) < 24) return places
+  if (isLocal(p.route) || p.speed*Math.cos(p.yaw) < 24) return places
   const origin = RHYTHM*tick*DT
   // Nobody leaves the player's own lane just because they are coming.
   const mine = LANES.findIndex(d => Math.abs(d - p.d) < 1.9)
@@ -115,6 +115,8 @@ interface Traffic extends TrafficPose {
   aside?: number // Seconds left of trying to clear the lane
   refused?: number // Seconds left of deliberately staying put
   pressure?: number // Seconds the player has been on this car's bumper
+  corner?: number // Metres along the side street, negative on entry, positive on exit
+  indicating?: boolean // Distinguish route and intersection turns from lane changes
 }
 
 function populate(seed: number) {
@@ -177,9 +179,10 @@ function populate(seed: number) {
 // Ask whoever is directly ahead to let the player by. Some need asking twice,
 // some refuse, and racers take it as a challenge.
 function flash(cars: Traffic[], p: Player, tick: number) {
+  if (isLocal(p.route)) return
   let nearest: Traffic | undefined, gap = 140
   for (const a of cars) {
-    if (a.dir < 0 || Math.abs(apart(p.s, p, a)) > 2) continue
+    if (a.dir < 0 || isLocal(a.route) || Math.abs(apart(p.s, p, a)) > 2) continue
     const ds = distance(a.s, p.s)
     if (ds > 0 && ds < gap) {
       gap = ds
@@ -197,6 +200,123 @@ function flash(cars: Traffic[], p: Player, tick: number) {
   else nearest.refused = 7
 }
 
+// Stations span different physical distances on each deck. Brake and turn
+// in metres so all streets have the same clearance at the stop bar.
+const streets = ROUTES.map(({local,from,to,ramp,limit,entry,rejoin},i) => {
+  if (!local) return
+  const route=i+1
+  const stops = localStops.filter(stop=>stop.route===route).map(({s})=>({
+    s, at:localMetres(s,route), scale:road(s,0,route).scale
+  })).sort((a,b)=>a.s-b.s)
+  return {route,from,to,ramp,limit,entry,rejoin,stops,first:stops[0],last:stops[stops.length-1]}
+})
+type Street = NonNullable<typeof streets[number]>
+const branches = Array.from({length:ROUTES.length+1},(_,parent) =>
+  ROUTES.flatMap((r,i)=>r.entry===parent ? [i+1] : []))
+const streetExits = branches.map(routes=>routes.filter(isLocal))
+const takesExit = (a:Traffic, route:number) => a.lane > 0 && (!a.highSpeed || !isLocal(route))
+  && (route<=3 ? (a.id*7 + (route-1)*3) % 5 < 2 : chance(a.id,route+13)<.4)
+const DECEL=2.8, SLOW_AT=55
+const streetPace=(id:number,limit:number,rain:number)=>limit*(.9+.1*chance(id,4))*(1-.1*rain)
+
+// The opposite lane connects two side streets and never extends onto a
+// one-way ramp. Both turns are quarter circles tangent to the adjoining lanes.
+const RADIUS = 9, ARC = Math.PI*RADIUS/2, PAD = 43 + LANES[0] - RADIUS, TURN = PAD + ARC
+const INBOUND=12-2.4, OUTBOUND=12+2.4
+function streetPosition(a:Traffic, street:Street) {
+  const u = a.corner ?? 0
+  if (!u) return localMetres(a.s,street.route)
+  return u < 0 ? street.last.at+INBOUND-RADIUS-u : street.first.at+OUTBOUND+RADIUS-u
+}
+function cornerPose(a:Traffic, street:Street, u:number, enter=u<0) {
+  const theta = Math.min(Math.abs(u),ARC)/RADIUS
+  const stop = enter ? street.last : street.first
+  const along = RADIUS*(1-Math.sin(theta))
+  const delta = enter ? INBOUND-along : OUTBOUND+along
+  const s = stop.s + delta/stop.scale
+  a.s = s + (stop.at+delta-localMetres(s,street.route))/stop.scale
+  a.d = LANES[0] - RADIUS*(1-Math.cos(theta)) - Math.max(0,Math.abs(u)-ARC)
+  a.yaw = Math.PI + (enter ? theta : -theta)
+  a.corner = u
+}
+function indicate(a:Traffic, direction:number) {
+  if (a.signal && !a.indicating) return
+  if (a.signal !== direction) a.signalTicks = 0
+  a.signal = direction
+  a.indicating = !!direction
+}
+
+function streetPlan(a:Traffic, street:Street, nearby:Traffic[][], center:number, player:Player, rain:number, tick:number) {
+  const {route,limit,first,last,from,to,ramp,entry,rejoin} = street
+  const half = trafficModels[a.model].length*.5
+  const at = streetPosition(a,street)
+  const corner = a.corner ?? 0
+  const split = fork(a.s,a.route)
+  const exit = (to-a.s)/ramp
+  const joining = a.dir>0 && exit<1 && !isLocal(rejoin)
+  let target = streetPace(a.id,limit,rain)
+  // Keep one braking curve across the route boundary, reaching local pace
+  // as the deceleration lane separates from the expressway.
+  const entering=a.dir>0 && at<SLOW_AT && !isLocal(entry)
+  if (entering) target=Math.sqrt(target**2+2*DECEL*(SLOW_AT-at))
+  if (joining) target += Math.max(0,a.cruise-target)*(1-exit)
+  const scale=road(a.s,0,route).scale
+  const bend = road(clamp(a.s + 14*a.dir/scale,from,to),0,route).curvature
+  target = Math.min(target,Math.sqrt(3.4/Math.max(1e-5,Math.abs(bend))))
+  const stopFor = (gap:number,speed = 0) => {
+    // Bound the closing speed by the space to brake. In the final metre use
+    // a creeping approach so even a queue of heavy vans comes fully to rest.
+    const room = Math.max(0,gap-.18*a.speed)
+    const safe = Math.sqrt(speed*speed + 6*room)
+    target = Math.min(target,safe,speed + 1.3*room)
+    if (gap < .12 && speed < .05) target = 0
+  }
+  for (const stop of street.stops) {
+    if (a.dir<0 && stop===last) continue
+    const gap = (stop.at-at)*a.dir - half - (a.dir<0 ? 24 : 0)
+    if (gap < 0 || gap > 100 || green(stop.s,tick)) continue
+    // Clear an amber only when already too close to stop comfortably.
+    if (phase(stop.s,tick)<1920 && gap < a.speed*a.speed/9) continue
+    stopFor(gap-.9)
+  }
+  if (a.dir<0) {
+    const toTurn = at - (first.at+OUTBOUND+RADIUS)
+    if (corner || toTurn < 34) target = Math.min(target,5.3)
+    indicate(a,corner || toTurn<40 ? 1 : 0)
+    // Side-street arrivals yield at the mouth until cross traffic has green.
+    if (corner<0 && a.d+half < -7 && (phase(last.s,tick)<1920 || phase(last.s,tick)>2660)) stopFor(-7.5-a.d-half)
+  } else {
+    const turn = branches[route].some(exit=>takesExit(a,exit) && ROUTES[exit-1].from-a.s>0 && ROUTES[exit-1].from-a.s<38)
+    indicate(a,exit<.72 ? -1 : turn || (a.s-from)<ramp*.6 ? 1 : 0)
+  }
+  const check = (b?:Traffic) => {
+    const other = b ?? player
+    if (Math.abs(other.s-a.s)>120) return
+    const same = other.route===a.route
+    const merging = split?.merging && split.offset<28 && (other.route??0)===rejoin && split.route===a.route
+    if (!same && !merging && Math.abs(apart(a.s,a,other))>2.45) return
+    if (same && (!b || a.dir>0) && Math.abs(other.d-a.d)>2.45) return
+    if (merging && other.d < a.d-2.45) return
+    const ds = !same ? (other.s-a.s)*scale*a.dir : b && a.dir<0 ? at-streetPosition(b,street)
+      : (localMetres(other.s,route)-localMetres(a.s,route))*a.dir
+    const speed = b ? b.speed : Math.max(0,player.speed*Math.cos(player.yaw)*a.dir)
+    if (ds<=0) {
+      // A faster vehicle is about to draw level on the receiving road.
+      if (merging && ds>-12-(speed-a.speed)*2 && speed>a.speed) target = Math.min(target, a.speed*.65)
+      return
+    }
+    const gap = ds-half-(b ? trafficModels[b.model].length*.5 : specs[player.model].halfLength)
+    stopFor(gap-2.5,speed)
+    target = Math.min(target, Math.max(0,(gap-2.5)*.65+speed*.27))
+  }
+  check()
+  for (let i=center-1;i<=center+1;i++) for (const b of nearby[i]) if (b!==a) check(b)
+  const gain=target>=a.speed ? 1.5 : entering ? 3 : 5
+  a.accel = clamp((target-a.speed)*gain, -6.8,temperaments[a.model].accel)
+  if (target===0 && a.speed<.2) a.accel=-a.speed*10
+  a.brake = a.accel < (a.brake ? -.5 : -1.15) || a.speed<.4 ? 1 : 0
+}
+
 function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
   // Index directions separately. A racer at maximum speed needs more
   // than one 150 m section to stop even on an empty straight.
@@ -205,6 +325,12 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
   const forward = buckets(), oncoming = buckets()
   const section = (s: number) => Math.floor(s / LENGTH * count)
   for (const a of cars) {
+    if (a.corner===TURN) {
+      // Re-enter out of sight on the far cross street, one vehicle at a time.
+      if (cars.some(b=>b!==a && b.route===a.route && (b.corner??0)<-TURN+18)) continue
+      cornerPose(a,streets[a.route!-1]!, -TURN)
+      a.speed=5.3
+    }
     const sections = a.dir > 0 ? forward : oncoming
     sections[section(a.s)].push(a)
   }
@@ -217,6 +343,14 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
   const places = rhythm(cars, player, tick)
   const gap = [0,0,0], lead = [0,0,0], flank = [false,false,false], racing = [false,false,false], clear = [true,true,true], tight = [true,true,true]
   for (const a of cars) {
+    if (a.corner===TURN) continue
+    const sections = a.dir > 0 ? forward : oncoming
+    const center = section(a.s)
+    const street = streets[(a.route??0)-1]
+    if (street) {
+      streetPlan(a,street,sections,center,player,rain,tick)
+      continue
+    }
     // Reserve both lanes until the lane change is complete.
     const fast=a.highSpeed
     const mood=temperaments[a.model]
@@ -230,22 +364,24 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
     const length=trafficModels[a.model].length
     const lane = a.lane
     let yielding = false, courtesy = false
-    const split = a.dir > 0 ? fork(a.s) : null
+    const split = a.dir > 0 ? fork(a.s,a.route) : null
     // The driver has noticed the flash and is looking for a way out.
     const asked = !!a.aside && a.aside < LOOKING
     let manners = false, behindRacer = false, pressed = false
     // Distance ahead of the player along the road, negative when behind.
-    const ahead=a.dir>0 ? distance(a.s,player.s) : -1
+    const ahead=a.dir>0 && (a.route??0)===(player.route??0) ? distance(a.s,player.s) : -Infinity
     function check(b?: Traffic) {
       const other = b ?? player
       const ds = distance(other.s, a.s) * a.dir
       if (Math.abs(ds)>look) return
       // Side by side at an exit or merge, compare the two roads in one frame.
       // Before a merge, plan for the lane the other car is about to be in.
-      const beside = (other.route ?? 0) === (a.route ?? 0) || (split?.merging && split.offset < 34 && other.d <= EDGE[1])
+      const parallel = (other.route ?? 0) === (a.route ?? 0)
+      const joining = split?.merging && split.offset < 34 && other.d <= EDGE[1] &&
+        (other.route??0)===(split.route===a.route?split.parent:split.route)
+      const beside = parallel || joining
         ? other.d : a.d + apart(a.s, a, other)
       if (!Number.isFinite(beside)) return
-      const parallel = (other.route ?? 0) === (a.route ?? 0)
       const room = Math.abs(ds)-length*.5-(b?trafficModels[b.model].length*.5:specs[player.model].halfLength)
       const speed = b ? b.speed : player.speed * Math.cos(player.yaw)
       // Give commuters enough time to signal and clear a closing racer.
@@ -281,8 +417,6 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
       }
     }
     if (a.dir > 0) check()
-    const sections = a.dir > 0 ? forward : oncoming
-    const center = section(a.s)
     const radius = Math.ceil(look * count / LENGTH)
     for (let i = -radius; i <= radius; i++) {
       const index = (center + i + count) % count
@@ -297,7 +431,11 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
       a.pressure = -5
       if (chance(a.id, tick) < .1 + .5*mood.obey) a.aside = LOOKING
     }
-    const place = split ? undefined : places.get(a)
+    // The through lanes keep flowing past an exit. Only the ramp itself
+    // and cars beside its mouth need to hold their line for merging traffic.
+    const onRamp = split && split.route===a.route
+    const holdLine = onRamp || (split && split.offset<EDGE[1] && lane>0)
+    const place = onRamp ? undefined : places.get(a)
     // Racers near the player have to weave as well. Nobody parts for them.
     if (place) yielding = behindRacer = false
     if (asked) yielding=courtesy=true
@@ -321,7 +459,7 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
     const swap = place && !asked && place.to !== lane && clear[place.to]
     const committed = !fast && !yielding && !swap && (!!place ||
       lane===steady && pace>a.speed+3 && ahead>0 && ahead<Math.max(60,(pace-a.speed)*5))
-    if (!committed && (a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2 && !split) {
+    if (!committed && (a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2 && !holdLine) {
       if(asked && (tight[lane+1] || tight[lane-1])){
         a.lane+=tight[lane+1]?1:-1
       }else if(swap){
@@ -367,13 +505,27 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
     if (!fast && !asked && lane===steady && ahead>0 && (place ? (a.pressure>.8 || a.pressure<0) && ahead<CLOSE+8 && pace>a.speed-3 : ahead<110 && pace>a.speed))
       target = Math.max(target, Math.min(pace+(place?3:0), a.cruise*PRESS))
     if (merging) target = Math.min(target,pace-2)
+    let leaving=false
+    if (a.dir>0 && !fast && (streetExits[a.route??0].length || a.indicating)) {
+      const exit = streetExits[a.route??0].find(route=>{
+        const r=ROUTES[route-1]
+        return a.s<r.from && a.s>r.from-180 && takesExit(a,route)
+      })
+      if (exit) {
+        const r=ROUTES[exit-1], left=localMetres(r.from,a.route)-localMetres(a.s,a.route)
+        const approach=Math.sqrt(streetPace(a.id,r.limit,rain)**2+2*DECEL*(left+SLOW_AT))
+        leaving=approach<target
+        target = Math.min(target,approach)
+        if (left<a.speed*2.7) indicate(a,1)
+      } else if (a.indicating) indicate(a,0)
+    }
     // Slow for a bend before reaching it. Racers carry more speed through.
     for (const reach of [0, 70]) {
       const {curvature} = road(a.s + reach*a.dir, 0, a.route)
       target = Math.min(target, Math.sqrt((fast ? 11 : 6) / Math.max(1e-5, Math.abs(curvature))))
     }
     // Opening a gap is a lift of the throttle, never a stab of the brakes.
-    let accel = fast ? target - a.speed : Math.max(target - a.speed, -1)
+    let accel = fast ? target - a.speed : leaving ? Math.max((target-a.speed)*3,-3.4) : Math.max(target-a.speed,-1)
     for (let j = 0; j < 3; j++) {
       if (a.lane !== j && Math.abs(a.d - a.dir * LANES[j]) > 2.45) continue
       const follow = 3 + a.speed * mood.headway * (1 + .2*rain)
@@ -404,38 +556,109 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
 export const signalDelay=(a:{highSpeed:boolean,hurry?:boolean,model:number})=>
   a.highSpeed || a.hurry ? fastSignalTicks : temperaments[a.model].signal
 
-// Some drivers in the right-hand lanes take the exit. Both roads coincide where
-// a branch starts and ends, so changing over there never moves the car.
-function steer(a: Traffic, before: number) {
-  for (let i = 0; i < ROUTES.length; i++) {
-    const {from, to} = ROUTES[i]
-    if (before < from && a.s >= from && a.s < from + 60) {
-      if (!a.route && a.lane > 0 && (a.id*7 + i*3) % 5 < 2) a.route = i + 1
-    } else if (a.route === i + 1 && (a.s >= to || a.s < from)) a.route = 0
+// A driver exiting from the middle lane has to cross the outside through
+// lane. Check the entire crossover, including a car closing from behind.
+function canExit(a:Traffic, street:Street, cars:Traffic[], player:Player){
+  if (Math.abs(a.d-LANES[a.lane])>.6) return false
+  if (a.lane===2) return true
+  const scale=road(a.s,0,a.route).scale
+  const seconds=clamp(55/Math.max(street.limit,a.speed-4),2,5)
+  const blocked=(b:CarPose,speed:number)=>{
+    if ((b.route??0)!==street.entry || b.d<a.d+1.8) return false
+    const gap=(b.s-a.s)*scale
+    const closing=gap>0 ? a.speed-speed : speed-street.limit
+    return Math.abs(gap)<9+Math.max(0,closing)*seconds
   }
+  if (blocked(player,player.speed*Math.cos(player.yaw))) return false
+  for (const b of cars) {
+    if (b.dir<0 || b===a || !blocked(b,b.speed)) continue
+    if (b.s<street.from && b.lane===2 && takesExit(b,street.route) && Math.abs(b.d-LANES[2])<.6) continue
+    return false
+  }
+  return true
 }
 
-function recycle(cars: Traffic[], p: Player) {
-  for (const a of cars) {
-    const ds = distance(a.s, p.s)
-    if (Math.abs(ds) <= BUBBLE/2) continue
-    const s = wrap(a.s - Math.sign(ds)*BUBBLE)
-    const inside = a.dir > 0 ? ROUTES.findIndex(r => s > r.from + 400 && s < r.to - 400) : -1
-    // Keep most of the company on whichever road the player chose.
-    const route = inside >= 0 && a.id % 10 < (p.route === inside+1 ? 7 : 3) ? inside + 1 : 0
-    // Slide along to a free space instead of landing on somebody.
-    for (let shift = 0; shift < 400; shift += 36) {
-      const spot = wrap(s + Math.sign(ds)*shift)
-      if (cars.some(b => b !== a && b.dir === a.dir && (b.route ?? 0) === route && Math.abs(b.d - a.d) < 2.6
-        && Math.abs(distance(b.s, spot)) < 34)) continue
-      a.s = spot
+// Some drivers in the right-hand lanes take the exit. Both roads coincide where
+// a branch starts and ends, so changing over there never moves the car.
+function steer(a: Traffic, before: number, cars:Traffic[], player:Player) {
+  if (a.route) {
+    const r = ROUTES[a.route-1]
+    if (a.s>=r.to || a.s<r.from) {
+      a.route = a.s>=r.to ? r.rejoin : r.entry
+      indicate(a,0)
+    }
+  }
+  for (const route of branches[a.route??0]) {
+    const {from} = ROUTES[route-1]
+    if (before < from && a.s >= from && a.s < from + 60 && takesExit(a,route)) {
+      const street=streets[route-1]
+      if (street && !canExit(a,street,cars,player)) {
+        indicate(a,0)
+        break
+      }
       a.route = route
       break
     }
   }
 }
 
-function move(a: Traffic) {
+// Keep the seeded fleet and model frequencies intact when a route changes.
+// Opposing commuters drive only between two through intersections.
+function chooseRoad(a:Traffic, s:number, preferred:number) {
+  const fits = (route:number) => {
+    const street=streets[route-1]
+    if (a.dir<0) return street && !a.highSpeed && a.lane===0 && s>street.first.s+36 && s<street.last.s-35
+    const r=ROUTES[route-1]
+    if (street && (a.highSpeed || a.lane===0)) return false
+    return s>r.from+r.ramp && s<r.to-r.ramp
+  }
+  if (preferred && fits(preferred) && (a.dir<0 || a.id%10<7)) return preferred
+  let choice=0, count=0
+  for (let route=1;route<=ROUTES.length;route++) {
+    if (!fits(route)) continue
+    count++
+    if (chance(a.id,route+7)*count<1) choice=route
+  }
+  return a.dir<0 || a.id%10<3 ? choice : 0
+}
+function place(a:Traffic, s:number, route:number, tick:number) {
+  const street=streets[route-1]
+  if (street || isLocal(a.route)) {
+    a.corner=0
+    a.indicating=false
+    a.d=LANES[a.lane]*(street ? 1 : a.dir)
+    a.yaw=a.dir<0 ? Math.PI : 0
+    a.signal=a.signalTicks=a.drift=a.accel=a.brake=0
+    a.speed=street ? street.limit*.9 : a.cruise
+    if (street) for (const stop of street.stops) {
+      const gap=(stop.at-localMetres(s,route))*a.dir-(a.dir<0?24:0)-trafficModels[a.model].length*.5
+      if (gap>=0 && !green(stop.s,tick)) a.speed=Math.min(a.speed,Math.sqrt(5*Math.max(0,gap-1)))
+    }
+  }
+  a.s=s
+  a.route=route
+}
+
+function recycle(cars: Traffic[], p: Player, tick:number) {
+  for (const a of cars) {
+    const ds = distance(a.s, p.s)
+    if (Math.abs(ds) <= BUBBLE/2) continue
+    const s = wrap(a.s - Math.sign(ds)*BUBBLE)
+    // Slide along to a free space instead of landing on somebody.
+    for (let shift = 0; shift < 400; shift += 36) {
+      const spot = wrap(s + Math.sign(ds)*shift)
+      const route=chooseRoad(a,spot,p.route??0)
+      const d=LANES[a.lane]*(isLocal(route) ? 1 : a.dir)
+      if (cars.some(b => b !== a && b.dir === a.dir && (b.route ?? 0) === route && Math.abs(b.d - d) < 2.6
+        && Math.abs(distance(b.s, spot)) < 34)) continue
+      place(a,spot,route,tick)
+      break
+    }
+  }
+}
+
+function move(a: Traffic, cars:Traffic[], player:Player) {
+  if (a.corner===TURN) return
   a.wait -= DT
   if (a.aside) a.aside = Math.max(0, a.aside - DT)
   if (a.refused) a.refused = Math.max(0, a.refused - DT)
@@ -444,14 +667,31 @@ function move(a: Traffic) {
     if (!a.askedFor) a.asked = 0
   }
   a.speed = Math.max(0, a.speed + a.accel * DT)
+  const street=streets[(a.route??0)-1]
+  if (a.indicating) a.signalTicks++
+  if (street && a.dir<0) {
+    // Distance, position and heading share one parameter. Neither the tire
+    // tracks nor the body jump as a car rounds the mouth of a side street.
+    const step=a.speed*DT
+    const toTurn = localMetres(a.s,street.route)-street.first.at-OUTBOUND-RADIUS
+    if (a.corner || toTurn<=step) {
+      const u = (a.corner || -toTurn)+step
+      if ((a.corner??0)<0 && u>=0) {
+        cornerPose(a,street,0,true)
+        a.s-=u/street.last.scale
+      } else cornerPose(a,street,Math.min(TURN,u))
+      return
+    }
+  }
   const before = a.s
   a.s = wrap(a.s + a.speed * a.dir * DT / (a.route ? road(a.s, 0, a.route).scale : 1))
-  if (a.dir > 0) steer(a, before)
-  const offset=LANES[a.lane] * a.dir - a.d
+  if (a.dir > 0) steer(a, before,cars,player)
+  const side=street ? 1 : a.dir
+  const offset=LANES[a.lane] * side - a.d
   // Signal before leaving the lane. The planner reserves the new lane during this interval.
   const mood=temperaments[a.model]
   const delay=signalDelay(a)
-  if (a.signal && ++a.signalTicks>delay && Math.abs(offset)<.23) {
+  if (a.signal && !a.indicating && ++a.signalTicks>delay && Math.abs(offset)<.23) {
     a.signal=0
     a.signalTicks=0
   }
@@ -459,25 +699,27 @@ function move(a: Traffic) {
   const sideSpeed=quick ? Math.max(3.1,mood.glide) : mood.glide
   const desired = a.signal && a.signalTicks<=delay ? 0 : clamp(offset * (quick ? 2.65 : mood.glide), -sideSpeed, sideSpeed)
   a.drift += (desired - a.drift) * 4 * DT
-  a.d = a.dir * clamp((a.d + a.drift * DT) * a.dir, 2.1, 14.3)
+  a.d = side * clamp((a.d + a.drift * DT) * side, 2.1, 14.3)
   a.yaw = (a.dir < 0 ? Math.PI : 0) - Math.atan2(a.drift * a.dir, Math.max(7, a.speed))
 }
 
 // Contact coordinates are longitudinal / left in the local road tangent.
-function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth: number, other?: Traffic) {
+function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth: number, other?: Traffic,
+  heading=0, playerScale=1, otherScale=1) {
   const p = car.pose
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
-  const vx = p.speed * c - car.lateral * s - car.spin * ry - (other?.speed ?? 0)
-  const vy = p.speed * s + car.lateral * c + car.spin * rx + (other?.drift ?? 0)
+  const along=Math.cos(heading), across=Math.sin(heading)
+  const vx = p.speed * c - car.lateral * s - car.spin * ry - (other?.speed ?? 0)*along
+  const vy = p.speed * s + car.lateral * c + car.spin * rx + (other?.drift ?? 0) - (other?.speed ?? 0)*across
   const normal = vx * nx + vy * ny
   const { MASS, INERTIA } = specs[p.model]
   const mass = other ? trafficModels[other.model].mass : Infinity
   const reduced = 1 / MASS + 1 / mass
   const push = (depth + .001) / reduced
-  p.s += nx * push / MASS
+  p.s += nx * push / MASS / playerScale
   p.d -= ny * push / MASS
   if (other) {
-    other.s = wrap(other.s - nx * push / mass)
+    other.s = wrap(other.s - nx * push / mass / otherScale)
     other.d += ny * push / mass
   }
   if (normal >= 0) return
@@ -495,7 +737,7 @@ function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth
   car.spin = clamp(car.spin + (glancing ? twist * .4 : twist), -4, 4)
   p.impact = Math.max(p.impact, clamp(-normal / 13, 0, 1))
   if (other) {
-    other.speed = Math.max(0, other.speed - x / mass)
+    other.speed = Math.max(0, other.speed - (x*along+y*across) / mass)
     other.drift += y / mass
     other.brake = 1
   }
@@ -503,10 +745,27 @@ function impulse(car: Car, nx: number, ny: number, rx: number, ry: number, depth
 
 function collide(car: Car, other: Traffic) {
   const p = car.pose
-  const dx = distance(p.s, other.s), dy = apart(p.s, p, other)
+  let dx=distance(p.s,other.s)
+  if (Math.abs(dx)>12) return
+  let dy=apart(p.s,p,other)
+  if (!Number.isFinite(dy)) return
+  let yaw=other.yaw, heading=0, playerScale=1, otherScale=1
+  if (p.route || other.route) {
+    // The same station on a ramp and on its parent isn't necessarily the
+    // same point. Project actual chassis centres into the player's road frame.
+    const here=road(p.s,p.d,p.route), there=road(other.s,other.d,other.route)
+    if (Math.abs(here.y-there.y)>2) return
+    const x=here.x-there.x, z=here.z-there.z
+    dx=x*Math.sin(here.yaw)+z*Math.cos(here.yaw)
+    dy=x*Math.cos(here.yaw)-z*Math.sin(here.yaw)
+    yaw+=there.yaw-here.yaw
+    heading=other.corner ? yaw : there.yaw-here.yaw+(other.dir<0 ? Math.PI : 0)
+    playerScale=here.scale
+    otherScale=there.scale
+  }
   if (Math.abs(dx) > 6.4 || Math.abs(dy) > 6.4) return
   const a = Math.cos(p.yaw), b = Math.sin(p.yaw)
-  const c = Math.cos(other.yaw), d = Math.sin(other.yaw)
+  const c = Math.cos(yaw), d = Math.sin(yaw)
   const { length, width } = trafficModels[other.model]
   const { halfLength, halfWidth } = specs[p.model]
   let depth = Infinity, nx = 0, ny = 0
@@ -525,20 +784,22 @@ function collide(car: Car, other: Traffic) {
   }
   const u = clamp(-(dx * a + dy * b) / 2, -halfLength, halfLength)
   const v = clamp(-(dy * a - dx * b) / 2, -halfWidth, halfWidth)
-  impulse(car, nx, ny, u * a - v * b, u * b + v * a, depth, other)
+  impulse(car, nx, ny, u * a - v * b, u * b + v * a, depth, other,heading,playerScale,otherScale)
 }
 
 // Strength of the wake from the closest vehicle ahead. It fades smoothly with
 // distance and offset, so pulling out to pass returns to clean air gradually.
 export function slipstream(p: CarPose, cars: readonly (CarPose & {dir:number})[]) {
-  if (p.speed < 12 || Math.cos(p.yaw) < .8) return 0
+  if (p.speed < 12 || Math.cos(p.yaw) < .8 || isLocal(p.route)) return 0
   let draft = 0
   for (const a of cars) {
     if (a.dir < 0 || a.speed < 12) continue
+    const ds=distance(a.s,p.s)
+    if (ds<0 || ds>55 || isLocal(a.route)) continue
     const side = Math.abs(apart(p.s, p, a))
     if (side > 2.4) continue
     const { length, width } = trafficModels[a.model]
-    const gap = distance(a.s, p.s) - length * .5 - specs[p.model].halfLength
+    const gap = ds - length * .5 - specs[p.model].halfLength
     if (gap < -1 || gap > 48) continue
     const across = clamp((2.4 - side) / 1.7, 0, 1)
     const size = clamp(width / 1.9, .9, 1.25)
@@ -554,15 +815,13 @@ function barriers(car: Car) {
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
   const { halfLength, halfWidth } = specs[p.model]
   const extent = Math.abs(s) * halfLength + Math.abs(c) * halfWidth
-  let left: number = EDGE[0], right = rightEdge(p.s, p.route)
   // Past the split a crash barrier divides the pavement. Take the nearer side.
-  const split = fork(p.s)
-  if (split && split.offset >= NOSE_AT) {
-    if (!p.route && p.d > EDGE[1] + (split.offset - EDGE[1] + EDGE[0])*.5 && p.d < split.offset + EDGE[1] + 1)
-      Object.assign(p, transfer(p, 0, split.route))
-    left = EDGE[0]
-    right = EDGE[1]
+  const split = fork(p.s,p.route)
+  if (split && split.parent===(p.route??0) && split.offset >= NOSE_AT && !split.merging) {
+    if (p.d > EDGE[1] + (split.offset - EDGE[1] + EDGE[0])*.5 && p.d < split.offset + EDGE[1] + 1)
+      Object.assign(p, transfer(p, split.parent, split.route))
   }
+  const left = EDGE[0], right = rightEdge(p.s,p.route)
   const side = p.d < (left + right)*.5 ? -1 : 1
   const depth = extent - (side < 0 ? p.d - left : right - p.d)
   if (depth > 0) {
@@ -606,22 +865,22 @@ export function createSim(seed = 1) {
       if (rain && path.wet) path.wet = Math.max(path.wet, rain*.85*(1 - path.snow))
       advance(car, input, path, slipstream(p, cars))
       for (const a of cars) {
-        move(a)
-        if (a.dir > 0) collide(car, a)
+        move(a,cars,p)
+        if (a.dir > 0 || isLocal(a.route)) collide(car, a)
       }
       barriers(car)
       p.s = wrap(p.s)
       const route = p.route ?? 0, next = follow(p.s, p.d, route).route
-      if (next !== route) Object.assign(p, fork(p.s) ? transfer(p, route, next) : {route: next})
+      if (next !== route) Object.assign(p, fork(p.s,route) ? transfer(p, route, next) : {route: next})
       p.route = next
-      if (tick % 60 === 0) recycle(cars, p)
+      if (tick % 60 === 0) recycle(cars, p, tick)
       tick++
     },
     read(): Frame {
       const traffic: TrafficPose[] = []
       for (const a of cars) {
         const ds = distance(a.s, car.pose.s)
-        if (ds > 640 || ds < -230) continue
+        if (ds > 640 || ds < -230 || a.corner===TURN) continue
         const { id, model, highSpeed, s, d, route, speed, yaw, brake, signal, signalTicks } = a
         traffic.push({ id, model, highSpeed, s, d, route, speed, yaw, brake, signal, signalTicks })
       }
@@ -635,6 +894,7 @@ export function createSim(seed = 1) {
       ;({ tick, car, cars } = structuredClone(snapshot))
       // Older saves predate the rack velocity state.
       car.steerRate??=0
+      car.brakeHeld??=false
       // Saves from before the manual gearbox and tire relaxation.
       car.limiter??=0
       car.turn??=0
@@ -647,23 +907,31 @@ export function createSim(seed = 1) {
     // Move the whole scene to another place, traffic included.
     travel(s: number, route = 0) {
       const from = car.pose.s
+      const destination=follow(s,LANES[1],route).route
       for (const a of cars) {
-        a.s = wrap(a.s + s - from)
-        a.route = a.dir > 0 && route && a.id % 10 < 7 ? follow(a.s, a.d, route).route : 0
+        const spot=wrap(a.s+s-from)
+        place(a,spot,chooseRoad(a,spot,destination),tick)
       }
-      car = newCar(wrap(s), LANES[1], undefined, car.pose.model)
-      car.pose.route = follow(s, LANES[1], route).route
+      const street=streets[destination-1]
+      const parked=parkingBays.some(b=>b.route===destination && b.s===s)
+      car = newCar(wrap(s), parked?20.3:LANES[1], parked?0:street?street.limit*.75:undefined, car.pose.model)
+      car.pose.route = destination
       car.pose.resetTick = tick
     },
     reset() {
+      const current=car.pose.route??0, street=streets[current-1]
       for (let i = 0; i < LENGTH; i += 10) {
-        const s = wrap(car.pose.s + i)
-        for (const lane of [1, 2, 0]) {
-          if (cars.some(a => a.dir > 0 && (a.route ?? 0) === (car.pose.route ?? 0) && (a.lane === lane || Math.abs(a.d - LANES[lane]) < 2.6)
-            && Math.abs(distance(a.s, s) - 10) < 31)) continue
-          const {route} = car.pose
-          car = newCar(s, LANES[lane], undefined, car.pose.model)
-          car.pose.route = follow(s, LANES[lane], route ?? 0).route
+        const offset=street && i<street.to-street.from ? (i%20===0 ? i/2 : -(i+10)/2) : i
+        const s=wrap(car.pose.s+offset)
+        if (street && i<street.to-street.from && (s<street.from+40 || s>street.to-40 ||
+          street.stops.some(stop=>Math.abs(stop.at-localMetres(s,current))<40))) continue
+        const route=follow(s,LANES[1],current).route
+        for (const lane of (isLocal(route) ? [1,2] : [1,2,0])) {
+          const candidate={route,d:LANES[lane]}
+          if (cars.some(a=>a.dir>0 && Math.abs(distance(a.s,s)-10)<31 &&
+            (Math.abs(apart(s,candidate,a))<2.6 || (a.route??0)===route && a.lane===lane))) continue
+          car=newCar(s,LANES[lane],isLocal(route) ? ROUTES[route-1].limit*.7 : undefined,car.pose.model)
+          car.pose.route = route
           car.pose.resetTick=tick+1
           return
         }

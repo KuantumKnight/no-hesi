@@ -21,13 +21,13 @@ npm run preview -- --port 4173 --strictPort
 
 Serve the built `dist/` at the site root over HTTPS or localhost. Opening the HTML directly from disk breaks module, worker and asset loading.
 
-The default game uses the bundled audio. The [optional local exhaust preview](private-audio.md) follows live RPM, throttle and gear changes with recordings you supply. No extra recordings are included.
+Each car has its own [engine recordings](assets.md), with separate sounds under power and on lift-off. The Supra adds synthesized turbo flutter as you come off boost. Browsers without audio worklets use the shared engine mix. The [optional local exhaust preview](private-audio.md) uses recordings you supply.
 
 ## Garage
 
 Select **Change car** to browse the five cars. Use the arrows below the car to switch models and the swatches to choose paint. Each car keeps its color until you reload or close the page. Cars and the overcast sky load on demand.
 
-Click the location in the bottom right, press **M** or use **X** on the gamepad from the main menu to open the map. Pick a destination and select **Travel here**. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
+Click the location in the bottom right or press **X** on the gamepad to open the [destination panel](media/meridian-destinations.webp). Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
 
 Click the pause button in the top right, press **Esc**, or press **Start** on a gamepad. The camera follows a different curve from each driving view. In chase view it drops behind the rear wheels and swings along the side. From the cockpit it slips out through the side window. From the hood it sweeps past the front fender. All three settle low in front of the car in under a second.
 
@@ -44,6 +44,12 @@ Hold **P** in the garage or pause menu with settings closed to inspect the rear 
 | Porsche 911 | 8-speed AWD with rearward weight distribution | [911](http://127.0.0.1:4173/?car=911) |
 
 Of the 480 drivers in traffic, 16 race Aventadors and E46s, eight on each carriageway. They accelerate into gaps, compare both passing lanes and target 209–262 km/h on open stretches. They slow for queues, and the other 464 drivers can yield. Local encounters depend on speed and traffic.
+
+## Starting points
+
+Press **M** in the garage or pause menu to open the [Meridian Coast map](meridian-network.md). Zoom in to separate the downtown markers. Choose a point or a name in the list and select **Set start**. A blue square puts you in a pull-off at rest. Use the throttle and steer left to rejoin. **Esc** closes the map without changing the start.
+
+The four local roads have lower-speed traffic. Stay right of the yellow line where oncoming cars use the left lane. Approach the light slowly and leave room for the queue to start again. On local streets and inside a parking area, keep the brake down to hold at a stop. Release it and press again to reverse.
 
 ## Cockpit instruments
 
@@ -68,7 +74,7 @@ Choose **Play** once the car is ready. The gearbox is automatic by default. For 
 | Action | Keyboard | Standard gamepad |
 | --- | --- | --- |
 | Accelerate | W or ↑ | RT |
-| Brake, then hold through a stop to reverse | S or ↓ | LT |
+| Brake or reverse | S or ↓ | LT |
 | Steer | A / D or ← / → | Left stick |
 | Hold to look in the cockpit | Q / E or drag with the mouse | Right stick |
 | Rear handbrake | Space | A |
@@ -80,6 +86,8 @@ Choose **Play** once the car is ready. The gearbox is automatic by default. For 
 | Reposition in a clear lane | R | X |
 | Start or resume | Enter | Start |
 | Pause or resume | Esc | Start |
+| Road map in garage or pause menu | M | X, then Full map |
+| Full map | Select a start, zoom or press Esc to close | D-pad up/down to select, Y to zoom, A to apply, B to cancel |
 | Inspect rear plate while parked or paused | Hold P | — |
 
 Press **C** once for the chase view. Brake with **S** to see the rear lamps brighten. At speed, hold **Space** briefly while turning to see the sliding tires leave marks. Each tire leaves its own trail, which fades as you drive.
@@ -94,7 +102,7 @@ Traffic drivers have their own habits. The Prius saves fuel, the 190 E and truck
 
 ## Scoring
 
-Scoring starts at **97.2 km/h**. Overtake traffic going your way with a speed advantage of at least 14.4 km/h. Against a rival, 1.8 km/h is enough. You can score on the same driver again after six seconds.
+Switch on **Close-pass score** in Driving settings to play with scoring. It starts at **97.2 km/h**. Overtake traffic going your way with a speed advantage of at least 14.4 km/h. Against a rival, 1.8 km/h is enough. You can score on the same driver again after six seconds.
 
 | Pass | What counts | Base points |
 | --- | --- | ---: |
@@ -172,7 +180,12 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/lights.mjs` | Capture all sixteen cars before and during braking. Set `HIGH=1` and `STATION=26150` to cover transmissive glass and lamps on High in the tunnel |
 | `node scripts/plates.mjs` | Check the garage shortcut, all five player cars, all 11 traffic models and tunnel lighting on the production preview. Set `DEFAULT_GPU=1` for Performance |
 | `npm run bench` | Timed driving on the production preview. Set `CAR=911` and `TAPE=1` for repeatable controls, `FIXED=1` to lock resolution or `BLUR=off` to measure the cost of motion blur |
-| `node scripts/lap.mjs` | Drive the loop with the headless test driver. Set `MODEL` to 0 through 4 in garage order. Use `ROUTES=0,1,2,3` to include all exits. The driver asserts zero contact, so a tight merge can fail this check even after the car rejoins the loop |
+| `node scripts/lap.mjs` | Drive the loop with the headless test driver. Set `MODEL` to 0 through 4 in garage order. Use `ROUTES=0,1,2,3` for the original three exits. The driver asserts zero contact, so a tight merge can fail this check even after the car rejoins the loop |
+| `node scripts/route-drive.mjs` | Drive the 12 branches with normal physics and an empty road. Set MODEL to 0 through 4 |
+| `node scripts/drive-start.mjs` | Measure the first four seconds from the Start drive keypress, including audio setup. Open the map from pause |
+| `node scripts/engine-drive.mjs` | Check each car’s recording and measure engine output under power and on lift-off in Chrome |
+| `node scripts/drive-map.mjs` | Check the map, drive a turn with live traffic and launch five starts. Set ORIGIN to your preview URL |
+| `node scripts/map-tour.mjs` | Capture repeatable views. Set ORIGIN to your preview URL and SKY to day, sunset or night |
 | `node scripts/handling.mjs` | Test keyboard and simulated stick reversals in Chrome and capture a passing racer |
 | `node scripts/steering.mjs` | Measure keyboard pulses and sustained half-stick steering in all five cars |
 | `node scripts/traffic.mjs` | Sample the 480-vehicle loop and free-road pace. Set `SEED` for another traffic layout |

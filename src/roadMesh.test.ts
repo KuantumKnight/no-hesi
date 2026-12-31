@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {fork,LENGTH,road,ROUTES,TUNNEL} from './road.ts'
+import {bayWidth,fork,LENGTH,localMetres,road,ROUTES,TUNNEL} from './road.ts'
 import {fixedRows,railBank,roadRows,sweep} from './roadMesh.ts'
 
 test('both levels track every metre of the driven network and retain the same span ends',()=>{
-  let near=0,far=0
+  let near=0,far=0,original=0
   for(const [route,{from,to}] of [{from:0,to:LENGTH},...ROUTES].entries()){
     for(let start=from;start<to;start+=1200){
       const end=Math.min(to,start+1200)
@@ -12,6 +12,7 @@ test('both levels track every metre of the driven network and retain the same sp
       for(const rows of [pavement,barriers]){
         const coarse=rows.filter(p=>p.far)
         near+=rows.length
+        if(route<=3)original+=rows.length
         far+=coarse.length
         for(const level of [rows,coarse]){
           const tolerance=level===rows?.008:.04
@@ -21,8 +22,14 @@ test('both levels track every metre of the driven network and retain the same sp
             const a=level[j-1],b=level[j]
             assert(a.s<b.s && b.s-a.s<=16)
             for(let s=a.s+1;s<b.s;s++){
-              if(rows===pavement)assert((fork(s)?.offset??Infinity)>=17)
-              for(const d of [route?0:-16.2,16.2]){
+              const split=fork(s,route)
+              if(rows===pavement && split && split.offset<16){
+                const left=fork(a.s,route)!,right=fork(b.s,route)!
+                assert(left && right && b.s-a.s<=4)
+                const width=left.offset+(right.offset-left.offset)*(s-a.s)/(b.s-a.s)
+                assert(Math.abs(split.offset-width)<.005)
+              }
+              for(const d of [route?0:-16.2,16.2+bayWidth(s,route)]){
                 const p=road(s,d,route)
                 const y=rows===pavement?p.y:road(s,0,route).y+d*railBank(s,route)
                 const x0=a.x+d*a.dx,y0=a.y+d*a.dy,z0=a.z+d*a.dz
@@ -38,7 +45,11 @@ test('both levels track every metre of the driven network and retain the same sp
     }
   }
   // A smooth road needs few rows even up close, which narrows the gap.
-  assert(far<near*.7 && near<17000,near+' near, '+far+' far')
+  // Preserve the original route budget. Tighter connectors and the street
+  // junctions get at most 400 additional rows per actual kilometre.
+  const added=ROUTES.slice(3).reduce((sum,r)=>sum+r.length,0)
+  assert(original<17000,original+' on the original loop and branches')
+  assert(far<near*.7 && near<17000+added*.4,near+' near, '+far+' far')
 })
 
 test('pavement vertices carry exact station and offset UVs, bank normals and tunnel mask',()=>{
@@ -76,9 +87,22 @@ test('guardrails follow the grade through the north-coast bend without oscillati
   assert.equal(g.attributes.place,undefined)
 })
 
-test('branch shoulders pin the outer rail and pavement to the main road at all six joins',()=>{
+test('branch surface history uses network station and route while paint follows measured distance',()=>{
+  for(const [i,{from,to}] of ROUTES.entries()){
+    const route=i+1,s=Math.floor((from+to)/2)
+    const rows=fixedRows(s,s+4,route,2)
+    const {uv,wet,place}=sweep(rows,[()=>[[1,0],[15,0]]],'road').attributes
+    for(let j=0;j<rows.length;j++){
+      assert.equal(uv.getY(2*j),Math.fround(localMetres(rows[j].s,route)))
+      assert.equal(wet.getZ(2*j),rows[j].s)
+      assert.equal(place.getW(2*j),route)
+    }
+  }
+})
+
+test('branch shoulders pin the outer rail and pavement to the parent road at every join',()=>{
   for(const [i,alt] of ROUTES.entries())for(const s of [alt.from,alt.to]){
-    const main=roadRows(s-16,s+16,0)
+    const main=roadRows(s-16,s+16,s===alt.from?alt.entry:alt.rejoin)
     const branch=roadRows(Math.max(alt.from,s-16),Math.min(alt.to,s+16),i+1)
     for(const key of ['pavement','barriers'] as const){
       const a=main[key].find(p=>p.s===s)!,b=branch[key].find(p=>p.s===s)!

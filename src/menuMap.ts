@@ -35,8 +35,17 @@ function relief(elevation:Height) {
   return canvas
 }
 
+export function nearestStart(s:number,route=0){
+  let best=Infinity,index=0
+  STARTS.forEach((start,i)=>{
+    const gap=Math.abs(distance(s,start.s))+(start.route===route?0:LENGTH)
+    if(gap<best){best=gap;index=i}
+  })
+  return index
+}
+
 export function createMap(elevation:Height){
-  const atlas=document.querySelector<HTMLElement>('#atlas')!
+  const atlas=document.querySelector<HTMLElement>('#overview')!
   const dest=document.querySelector<HTMLSelectElement>('#destination')!
   const map=relief(elevation)
   atlas.append(map)
@@ -87,12 +96,7 @@ export function createMap(elevation:Height){
     const [x,y]=project(s,route)
     cursor.style.left=x/width*100+'%'
     cursor.style.top=y/height*100+'%'
-    let best=Infinity,index=0
-    STARTS.forEach((start,i)=>{
-      const gap=Math.abs(distance(s,start.s))+(start.route===route?0:LENGTH)
-      if(gap<best){best=gap;index=i}
-    })
-    choose(index)
+    choose(nearestStart(s,route))
   }
   return {locate}
 }

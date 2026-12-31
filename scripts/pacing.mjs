@@ -51,9 +51,12 @@ async function run(kind){
     const start=process.env.START??(wet?'13715':'0')
     const params=new URLSearchParams({test:profile?'gpu':'frames',quality,car:'wing',start,
       resolution:process.env.FIXED==='1'?'fixed':'auto',gpu:intel?'integrated':'dedicated'})
+    if(process.env.ROUTE)params.set('route',process.env.ROUTE)
     await page.goto(server.resolvedUrls.local[0]+'?'+params)
     await ready()
     const adapter=await page.evaluate(()=>driveTest.adapter)
+    const route=Number(params.get('route')??0)
+    assert.equal(await page.evaluate(()=>driveTest.state().frame.player.route??0),route)
     assert.equal(adapter.vendor,intel?'intel':'nvidia')
     assert.equal(await page.inputValue('#quality'),quality)
     if(wet){
@@ -89,7 +92,7 @@ async function run(kind){
     },first+ticks)
     const {ms,cpu,gpu,trace:events,...run}=data
     const frame=stats(ms)
-    const result={kind,adapter,quality,viewport:[width,height],browser:browser.version(),readyMs,
+    const result={kind,adapter,route,startStation:Number(start),quality,viewport:[width,height],browser:browser.version(),readyMs,
       fixed:params.get('resolution')==='fixed',profile,trace,run,frame,cpu:stats(cpu),gpu:stats(gpu),
       fps:+(1000/frame.mean).toFixed(1),over20:ms.filter(x=>x>20).length,over33:run.stalls.length,errors}
     await writeFile(file+'.json',JSON.stringify(result,null,2)+'\n')

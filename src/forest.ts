@@ -2,9 +2,10 @@ import * as T from 'three/webgpu'
 import {fadeLength,foliage,LEAD,plantPatch,plantBatches,plantView,splitGrove,visiblePlants} from './foliage.ts'
 import {STREETS,type Terrain} from './landscape.ts'
 import type {Sky} from './suns.ts'
-import {coastalOpening,roadExclusion,understory} from './understory.ts'
+import {roadExclusion,understory} from './understory.ts'
 import shapes from './trees.json' with {type:'json'}
 import {CROSSINGS,LENGTH,road,ROUTES} from './road.ts'
+import {avenueTrees} from './metroClearance.ts'
 
 // Each tree keeps one of eight photographed silhouettes for the whole drive.
 const CHUNK=640,GROWN=[1,1,2.6,2.5,3]
@@ -69,11 +70,21 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
 
   // The urban ground mask excludes the freeway cutting. Plant broadleaves
   // explicitly on the two sidewalks, leaving the crossing decks clear.
-  const streets:{x:number,z:number,size:number,turn:number}[]=[]
+  const streets:{x:number,y:number,z:number,size:number,turn:number,species:number}[]=[]
   for(let s=CROSSINGS[0]-715;s<CROSSINGS.at(-1)!+710;s+=13)for(const side of [-1,1]){
     if(CROSSINGS.some(at=>Math.abs(s-at)<16) || random(s,side,1)<.21)continue
     const {x,z}=road(s,side*(24+random(s,side,2)*2))
-    streets.push({x,z,size:.73+random(s,side,3)*.52,turn:random(s,side,4)})
+    if(blocked(x,z,4))continue
+    const turn=random(s,side,4)
+    streets.push({x,y:20.1,z,size:.73+random(s,side,3)*.52,turn,species:2+Math.floor(turn*3)})
+  }
+  for(const {s,x,y,z} of avenueTrees()){
+    // The island tree scan is rooted in the middle of all eight views.
+    // The smaller broadleaf has a leaning trunk. Only its front and back
+    // views stay inside a metre-wide bed as its card faces the camera.
+    const turn=random(s,10,4),leaning=random(s,10,5)<.28
+    streets.push({x,y,z,size:.39+random(s,10,3)*.14,
+      turn:leaning?(turn<.5?0:.5):turn,species:leaning?2:3})
   }
   function plant(ci:number,cj:number) {
     const trees:number[]=[],looks:number[]=[],widths:number[]=[],id=ci*7919+cj*104729
@@ -89,7 +100,9 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
     for(const [k,[x,z,species,size,bush]] of (extras.get(ci+','+cj)??[]).entries()){
       if(blocked(x,z,bush?1:3))continue
       const y=terrain.height(x,z)
-      add(x,y,z,species,size,random(k,ci,cj),terrain.sample(terrain.ground,0,x,z),random(k,cj,ci))
+      const gap=blocked.opening(x,y,z)
+      if(!bush && gap>.68)continue
+      add(x,y,z,species,size*(1-gap*.76),random(k,ci,cj),terrain.sample(terrain.ground,0,x,z),random(k,cj,ci))
     }
     for(const k of order){
       const i=k%n,j=Math.floor(k/n)
@@ -98,7 +111,9 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
       if(density<.045 || random(k,id,3)>density*1.17)continue
       const y=terrain.height(x,z),snow=terrain.sample(terrain.ground,0,x,z)
       // A compressed ground mask alone can leave stray trunks on the pavement.
-      if(y<3 || blocked(x,z,0))continue
+      if(y<3 || !free(x,z) || blocked(x,z,2.5))continue
+      const gap=blocked.opening(x,y,z)
+      if(gap>.6 && random(k,id,10)<gap)continue
       // Share age and species among neighbouring trees. Valleys carry
       // mature stands, with younger spruce above the snow line.
       const grove=random(Math.floor(x/56),Math.floor(z/56),11)
@@ -106,12 +121,11 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
       const age=random(k,id,5),heightScale=1-Math.min(.49,Math.max(0,y-240)/700)
       const size=(leafy?.78+age*.68:.75+age*.84+grove*.4)*heightScale
       // On the headlands the treeline dips at the mouths of gullies.
-      const gap=coastalOpening(x,y,z)
       add(x,y-.62,z,leafy?2+Math.floor(random(k,id,9)*3):random(k,id,7)<.61?0:1,size*(1-gap*.78),random(k,id,6),snow,random(k,id,8)*.76+grove*.24)
     }
-    for(const {x,z,size,turn} of streets){
+    for(const {x,y,z,size,turn,species} of streets){
       if(Math.floor(x/CHUNK)!==ci || Math.floor(z/CHUNK)!==cj)continue
-      add(x,20.1,z,2+Math.floor(turn*3),size,turn,0,.4+turn*.6)
+      add(x,y,z,species,size,turn,0,.4+turn*.6)
     }
     const patch=trees.length?plantPatch(trees,looks,widths,new T.Sphere(
       new T.Vector3((ci+.5)*CHUNK,(low+high)/2+12,(cj+.5)*CHUNK),Math.hypot(CHUNK*.71+15,(high-low)/2+24)),end):null
@@ -160,5 +174,11 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
     batch.select(camera,mirror,refresh)
     brush.select(camera,mirror,refresh)
   }
-  return {update,select,setSky(sky:Sky,rain=0){canopy.setSky(sky,rain);brush.setSky(sky,rain)}}
+  // Called once after the final building footprints and lamps are known,
+  // before the first streamed patches are assembled.
+  function addPlantings(plants:readonly {x:number,y:number,z:number,size:number}[]){
+    for(const {x,y,z,size} of plants)
+      streets.push({x,y,z,size,turn:random(x,z,81),species:3})
+  }
+  return {update,select,addPlantings,setSky(sky:Sky,rain=0){canopy.setSky(sky,rain);brush.setSky(sky,rain)}}
 }

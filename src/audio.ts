@@ -2,12 +2,14 @@ import type {Frame} from './types.ts'
 import {specs,tireScreech} from './dynamics.ts'
 import {apart,distance,TUNNEL} from './road.ts'
 import {RecordingPreview} from './recordings.ts'
+import {createEngine} from './engineVoice.ts'
 import {ambience,type Surroundings} from './ambience.ts'
 
 const bound=(x:number)=>Math.min(1,Math.max(0,x))
 const fade=(param:AudioParam,v:number,t:number,smoothing=.038)=>param.setTargetAtTime(v,t,smoothing)
 const rpm=[500,2500,6500]
-// Revoice the shared recordings by model. Each layer is RMS-normalized by loop().
+// Backup for browsers without audio worklets: one shared set of recordings,
+// revoiced by model. Each layer is RMS-normalized by loop().
 const mixes=[
   {pitch:.97, cabin:4550, engine:.093, exhaust:.137, coast:.041, lift:.053},
   {pitch:1, cabin:3280, engine:.081, exhaust:.111, coast:.038, lift:.028},
@@ -59,18 +61,17 @@ async function mixer(ctx:AudioContext) {
   bus.connect(cabin).connect(shelf).connect(shared).connect(compressor).connect(volume).connect(ctx.destination)
   bus.connect(tunnel).connect(reverb).connect(cabin)
   const bands=['engine','exhaust','coast','lift']
-  const names=[...bands.flatMap(name=>rpm.map(v=>name+'-'+v)),'road','wind','skid','pass','tunnel']
-  const decoded=new Map<string,AudioBuffer>()
+  const recorded=await createEngine(ctx,bus,shared).catch(()=>null)
+  const names=[...(recorded?[]:bands.flatMap(name=>rpm.map(v=>name+'-'+v))),'road','wind','skid','pass','tunnel']
+  // Trim and normalise each sample as its decoder finishes. A slow network
+  // should not batch the entire bank's PCM work onto one driving frame.
+  const sounds=new Map<string,ReturnType<typeof loop>>()
   await Promise.allSettled(names.map(async name=>{
     const response=await fetch('/sound/'+name+'.mp3')
     if(!response.ok)throw Error('Audio unavailable: '+name)
-    const data=await ctx.decodeAudioData(await response.arrayBuffer())
-    decoded.set(name,data)
-  }))
-  tunnel.buffer=decoded.get('tunnel')??null
-  const sounds=new Map(names.filter(n=>n!=='tunnel'&&decoded.has(n)).map(n=>{
-    const a=decoded.get(n)!
-    return [n,n==='wind'?loop(ctx,a,10,40):n==='skid'?loop(ctx,a,.1,1.6):n==='pass'?loop(ctx,a,2.48,3.38):loop(ctx,a)]
+    const a=await ctx.decodeAudioData(await response.arrayBuffer())
+    if(name==='tunnel')tunnel.buffer=a
+    else sounds.set(name,name==='wind'?loop(ctx,a,10,40):name==='skid'?loop(ctx,a,.1,1.6):name==='pass'?loop(ctx,a,2.48,3.38):loop(ctx,a))
   }))
   function voice(name:string,pan=false,output:AudioNode=environment) {
     const audio=sounds.get(name)
@@ -163,7 +164,7 @@ async function mixer(ctx:AudioContext) {
     tone.start(t)
     tone.stop(t+.03)
   }
-  return {volume,recordings,accent,tick,update(frame:Frame,inside:boolean,preview:boolean,place?:Surroundings) {
+  return {volume,recordings,engine:recorded,accent,tick,update(frame:Frame,inside:boolean,preview:boolean,place?:Surroundings) {
     const p=frame.player,t=ctx.currentTime
     if(t-lastTime<.012)return
     const dt=Math.min(.1,Math.max(0,t-lastTime))
@@ -188,7 +189,8 @@ async function mixer(ctx:AudioContext) {
     const levels=[timbre.engine*gas,timbre.exhaust*(inside ? .67 : 1)*gas,timbre.coast*(1-gas),timbre.lift*(1-gas)]
     const zone=p.rpm<2500?0:1
     const a=bound(Math.log(p.rpm/rpm[zone])/Math.log(rpm[zone+1]/rpm[zone]))
-    for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+    if(recorded)recorded.update(p,dt,inside)
+    else for(let i=0;i<4;i++)for(let j=0;j<3;j++){
       const mix=j===zone?Math.cos(a*Math.PI/2):j===zone+1?Math.sin(a*Math.PI/2):0
       engine[i][j](levels[i]*mix*(.68+.66*rev),p.rpm*timbre.pitch/rpm[j])
     }
@@ -227,6 +229,8 @@ async function mixer(ctx:AudioContext) {
 export class DriveAudio {
   private ctx?: AudioContext
   private mix?:Awaited<ReturnType<typeof mixer>>
+  private preparing?:Promise<void>
+  private selected?:number
   private level=.72
   private preview=false
   setPreview(enabled:boolean){
@@ -234,13 +238,32 @@ export class DriveAudio {
     this.preview=enabled
   }
   currentClip(){return this.mix?.recordings.current()??null}
-  async start(){
-    if(!this.ctx){
-      this.ctx=new AudioContext({latencyHint:'interactive'})
-      void this.ctx.resume()
-      this.mix=await mixer(this.ctx)
+  preloadEngine(model:number){
+    this.selected=model
+    this.mix?.engine?.preload(model)
+  }
+  private setup(ctx:AudioContext){
+    return mixer(ctx).then(mix=>{
+      this.mix=mix
+      if(this.selected!==undefined)mix.engine?.preload(this.selected)
       this.setVolume(this.level)
-    }else await this.ctx.resume()
+    }).catch(error=>{
+      this.preparing=undefined
+      throw error
+    })
+  }
+  async prepare(){
+    if(this.ctx)return this.preparing
+    const ctx=this.ctx=new AudioContext({latencyHint:'interactive'})
+    // Open the output device during loading. Explicitly suspend even when
+    // browser autoplay policy already keeps the context silent.
+    await ctx.suspend()
+    return this.preparing??=this.setup(ctx)
+  }
+  async start(){
+    const ctx=this.ctx??=new AudioContext({latencyHint:'interactive'})
+    // Resume in the original click/key event even if decoding is unfinished.
+    await Promise.all([ctx.resume(),this.preparing??=this.setup(ctx)])
   }
   setVolume(value:number){
     this.level=value
@@ -256,5 +279,7 @@ export class DriveAudio {
   update(frame:Frame,cockpit:boolean,place?:Surroundings){this.mix?.update(frame,cockpit,this.preview,place)}
   accent(side:number,strength:number,combo:number,chain=0){this.mix?.accent(side,strength,combo,chain)}
   tick(on:boolean){this.mix?.tick(on)}
+  // Which engine is sounding, for the checks.
+  engine(){return this.mix?.engine?{ready:this.mix.engine.ready,turbine:this.mix.engine.turbine}:null}
   state(){return this.mix?this.ctx?.state:'loading'}
 }

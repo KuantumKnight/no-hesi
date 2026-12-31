@@ -8,7 +8,7 @@
   <a href="#play">Play</a> · <a href="#controls">Controls</a> · <a href="#meridian-coast">Map</a> · <a href="#garage">Garage</a> · <a href="docs/guide.md">Guide</a>
 </p>
 
-**No Hesi** is a browser driving game set on the Meridian Coast. You’re already doing **85 km/h** when you take the wheel. A Prius is up ahead on the right and a G 63 is closing in on the left. The closer you cut it, the more you score.
+**No Hesi** is a browser driving game set on the Meridian Coast. Start at 85 km/h on the Pacific Expressway, take the elevated road toward the port or pull away from a quiet mountain overlook. Press **M** in the garage to choose from 27 starting points.
 
 <a href="docs/media/no-hesi.mp4?raw=1">
   <picture>
@@ -41,7 +41,7 @@ Click **Ⅱ** or press **Esc** to pause. The camera curves down to the front of 
 
 Run `npm run dev` and add `?car=wing&start=10380` to the local URL it prints. You’ll start in the Winged M4 at the west end of the bridge. Pick **Racing Yellow** and leave the gearbox on Automatic.
 
-Keep the Prius on your right. Let the G 63 draw alongside on your left, then pull ahead. At 97.2 km/h and up, close passes build the combo. Each scoring pass resets its five-second clock. A collision banks the run.
+Enable **Close-pass score** in Driving settings. Keep the Prius on your right. Let the G 63 draw alongside on your left, then pull ahead. At 97.2 km/h and up, close passes build the combo. Each scoring pass resets its five-second clock. A collision banks the run.
 
 To score **Threaded**, pass two cars on opposite sides less than 0.7 seconds apart, leaving under 2.3 m to each. [Full scoring rules](docs/guide.md#scoring)
 
@@ -68,18 +68,22 @@ The delivery van and the G 63 need **two flashes** before they’ll even conside
 
 ## Meridian Coast
 
-![Relief map of the 30 km loop. The orange branches are Rocha Summit, Harbor Front and Alpine Pass. The dashed section marks Long Cliff Tunnel.](docs/media/meridian-coast.webp)
+![In-game Meridian Coast road map with the main loop, eight connecting highways, four local roads and eight parking areas.](docs/media/meridian-roads.webp)
 
-Stay on the white route for a **30 km loop** across both suspension bridges and through Long Cliff Tunnel. For a detour, move right at the **600 m** sign. The orange routes cover **26 km** between them and each rejoins the loop.
+The **30 km main loop** crosses both suspension bridges and Long Cliff Tunnel. Its 12 connecting routes add about **54 km** of road, including shared stretches at the ramps. Open the map with **M** in the garage or pause menu. Choose a marker, select **Set start**, then start or resume the drive.
 
-Take **Exit 5** for the lighthouse on Rocha Summit, **Exit 12** for a view of the container port from Harbor Front, or **Exit 18** for the climb up Alpine Pass.
+- **City to waterfront** — Take Downtown Avenue and keep right for Quay Avenue. Follow it under Marina Boulevard and back onto the waterfront, then join Harbor Front.
+- **Above the port** — Take Metropolitan Express and peel off onto Port Connector. Look for the ship berths below the cranes.
+- **Mountain climb** — Leave the loop on Mountain Link, pass through the rock gallery and merge onto Alpine Pass. Start at Alpine Pass summit for the cableway.
+
+The [route guide](docs/meridian-network.md) lists the junctions, parking areas, performance results and remaining limits. The [photographic study](docs/photographic-references.md) pairs eight in-game views with the real buildings, roads and landscapes that inspired them.
 
 <p align="center">
   <img src="docs/media/harbor.webp" width="49%" alt="A Pacific Blue M4 Competition passes a delivery van above the container port on Harbor Front.">
   <img src="docs/media/alpine.webp" width="49%" alt="A Carmine 911 on Alpine Pass, with snow falling over the road.">
 </p>
 
-Set **Sky** and **Weather** separately. Rain costs you grip and brings the wipers out. Up on Alpine Pass it comes down as snow. If you just want the road, switch off **Close-pass score**. There’s no timer.
+Set **Sky** and **Weather** separately. Rain costs you grip and brings the wipers out. Up on Alpine Pass it comes down as snow. Free driving starts with scoring off. Your browser remembers your choice.
 
 ![The Porsche 911 cockpit in downtown traffic, passing a van at sunset while the wipers push rain off the windshield.](docs/media/wipers.webp)
 

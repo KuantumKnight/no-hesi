@@ -1,0 +1,1670 @@
+{
+  "initial": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 13642,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 364,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 0.75,
+          "width": 960,
+          "height": 600,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 137,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 245,
+              "scale": 0.75,
+              "width": 960,
+              "height": 600,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 121,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.75,
+          "width": 960,
+          "height": 600,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 137,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 245,
+              "scale": 0.75,
+              "width": 960,
+              "height": 600,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 549,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": [
+          [
+            404,
+            14213,
+            33.4,
+            16
+          ],
+          [
+            423,
+            14214,
+            50,
+            10.1
+          ],
+          [
+            442,
+            14215,
+            37.5,
+            15.3
+          ],
+          [
+            495,
+            14218,
+            33.4,
+            15.4
+          ],
+          [
+            538,
+            14221,
+            37.4,
+            10.2
+          ],
+          [
+            552,
+            14222,
+            41.6,
+            11.1
+          ],
+          [
+            557,
+            14222,
+            33.4,
+            16.5
+          ],
+          [
+            587,
+            14224,
+            41.8,
+            16.7
+          ],
+          [
+            693,
+            14232,
+            33.4,
+            11.6
+          ],
+          [
+            762,
+            14236,
+            33.4,
+            13.2
+          ],
+          [
+            775,
+            14237,
+            33.4,
+            11.3
+          ],
+          [
+            833,
+            14241,
+            37.5,
+            10.8
+          ],
+          [
+            851,
+            14243,
+            33.4,
+            10.7
+          ],
+          [
+            880,
+            14245,
+            33.4,
+            8.8
+          ],
+          [
+            920,
+            14248,
+            45.8,
+            9.7
+          ],
+          [
+            935,
+            14249,
+            33.4,
+            9.3
+          ],
+          [
+            953,
+            14250,
+            33.4,
+            13.7
+          ],
+          [
+            957,
+            14251,
+            41.6,
+            12
+          ],
+          [
+            974,
+            14252,
+            37.5,
+            13.1
+          ],
+          [
+            1039,
+            14257,
+            33.4,
+            9.1
+          ],
+          [
+            1063,
+            14259,
+            45.9,
+            12.8
+          ],
+          [
+            1083,
+            14260,
+            37.4,
+            9.5
+          ],
+          [
+            1162,
+            14267,
+            33.4,
+            9.4
+          ],
+          [
+            1179,
+            14268,
+            50.1,
+            10.3
+          ],
+          [
+            1216,
+            14271,
+            45.8,
+            9.7
+          ],
+          [
+            1332,
+            14281,
+            33.4,
+            10
+          ],
+          [
+            1365,
+            14284,
+            33.4,
+            9.8
+          ],
+          [
+            1379,
+            14285,
+            37.5,
+            14.3
+          ],
+          [
+            1424,
+            14289,
+            33.4,
+            13.8
+          ],
+          [
+            1431,
+            14289,
+            37.4,
+            12.8
+          ],
+          [
+            1467,
+            14293,
+            33.4,
+            9.9
+          ],
+          [
+            1482,
+            14294,
+            33.4,
+            11
+          ],
+          [
+            1493,
+            14295,
+            37.6,
+            16.4
+          ],
+          [
+            1503,
+            14296,
+            37.4,
+            10.8
+          ],
+          [
+            1519,
+            14297,
+            37.4,
+            11.5
+          ],
+          [
+            1553,
+            14300,
+            37.5,
+            14.4
+          ]
+        ]
+      },
+      "frame": {
+        "n": 428,
+        "mean": 23.349,
+        "p50": 21,
+        "p95": 33.4,
+        "p99": 41.8,
+        "max": 50.1
+      },
+      "cpu": {
+        "n": 428,
+        "mean": 11.931,
+        "p50": 11.1,
+        "p95": 16.6,
+        "p99": 17.2,
+        "max": 18
+      },
+      "gpu": {
+        "n": 424,
+        "mean": 20.391,
+        "p50": 19.73,
+        "p95": 29.36,
+        "p99": 34.08,
+        "max": 38.14
+      },
+      "fps": 42.8,
+      "over20": 296,
+      "over33": 36,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 17942,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 364,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 186,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 0.75,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              720,
+              450
+            ],
+            "ssr": [
+              720,
+              450
+            ]
+          },
+          "changes": [
+            {
+              "tick": 432,
+              "scale": 0.9375,
+              "width": 1920,
+              "height": 1200,
+              "targetWidth": 1920,
+              "targetHeight": 1200
+            },
+            {
+              "tick": 1209,
+              "scale": 0.875,
+              "width": 1920,
+              "height": 1200,
+              "targetWidth": 1920,
+              "targetHeight": 1200
+            },
+            {
+              "tick": 1316,
+              "scale": 0.75,
+              "width": 1920,
+              "height": 1200,
+              "targetWidth": 1920,
+              "targetHeight": 1200
+            }
+          ],
+          "shadowPasses": 759,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": [
+          [
+            1103,
+            14262,
+            37.5,
+            36.8
+          ],
+          [
+            1248,
+            14274,
+            37.3,
+            35.3
+          ],
+          [
+            1270,
+            14275,
+            33.4,
+            28.7
+          ],
+          [
+            1313,
+            14279,
+            41.6,
+            16.9
+          ]
+        ]
+      },
+      "frame": {
+        "n": 574,
+        "mean": 17.381,
+        "p50": 16.7,
+        "p95": 25,
+        "p99": 33.3,
+        "max": 41.6
+      },
+      "cpu": {
+        "n": 574,
+        "mean": 16.296,
+        "p50": 16,
+        "p95": 24.4,
+        "p99": 29.2,
+        "max": 36.8
+      },
+      "gpu": {
+        "n": 572,
+        "mean": 15.353,
+        "p50": 15.2,
+        "p95": 20.51,
+        "p99": 24.05,
+        "max": 39.58
+      },
+      "fps": 57.5,
+      "over20": 192,
+      "over33": 4,
+      "errors": []
+    }
+  ],
+  "revised": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 14116,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 361,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 0.9375,
+          "width": 1200,
+          "height": 750,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 307,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 183,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.875,
+          "width": 1120,
+          "height": 700,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 307,
+              "scale": 0.9375,
+              "width": 1200,
+              "height": 750,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 1513,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 826,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 643,
+        "mean": 15.542,
+        "p50": 16.6,
+        "p95": 20.9,
+        "p99": 29.2,
+        "max": 33.3
+      },
+      "cpu": {
+        "n": 643,
+        "mean": 9.037,
+        "p50": 8.4,
+        "p95": 12.5,
+        "p99": 13.3,
+        "max": 14.6
+      },
+      "gpu": {
+        "n": 643,
+        "mean": 14.914,
+        "p50": 14.29,
+        "p95": 18.28,
+        "p99": 18.61,
+        "max": 20.58
+      },
+      "fps": 64.3,
+      "over20": 91,
+      "over33": 0,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 18128,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 362,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 229,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 1032,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 803,
+        "mean": 12.43,
+        "p50": 12.5,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 25
+      },
+      "cpu": {
+        "n": 803,
+        "mean": 11.518,
+        "p50": 10.6,
+        "p95": 15.5,
+        "p99": 17.1,
+        "max": 24.4
+      },
+      "gpu": {
+        "n": 802,
+        "mean": 10.572,
+        "p50": 10.49,
+        "p95": 13.5,
+        "p99": 15.2,
+        "max": 17.37
+      },
+      "fps": 80.5,
+      "over20": 5,
+      "over33": 0,
+      "errors": []
+    }
+  ],
+  "review": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 13956,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 362,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 0.75,
+          "width": 960,
+          "height": 600,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 141,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 251,
+              "scale": 0.75,
+              "width": 960,
+              "height": 600,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 119,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 0.75,
+          "width": 960,
+          "height": 600,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [
+            {
+              "tick": 141,
+              "scale": 0.875,
+              "width": 1120,
+              "height": 700,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            },
+            {
+              "tick": 251,
+              "scale": 0.75,
+              "width": 960,
+              "height": 600,
+              "targetWidth": 1280,
+              "targetHeight": 800
+            }
+          ],
+          "shadowPasses": 770,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": [
+          [
+            365,
+            14210,
+            41.6,
+            null
+          ],
+          [
+            399,
+            14212,
+            45.9,
+            10.3
+          ],
+          [
+            618,
+            14226,
+            37.5,
+            10.3
+          ],
+          [
+            647,
+            14228,
+            33.4,
+            10.2
+          ]
+        ]
+      },
+      "frame": {
+        "n": 651,
+        "mean": 15.364,
+        "p50": 12.6,
+        "p95": 25,
+        "p99": 29.2,
+        "max": 45.9
+      },
+      "cpu": {
+        "n": 651,
+        "mean": 9.612,
+        "p50": 9,
+        "p95": 14,
+        "p99": 15.9,
+        "max": 18.7
+      },
+      "gpu": {
+        "n": 651,
+        "mean": 14.468,
+        "p50": 13.63,
+        "p95": 20.51,
+        "p99": 23.99,
+        "max": 29.36
+      },
+      "fps": 65.1,
+      "over20": 112,
+      "over33": 4,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 17773,
+      "fixed": false,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 364,
+        "tick": 1560,
+        "station": 14300.883474023703,
+        "hit": 0,
+        "initial": {
+          "scale": 0.875,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              840,
+              525
+            ],
+            "ssr": [
+              840,
+              525
+            ]
+          },
+          "changes": [
+            {
+              "tick": 249,
+              "scale": 0.875,
+              "width": 1920,
+              "height": 1200,
+              "targetWidth": 1920,
+              "targetHeight": 1200
+            }
+          ],
+          "shadowPasses": 178,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 0.875,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              840,
+              525
+            ],
+            "ssr": [
+              840,
+              525
+            ]
+          },
+          "changes": [
+            {
+              "tick": 249,
+              "scale": 0.875,
+              "width": 1920,
+              "height": 1200,
+              "targetWidth": 1920,
+              "targetHeight": 1200
+            }
+          ],
+          "shadowPasses": 762,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": []
+      },
+      "frame": {
+        "n": 584,
+        "mean": 17.09,
+        "p50": 16.7,
+        "p95": 24.9,
+        "p99": 29,
+        "max": 29.3
+      },
+      "cpu": {
+        "n": 584,
+        "mean": 15.85,
+        "p50": 16,
+        "p95": 21.6,
+        "p99": 25.2,
+        "max": 29.8
+      },
+      "gpu": {
+        "n": 583,
+        "mean": 13.104,
+        "p50": 12.91,
+        "p95": 16.58,
+        "p99": 19.4,
+        "max": 20.58
+      },
+      "fps": 58.5,
+      "over20": 201,
+      "over33": 0,
+      "errors": []
+    }
+  ],
+  "fixed": [
+    {
+      "kind": "intel",
+      "adapter": {
+        "vendor": "intel",
+        "architecture": "xe-lpg",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "low",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 13901,
+      "fixed": true,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 363,
+        "tick": 3240,
+        "station": 14464.814467851274,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1280,
+          "height": 800,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [],
+          "shadowPasses": 132,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1280,
+          "height": 800,
+          "targetWidth": 1280,
+          "targetHeight": 800,
+          "changes": [],
+          "shadowPasses": 1180,
+          "shadowMap": 1024,
+          "shadowProfile": {
+            "tier": "economy",
+            "quality": "auto",
+            "refined": false,
+            "width": 1024,
+            "height": 2048,
+            "spanX": 68,
+            "spanY": 36,
+            "stepX": 0.06640625,
+            "stepY": 0.017578125,
+            "filter": "basic"
+          }
+        },
+        "stalls": [
+          [
+            451,
+            14216,
+            33.5,
+            11.4
+          ],
+          [
+            659,
+            14229,
+            41.7,
+            17
+          ],
+          [
+            750,
+            14235,
+            37.4,
+            12.2
+          ],
+          [
+            904,
+            14247,
+            41.7,
+            16.6
+          ],
+          [
+            1115,
+            14263,
+            37.4,
+            10.4
+          ],
+          [
+            1139,
+            14265,
+            33.4,
+            8.3
+          ],
+          [
+            1166,
+            14267,
+            37.4,
+            11.7
+          ],
+          [
+            1177,
+            14268,
+            37.5,
+            15.5
+          ],
+          [
+            1212,
+            14271,
+            37.6,
+            15
+          ],
+          [
+            1234,
+            14272,
+            37.4,
+            13.6
+          ],
+          [
+            1263,
+            14275,
+            37.5,
+            17.6
+          ],
+          [
+            1283,
+            14277,
+            41.7,
+            12
+          ],
+          [
+            1308,
+            14279,
+            41.7,
+            9.1
+          ],
+          [
+            1733,
+            14317,
+            41.7,
+            8
+          ],
+          [
+            1876,
+            14330,
+            33.4,
+            7.2
+          ],
+          [
+            1913,
+            14333,
+            37.5,
+            9.7
+          ],
+          [
+            2015,
+            14343,
+            33.4,
+            8.1
+          ],
+          [
+            2064,
+            14347,
+            45.9,
+            9.1
+          ],
+          [
+            2072,
+            14348,
+            37.5,
+            9.3
+          ],
+          [
+            2079,
+            14349,
+            37.5,
+            9.3
+          ],
+          [
+            2171,
+            14357,
+            41.7,
+            12
+          ],
+          [
+            2196,
+            14360,
+            41.7,
+            24.7
+          ],
+          [
+            2200,
+            14360,
+            33.4,
+            11.9
+          ],
+          [
+            2216,
+            14362,
+            37.5,
+            16.6
+          ],
+          [
+            2239,
+            14364,
+            41.7,
+            14.8
+          ],
+          [
+            2247,
+            14365,
+            58.3,
+            11.2
+          ],
+          [
+            2254,
+            14365,
+            37.5,
+            11.4
+          ],
+          [
+            2267,
+            14367,
+            45.8,
+            16.7
+          ],
+          [
+            2280,
+            14368,
+            37.5,
+            8.9
+          ],
+          [
+            2289,
+            14369,
+            45.7,
+            10.9
+          ],
+          [
+            2294,
+            14369,
+            45.8,
+            13.1
+          ],
+          [
+            2299,
+            14370,
+            41.7,
+            15.1
+          ],
+          [
+            2307,
+            14370,
+            62.5,
+            10.5
+          ],
+          [
+            2314,
+            14371,
+            37.5,
+            10.2
+          ],
+          [
+            2397,
+            14379,
+            33.4,
+            15.9
+          ],
+          [
+            2402,
+            14380,
+            41.6,
+            10.5
+          ],
+          [
+            2409,
+            14380,
+            33.4,
+            9.6
+          ],
+          [
+            2417,
+            14381,
+            33.5,
+            12.6
+          ],
+          [
+            2423,
+            14382,
+            45.8,
+            15.3
+          ],
+          [
+            2476,
+            14387,
+            37.5,
+            10.7
+          ],
+          [
+            2494,
+            14388,
+            50,
+            9.9
+          ],
+          [
+            2501,
+            14389,
+            58.3,
+            14.3
+          ],
+          [
+            2508,
+            14390,
+            54.2,
+            15.1
+          ],
+          [
+            2556,
+            14395,
+            33.4,
+            9.2
+          ],
+          [
+            2644,
+            14403,
+            37.5,
+            12.6
+          ],
+          [
+            2652,
+            14404,
+            33.4,
+            11.1
+          ],
+          [
+            2661,
+            14405,
+            33.4,
+            18.1
+          ],
+          [
+            2712,
+            14410,
+            37.4,
+            8.5
+          ],
+          [
+            2770,
+            14416,
+            33.4,
+            10.4
+          ],
+          [
+            2799,
+            14419,
+            33.4,
+            10.6
+          ],
+          [
+            2951,
+            14434,
+            41.6,
+            14.7
+          ],
+          [
+            3041,
+            14444,
+            33.4,
+            12.7
+          ],
+          [
+            3087,
+            14449,
+            37.5,
+            9.6
+          ],
+          [
+            3129,
+            14453,
+            33.4,
+            15.1
+          ],
+          [
+            3168,
+            14457,
+            41.6,
+            8.5
+          ],
+          [
+            3203,
+            14461,
+            41.7,
+            7.8
+          ]
+        ]
+      },
+      "frame": {
+        "n": 1048,
+        "mean": 22.891,
+        "p50": 20.9,
+        "p95": 33.4,
+        "p99": 41.7,
+        "max": 62.5
+      },
+      "cpu": {
+        "n": 1048,
+        "mean": 11.366,
+        "p50": 10.5,
+        "p95": 16.1,
+        "p99": 17.8,
+        "max": 24.7
+      },
+      "gpu": {
+        "n": 1046,
+        "mean": 21.312,
+        "p50": 20.77,
+        "p95": 29.1,
+        "p99": 36.83,
+        "max": 68.88
+      },
+      "fps": 43.7,
+      "over20": 777,
+      "over33": 56,
+      "errors": []
+    },
+    {
+      "kind": "nvidia",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "blackwell",
+        "fallback": false
+      },
+      "route": 10,
+      "startStation": 14186,
+      "quality": "high",
+      "viewport": [
+        1920,
+        1200
+      ],
+      "browser": "159.0.8154.113",
+      "readyMs": 17238,
+      "fixed": true,
+      "profile": true,
+      "trace": false,
+      "run": {
+        "start": 363,
+        "tick": 3240,
+        "station": 14464.814467851274,
+        "hit": 0,
+        "initial": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 210,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "final": {
+          "scale": 1,
+          "width": 1920,
+          "height": 1200,
+          "targetWidth": 1920,
+          "targetHeight": 1200,
+          "targets": {
+            "scene": [
+              1920,
+              1200
+            ],
+            "samples": 4,
+            "ao": [
+              960,
+              600
+            ],
+            "ssr": [
+              960,
+              600
+            ]
+          },
+          "changes": [],
+          "shadowPasses": 1836,
+          "shadowMap": 2048,
+          "shadowProfile": {
+            "tier": "dedicated",
+            "quality": "auto",
+            "refined": true,
+            "width": 2048,
+            "height": 4096,
+            "spanX": 96,
+            "spanY": 54,
+            "stepX": 0.046875,
+            "stepY": 0.01318359375,
+            "filter": "tent"
+          }
+        },
+        "stalls": [
+          [
+            1004,
+            14254,
+            33.4,
+            32.9
+          ]
+        ]
+      },
+      "frame": {
+        "n": 1626,
+        "mean": 14.749,
+        "p50": 12.6,
+        "p95": 20.8,
+        "p99": 20.9,
+        "max": 33.4
+      },
+      "cpu": {
+        "n": 1626,
+        "mean": 13.695,
+        "p50": 13.1,
+        "p95": 18.3,
+        "p99": 19.9,
+        "max": 32.9
+      },
+      "gpu": {
+        "n": 1624,
+        "mean": 11.962,
+        "p50": 11.8,
+        "p95": 15.14,
+        "p99": 16.71,
+        "max": 21.63
+      },
+      "fps": 67.8,
+      "over20": 182,
+      "over33": 1,
+      "errors": []
+    }
+  ]
+}

@@ -2,31 +2,90 @@ import * as T from 'three/webgpu'
 import {fadeLength,foliage,LEAD,plantPatch,plantBatches,type plantView,visiblePlants} from './foliage.ts'
 import shapes from './understory.json' with {type:'json'}
 import type {Terrain} from './landscape.ts'
-import {LENGTH,road,ROUTES,TUNNEL} from './road.ts'
+import {bayWidth,isLocal,LENGTH,localStops,road,ROUTES,TUNNEL} from './road.ts'
 
 export function coastalOpening(x:number,y:number,z:number){
   const coast=T.MathUtils.smoothstep(x,4610,4890)*(1-T.MathUtils.smoothstep(y,50,58))
   return coast*T.MathUtils.smoothstep(Math.cos(z*.0098+.5),.31,.86)
 }
 
-// Include the alternate roads. A verge on one alignment may sit on top of
-// another road near a merge. Each sparse grid bucket stores nearby samples.
-export function roadExclusion(){
-  const cells=new Map<number,number[]>()
-  const key=(x:number,z:number)=>Math.floor(x/32)+Math.floor(z/32)*1024
-  for(const [route,{from,to}] of [{from:0,to:LENGTH},...ROUTES].entries()){
-    for(let s=from;s<to;s+=4){
-      if(!route && s>TUNNEL[0]+38 && s<TUNNEL[1]-38)continue
-      const p=road(s,route?8.2:0,route),center=key(p.x,p.z)
-      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
-        const id=center+i+j*1024
-        let bucket=cells.get(id)
-        if(!bucket)cells.set(id,bucket=[])
-        bucket.push(p.x,p.z,route?9.7:17.8)
+// Wind-pruned headlands and views over the city, alternating with sheltered
+// stands. Paint soft-edged corridors along the actual road normals once, so
+// streaming a grove never has to project individual plants onto the spline.
+function sightlines(){
+  const masks=new Uint8Array(1024*1024)
+  const grid=(n:number)=>Math.round(n/16)+512
+  const opening=(route:number,from:number,to:number,side:number,reach:number)=>{
+    const radius=reach/32
+    for(let s=from;s<=to;s+=24){
+      const p=road(s,(route?8:0)+side*reach*.43,route)
+      const i=grid(p.x),j=grid(p.z)
+      const r=radius*(.95+.075*Math.sin(s*.049))
+      for(let b=-Math.floor(r);b<=r;b++)for(let a=-Math.floor(r);a<=r;a++){
+        const k=i+a+(j+b)*1024
+        const shade=1-T.MathUtils.smoothstep((a*a+b*b)/(r*r),.33,1)
+        masks[k]=Math.max(masks[k],Math.round(shade*255))
       }
     }
   }
-  return (x:number,z:number,radius:number)=>{
+  // Pacific headlands, then the island's outer face and lighthouse road.
+  for(const [from,to] of [[-235,460],[730,1240],[1510,2530],[2820,3430]])opening(0,from,to,1,192)
+  opening(4,1520,3230,1,200)
+  opening(1,5850,6530,1,220)
+  opening(1,7000,8400,1,280)
+  opening(1,8800,9630,1,208)
+  opening(9,6310,7710,1,242)
+  opening(9,6680,7100,-1,86)
+  // River valley, south-facing cliff, Alpine saddle and north shore.
+  opening(7,21020,21980,1,220)
+  // Keep the rock gallery's light wells open and crowns out of its rafters.
+  opening(8,24650,24880,-1,66)
+  opening(8,24650,24880,1,66)
+  opening(0,22320,23760,-1,230)
+  opening(0,24030,25370,-1,265)
+  opening(3,22880,23330,-1,170)
+  opening(3,24000,25180,-1,275)
+  opening(3,24320,24640,1,124)
+  opening(0,27240,27800,-1,140)
+  opening(0,28400,29120,-1,144)
+  return (x:number,y:number,z:number)=>{
+    const gap=(masks[grid(x)+grid(z)*1024]??0)/255
+    return gap===1?1:Math.max(gap,coastalOpening(x,y,z))
+  }
+}
+
+// Include the alternate roads. A verge on one alignment may sit on top of
+// another road near a merge. Each sparse grid bucket stores nearby samples.
+let clearance:ReturnType<typeof buildRoadExclusion>|undefined
+export function roadExclusion(){
+  return clearance??=buildRoadExclusion()
+}
+function buildRoadExclusion(){
+  const cells=new Map<number,number[]>()
+  const key=(x:number,z:number)=>Math.floor(x/32)+Math.floor(z/32)*1024
+  const protect=(p:{x:number,z:number},radius:number)=>{
+    const center=key(p.x,p.z)
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      const id=center+i+j*1024
+      let bucket=cells.get(id)
+      if(!bucket)cells.set(id,bucket=[])
+      bucket.push(p.x,p.z,radius)
+    }
+  }
+  for(const [route,{from,to}] of [{from:0,to:LENGTH},...ROUTES].entries()){
+    // Quay streets cover as much as four metres per mainline station.
+    const stride=isLocal(route)?2:4
+    for(let s=from;s<to;s+=stride){
+      if(!route && s>TUNNEL[0]+38 && s<TUNNEL[1]-38)continue
+      const extra=bayWidth(s,route)*.5
+      protect(road(s,route?8.2+extra:0,route),route?9.7+extra:17.8)
+    }
+  }
+  for(const {s,route} of localStops)if(route!==12){
+    const at=s+12/road(s,8,route).scale
+    for(let d=-4;d>=-48;d-=4)protect(road(at,d,route),11.5)
+  }
+  const blocked=(x:number,z:number,radius:number)=>{
     const samples=cells.get(key(x,z))
     if(!samples)return false
     for(let i=0;i<samples.length;i+=3){
@@ -35,6 +94,7 @@ export function roadExclusion(){
     }
     return false
   }
+  return Object.assign(blocked,{opening:sightlines()})
 }
 
 const span=144
@@ -63,11 +123,12 @@ export async function understory(scene:T.Object3D,terrain:Terrain,economy:boolea
       const stone=terrain.sample(terrain.ground,2,x,z),forest=terrain.sample(terrain.ground,1,x,z)
       if(stone>.92 || rand()>.5+forest*.45)continue
       const snow=terrain.sample(terrain.ground,0,x,z)
-      const stand=rand()<.16+.45*forest
+      const gap=blocked.opening(x,y,z)
+      const stand=rand()<(.16+.45*forest)*(1-gap*.94)
       if(!stand && snow>.6)continue
-      const species=stand?(rand()<.53?0:1):rand()<.34?2:rand()<.32?3:rand()<.58?4:5
+      const species=stand?(rand()<.53?0:1):rand()<.34*(1-gap)?2:rand()<.32?3:rand()<.58?4:5
       const young=species===2
-      const height=stand?(4+rand()**1.7*(forest*23+7))*(1-Math.max(0,y-260)*.0013)*(1-.78*coastalOpening(x,y,z))
+      const height=stand?(4+rand()**1.7*(forest*23+7))*(1-Math.max(0,y-260)*.0013)*(1-.93*gap)
         :young?1.6+rand()*3.3:species===3?.64+rand()*.88:.44+rand()*.54
       // Young open-grown firs spread low. Give the taller ones competing
       // for light in a stand a narrower crown.
