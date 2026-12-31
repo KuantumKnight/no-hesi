@@ -218,6 +218,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const sunlit=sky==='night'?1:terrain.sample(terrain.light,sky==='day'?1:2,player.position.x,player.position.z)
     shadeNow=jumped?sunlit:shadeNow+(sunlit-shadeNow)*.06
     light.update(frame,shadeNow)
+    city.update(t,player.position)
     const here=road(p.s,0,p.route)
     velocity.set(Math.sin(here.yaw+p.yaw),0,Math.cos(here.yaw+p.yaw)).multiplyScalar(p.speed)
     snowfall.update(here.snow,player.matrixWorld,velocity,t)
@@ -302,7 +303,6 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     vehicles.prepare(frame,camera,mode,t,targetHeight)
     landscape.select(camera)
     water.update(camera.position,t)
-    city.update(t)
     if(quality==='high'){
       advanced??=optics(renderer,scene,camera)
       advanced.render(mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)

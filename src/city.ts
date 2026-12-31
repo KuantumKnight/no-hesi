@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {abs,attribute,float,floor,Fn,fract,hash,max,mix,normalLocal,normalize,positionGeometry,positionWorld,sin,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3} from 'three/tsl'
+import {abs,attribute,cameraPosition,float,floor,Fn,fract,hash,max,mix,normalLocal,normalize,positionGeometry,positionWorld,reflect,sin,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3} from 'three/tsl'
 import {bakeParts} from './mergeParts.ts'
 import {mountainShade,type Terrain} from './landscape.ts'
 import {LENGTH,road,ROUTES} from './road.ts'
@@ -14,7 +14,7 @@ const enum Style {Glass,Bands,Brick,Balcony,Plain,Shed}
 function facades(terrain:Terrain,night:T.Node<'float'>){
   const mat=new T.MeshStandardNodeMaterial()
   const size=varying(attribute('size','vec3')),info=varying(attribute('info','vec4')) // style, seed, tint, brightness
-  const p=positionGeometry.mul(size),n=normalLocal,seed=info.y,style=floor(info.x.add(.5))
+  const p=positionGeometry.mul(size),n=normalize(normalLocal),seed=info.y,style=floor(info.x.add(.5))
   const sideways=step(.5,abs(n.x)),top=step(.5,n.y)
   const u=mix(p.x,p.z,sideways).add(100),v=p.y.add(size.y.mul(.5))
   const is=(k:Style)=>step(abs(style.sub(k)),.4)
@@ -32,27 +32,62 @@ function facades(terrain:Terrain,night:T.Node<'float'>){
   const blur=smoothstep(.35,1.1,max(soft.x,soft.y)),share=float(1).sub(inset.mul(2)).mul(high.sub(low))
   const window=mix(frame,share,blur).mul(top.oneMinus()).mul(plain.add(shed).min(1).oneMinus()).mul(step(4.2,v).max(glass))
   const dice=hash(id.x.add(id.y.mul(131)).add(seed.mul(977)).add(sideways.mul(17)).add(step(0,n.x.add(n.z)).mul(51)))
-  const wallTint=mix(mix(vec3(.62,.6,.55),vec3(.5,.52,.54),info.z),mix(vec3(.42,.2,.14),vec3(.55,.42,.3),info.z),brick)
+  const wallTint=mix(mix(vec3(.47,.46,.42),vec3(.19,.23,.25),info.z),mix(vec3(.32,.128,.084),vec3(.47,.36,.26),info.z),brick)
   const spandrel=mix(vec3(.12,.17,.2),vec3(.3,.36,.38),info.z)
-  const grime=texture(terrain.maps.ground,vec2(u.div(83).add(seed),v.div(61))).b.mul(.12).add(.92)
-  const streak=smoothstep(0,9,v).mul(.18).add(.82)
+  const grime=hash(floor(u.mul(.7)).add(seed.mul(135))).mul(.13).add(.87)
+  const streak=smoothstep(0,19,v).mul(.36).add(.64)
   let wall=mix(wallTint,spandrel,glass).mul(info.w).mul(grime).mul(streak)
   wall=mix(wall,mix(vec3(.72,.73,.71),vec3(.35,.47,.55),info.z).mul(sin(u.mul(9)).mul(.06).add(.94)),shed)
   const roof=vec3(.34,.335,.32).mul(info.w)
-  const pane=mix(vec3(.16,.24,.28),vec3(.34,.44,.47),info.z).mul(dice.mul(.35).add(.75))
-  const reflective=window.mul(glass.mul(.55).add(.3))
-  mat.colorNode=mix(mix(wall,pane.mul(mix(float(.5),float(1),glass)),window),roof,top)
-  mat.metalnessNode=reflective
-  mat.roughnessNode=mix(mix(float(.86),float(.5),glass.max(shed)),float(.07),window)
-  // No two panes sit perfectly flat, which breaks reflections up by floor.
-  const wobble=vec3(dice.sub(.5),hash(id.y.add(seed.mul(31))).sub(.5).mul(.6),fract(dice.mul(7.3)).sub(.5)).mul(window.mul(.045))
-  mat.normalNode=transformNormalToView(normalize(n.add(wobble)))
-  const lit=step(dice,glass.mul(.16).add(.26)).mul(step(.18,fract(dice.mul(13.7)))),warm=mix(vec3(1,.72,.42),vec3(.75,.88,1),step(.7,fract(dice.mul(5.1))))
-  mat.emissiveNode=warm.mul(lit).mul(window).mul(night).mul(fract(dice.mul(41)).mul(1.1).add(.35))
+  const row=hash(id.y.add(seed.mul(142)))
+  const fine=blur.oneMinus()
+  // Deep spandrels, slab reveals and an intermediate aluminium mullion
+  // in each wide bay. Fade to the average material at subpixel sizes.
+  const lip=smoothstep(.18,0,f.y).mul(fine)
+  const split=abs(fract(f.x.mul(bands.mul(2).add(1))).sub(.5))
+  const bar=smoothstep(.026,.006,split).mul(bands.add(balcony)).mul(fine)
+  const sill=smoothstep(.07,.004,abs(f.y.sub(low))).mul(fine)
+  wall=wall.mul(lip.mul(.47).oneMinus()).add(sill.mul(.13))
+  const glazing=window.mul(bar.oneMinus())
+  const view=normalize(positionWorld.sub(cameraPosition))
+  const incidence=abs(view.dot(n)).max(.16)
+  const grazing=incidence.oneMinus().pow(3)
+  const wobble=vec3(dice.sub(.5),row.sub(.5).mul(.54),fract(dice.mul(7.3)).sub(.5)).mul(glazing.mul(.024))
+  const paneNormal=normalize(n.add(wobble))
+  // Parallax between the outer glass and an inset blind. Occupancy,
+  // blind height and the wall behind it are stable in building space.
+  const lateral=view.x.mul(n.z).sub(view.z.mul(n.x))
+  const inner=f.add(vec2(lateral.div(wide),view.y.div(tall)).mul(.46).div(incidence))
+  const reveal=smoothstep(.02,.09,inner.x.min(inner.x.oneMinus())).mul(smoothstep(.03,.14,inner.y.oneMinus()))
+  const blindHeight=fract(dice.mul(37)).mul(.67).add(.25)
+  const blind=smoothstep(blindHeight.sub(.025),blindHeight,inner.y).mul(step(.47,fract(dice.mul(17)))).mul(fine)
+  const slats=sin(inner.y.mul(76)).mul(.1).add(.9)
+  const indoors=mix(vec3(.026,.043,.057).mul(reveal.mul(.8).add(.23)),vec3(.17,.158,.137).mul(slats),blind)
+  // Project the reflected view onto a simplified opposite street front,
+  // so passing towers occlude the bright sky in lower floors.
+  const ray=reflect(view,paneNormal)
+  const opposite=positionWorld.add(ray.mul(float(68).div(incidence)))
+  const bay=mix(opposite.x,opposite.z,sideways)
+  const neighbour=hash(floor(bay.div(38)).add(seed.mul(31)))
+  const skyline=smoothstep(-3,3,opposite.y.sub(neighbour.mul(94).add(32)))
+  const floorBand=smoothstep(.08,.17,fract(opposite.y.div(3.7))).mul(fine)
+  const mirror=mix(vec3(.069,.102,.135).mul(neighbour.add(.35)).mul(floorBand.mul(.62).add(.38)),
+    vec3(.37,.575,.735).mul(ray.y.mul(.45).add(.88)),skyline)
+  const pane=mix(indoors,mirror,mix(float(.42),float(.91),grazing).add(glass.mul(.06)))
+    .mul(mix(vec3(.75,.94,1),vec3(.98,.97,.88),info.z)).mul(row.mul(.28).add(.66))
+  mat.colorNode=mix(mix(wall,pane,glazing),roof,top)
+  mat.metalnessNode=glazing.mul(glass.mul(.27).add(.3))
+  mat.roughnessNode=mix(mix(float(.84),float(.49),glass.max(shed)),float(.115),glazing)
+  mat.normalNode=transformNormalToView(paneNormal)
+  const lit=step(dice,row.mul(.48).add(.12)).mul(step(.18,fract(dice.mul(13.7))))
+  const warm=mix(vec3(1,.59,.28),vec3(.61,.81,1),step(.63,fract(dice.mul(5.1))))
+  const ceiling=smoothstep(.75,.86,inner.y).mul(fine).mul(reveal)
+  const lamps=ceiling.mul(.63).add(reveal.mul(.51)).add(.19).mul(blind.mul(.69).oneMinus())
+  mat.emissiveNode=warm.mul(lit).mul(glazing).mul(night).mul(fract(dice.mul(41)).mul(.88).add(.09)).mul(lamps)
   const shade=mountainShade(terrain)
   mat.receivedShadowNode=Fn(([live]:[T.Node<'float'>])=>float(live).mul(shade.sun)) as unknown as typeof mat.receivedShadowNode
   mat.aoNode=smoothstep(-6,34,positionWorld.y.sub(19)).mul(.35).add(.65)
-  mat.envMapIntensity=1.05
+  mat.envMapIntensity=.85
   return mat
 }
 
@@ -158,20 +193,18 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   field(kerbs,false)
 
   // Models placed by position, turn and size.
-  type Spot=[number,number,number,number,number?] // x y z turn size
-  function models(root:T.Object3D,spots:Spot[],split=1e9){
-    const o=new T.Object3D(),cells=new Map<string,Spot[]>()
-    for(const s of spots){
-      const key=Math.floor(s[0]/split)+','+Math.floor(s[2]/split)
-      if(!cells.has(key))cells.set(key,[])
-      cells.get(key)!.push(s)
-    }
-    for(const {geometry,material:mat} of bakeParts(root))for(const items of cells.values()){
-      const mesh=new T.InstancedMesh(geometry,mat,items.length)
-      items.forEach(([x,y,z,turn,size=1],i)=>{
-        o.position.set(x,y,z);o.rotation.set(0,turn,0);o.scale.setScalar(size);o.updateMatrix()
-        mesh.setMatrixAt(i,o.matrix)
-      })
+  type Spot=[number,number,number,number,number?,T.Quaternion?] // x y z turn size slope
+  const placed=new T.Object3D()
+  function transform([x,y,z,turn,size=1,slope]:Spot){
+    placed.position.set(x,y,z);placed.rotation.set(0,turn,0);placed.scale.setScalar(size)
+    if(slope)placed.quaternion.premultiply(slope)
+    placed.updateMatrix()
+    return placed.matrix
+  }
+  function models(root:T.Object3D,spots:Spot[]){
+    for(const {geometry,material:mat} of bakeParts(root)){
+      const mesh=new T.InstancedMesh(geometry,mat,spots.length)
+      spots.forEach((s,i)=>mesh.setMatrixAt(i,transform(s)))
       mesh.castShadow=mesh.receiveShadow=true
       mesh.renderOrder=1
       mesh.computeBoundingSphere()
@@ -252,19 +285,83 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   for(const mesh of [walls,roofs]){mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)}
 
   // Scanned rocks along the waterline and below steep ground.
-  const shore:Spot[][]=[[],[],[]]
-  for(let i=0;i<90000 && shore[0].length+shore[1].length+shore[2].length<(economy?1400:3200);i++){
+  const boulders:Spot[]=[],slabs:Spot[]=[]
+  for(let i=0;i<90000 && boulders.length+slabs.length<(economy?1400:3200);i++){
     const x=6400-rand()*12600,z=-5100+rand()*9400,y=terrain.height(x,z)
     const beachy=y>-1.6 && y<3.2,steep=!beachy && y>8 && y<420 && Math.abs(terrain.height(x+7,z)-y)+Math.abs(terrain.height(x,z+7)-y)>6.2 && rand()<.12
     if(!beachy && !steep || terrain.sample(terrain.extra,0,x,z)>.2 || clearance(x,z)<4)continue
-    const kind=beachy?1+Math.floor(rand()*2):0
-    shore[kind].push([x,y-.5,z,rand()*6.28,kind?1.4+rand()*2.6:1.2+rand()*3.4])
+    const slab=beachy && rand()>=.5
+    const turn=rand()*6.28,size=rand()
+    if(beachy)(slab?slabs:boulders).push([x,y-.5,z,turn,1.4+size*2.6])
+    else{
+      // Seat the compact scan in the slope. Flat shoreline slabs would
+      // overhang the cut by their full width when placed horizontally.
+      const normal=new T.Vector3(terrain.height(x-4,z)-terrain.height(x+4,z),8,
+        terrain.height(x,z-4)-terrain.height(x,z+4)).normalize()
+      const slope=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal)
+      const scale=Math.min(1.6+size*3.2,clearance(x,z)/3.2)
+      boulders.push([x,y-.45*scale,z,turn,scale,slope])
+    }
   }
-  for(const [name,spots] of [['coast_rocks_05',shore[1]],['coast_land_rocks_04',[...shore[0],...shore[2]]]] as const){
-    const root=new T.Group()
-    for(const child of [...rocks.scene.children])if(child.name.startsWith(name))root.add(child)
-    if(root.children.length)models(root,[...spots],2200)
+  // Trace the north shore of Rocha from the strait. Cluster the larger
+  // scanned outcrops on headlands, leaving sheltered coves between them.
+  const reef=seeded(419)
+  for(const headland of [3900,4050,4460,4590,4710]){
+    for(let i=-3;i<=3;i++){
+      const x=headland+18*i+reef()*8
+      let z=-1200
+      while(z>-2600 && terrain.height(x,z)<1)z-=6
+      if(z<=-2600)continue
+      z+=reef()*14-8
+      const size=(13+reef()*9)*(1-.16*Math.abs(i))
+      // The scan extends just over 2 m from the pivot on each axis.
+      if(clearance(x,z)<size*3.1+8)continue
+      const y=terrain.height(x,z)
+      if(y< -size*.55 || y>9)continue
+      boulders.push([x,y-size*.22,z,reef()*Math.PI*2,size])
+    }
   }
+  // Keep full scans in the shadow volume. Beyond it, select by angular size
+  // so the large island headlands retain their silhouette from the bridge.
+  const rockBatches=[boulders,slabs].map((spots,k)=>{
+    const root=rocks.scene.getObjectByName(k?'coast_land_rocks_04':'coast_rocks_05')!
+    const [{geometry,material}]=bakeParts(root)
+    geometry.computeBoundingSphere()
+    const radius=geometry.boundingSphere!.radius
+    const levels=[geometry,...(root.userData.detail as number[][]).map(indices=>{
+      const reduced=new T.BufferGeometry()
+      for(const [key,value] of Object.entries(geometry.attributes))reduced.setAttribute(key,value)
+      return reduced.setIndex(indices)
+    })].map((g,i)=>{
+      const mesh=new T.InstancedMesh(g,material,spots.length)
+      mesh.count=0
+      mesh.castShadow=i===0
+      mesh.receiveShadow=true
+      mesh.renderOrder=1
+      scene.add(mesh)
+      return mesh
+    })
+    const matrices=spots.map(s=>transform(s).clone())
+    return (eye:T.Vector3)=>{
+      for(const mesh of levels)mesh.count=0
+      for(let i=0;i<spots.length;i++){
+        const [x,y,z,,size=1]=spots[i],r=radius*size
+        const d2=(x-eye.x)**2+(y-eye.y)**2+(z-eye.z)**2
+        if(d2>(r*670)**2)continue
+        const m=levels[d2<Math.max(196,r*34)**2?0:d2<(r*125)**2?1:2]
+        m.setMatrixAt(m.count++,matrices[i])
+      }
+      for(const mesh of levels){
+        mesh.visible=mesh.count>0
+        if(!mesh.visible)continue
+        mesh.computeBoundingSphere()
+        mesh.instanceMatrix.clearUpdateRanges()
+        mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+        mesh.instanceMatrix.needsUpdate=true
+      }
+    }
+  })
+  const rockEye=new T.Vector3(Infinity,0,0)
 
   const hull=new T.BufferGeometry(),hp=[[-1.6,0,-5],[1.6,0,-5],[1.7,0,1.5],[0,0,6.4],[-1.7,0,1.5],[-1.7,1.3,-5],[1.7,1.3,-5],[1.9,1.4,1.5],[0,1.9,7.4],[-1.9,1.4,1.5]]
   const hf=[[0,5,6],[0,6,1],[1,6,7],[1,7,2],[2,7,8],[2,8,3],[3,8,9],[3,9,4],[4,9,5],[4,5,0],[5,9,7],[5,7,6],[9,8,7]]
@@ -283,7 +380,13 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   const routes=Array.from({length:BOATS},(_,i)=>({e:[-2300,-3000,1200,-6300,2800,-600][i%6]+rand()*700,n:[-1150,-900,-3300,-600,-3000,-3400][i%6]-rand()*500,r:180+rand()*260,v:(4+rand()*7)*(i%2?1:-1),p:rand()*6}))
   return {
     setNight(power:number){night.value=power},
-    update(t:number){
+    // Compile both the main and mirror variants before the first city sightline.
+    setWarming(on:boolean){walls.frustumCulled=roofs.frustumCulled=boxMesh.frustumCulled=!on},
+    update(t:number,eye:T.Vector3){
+      if(rockEye.distanceToSquared(eye)>12*12){
+        rockEye.copy(eye)
+        for(const select of rockBatches)select(eye)
+      }
       routes.forEach(({e,n,r,v,p},i)=>{
         const a=p+v*t/r,x=-(e+Math.cos(a)*r*1.6),z=n+Math.sin(a)*r,dx=Math.sin(a)*1.6*Math.sign(v),dz=Math.cos(a)*Math.sign(v)
         // Stay off land: a boat that would run aground waits below the surface.

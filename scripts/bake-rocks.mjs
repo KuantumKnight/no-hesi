@@ -23,4 +23,17 @@ const [buffer,...extra]=out.getRoot().listBuffers()
 for(const a of out.getRoot().listAccessors())a.setBuffer(buffer)
 for(const b of extra)b.dispose()
 await out.transform(dedup(),prune(),textureCompress({encoder:sharp,targetFormat:'webp',resize:[1024,1024],quality:82}))
+// Coarse instances share the original vertices and textures. Only the index lists differ.
+for(const node of out.getRoot().listNodes()){
+  const part=node.getMesh()?.listPrimitives()[0]
+  if(!part)continue
+  const indices=Uint32Array.from(part.getIndices().getArray()),positions=part.getAttribute('POSITION').getArray()
+  const detail=[340,60].map((count,i)=>{
+    const [ids,error]=MeshoptSimplifier.simplify(indices,positions,3,count*3,i?.055:.022,['Permissive'])
+    if(!ids.length || ids.length>count*3 || Math.max(...ids)>=positions.length/3)throw Error('Invalid rock detail level')
+    console.log(node.getName(),ids.length/3,'triangles, error',error)
+    return Array.from(ids)
+  })
+  node.setExtras({detail})
+}
 await io.write('public/map/rocks.glb',out)
