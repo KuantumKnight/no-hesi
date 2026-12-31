@@ -406,5 +406,5 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.setWarming(on)
   }
   await changeSky('day')
-  return {scene,terrain,get rain(){return raining},get night(){return sky==='night'},render,resize,light,timing,dimensions,targets:()=>pipelines[pipeline]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {idle:async()=>{await device?.queue.onSubmittedWorkDone()},scene,terrain,get rain(){return raining},get night(){return sky==='night'},render,resize,light,timing,dimensions,targets:()=>pipelines[pipeline]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

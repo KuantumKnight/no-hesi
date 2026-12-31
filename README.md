@@ -79,7 +79,7 @@ Take **Exit 5** for the lighthouse on Rocha Summit, **Exit 12** for a view of th
 
 Set **Sky** and **Weather** separately. Rain costs you grip and brings the wipers out. Up on Alpine Pass it comes down as snow. If you just want the road, switch off **Close-pass score**. There’s no timer.
 
-![The Porsche 911 cockpit in downtown traffic, with wipers sweeping rain off the windshield at sunset.](docs/media/wipers.webp)
+![The Porsche 911 cockpit in downtown traffic, passing a van at sunset while the wipers push rain off the windshield.](docs/media/wipers.webp)
 
 ## Garage
 

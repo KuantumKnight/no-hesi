@@ -244,7 +244,7 @@ export function advance(car: Car, input: DriverInput, path: ReturnType<typeof ro
   const {MASS,INERTIA,FRONT,REAR,WHEELBASE,CG,TRACK,aero,drag,grip:rubber,
     frontDrive,wheelResponse,brakeFront,brakeRear,rollGain,pitchGain,rollFront,aeroFront,traction} = specs[p.model]
   const { pull, brake } = drivetrain(car, input)
-  const brakePower = clamp(input.brakePower ?? 1, 1, 2)
+  const brakePower = clamp(input.brakePower ?? 1, 1, 2.5)
   steering(car, input, path)
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw)
   const speed = p.speed

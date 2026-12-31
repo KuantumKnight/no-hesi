@@ -13,7 +13,7 @@ for(const route of (process.env.ROUTES??'0').split(',').map(Number)){
   for(const a of scene.cars)a.s=(a.s+from)%LENGTH
   sim.restore(scene)
   let previous=from,along=0,impact=0,peak=0,off=0,taken=!alt,tunnel=false,slowest=99,merged=0
-  while(along<goal && sim.tick<120*1200){
+  while(along<goal && sim.tick<120*1500){
     const {player:p,traffic}=sim.read()
     along+=distance(p.s,previous);previous=p.s
     if(route && p.route===route)taken=true

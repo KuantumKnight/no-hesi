@@ -4,7 +4,7 @@ export interface DriverInput {
   laneChangeSensitivity?: number // 1 is the base response, also used by tapes without this field
   throttle: number
   brake: number
-  brakePower?: number // 1 to 2 times the car's standard braking. Missing means 1
+  brakePower?: number // 1 to 2.5 times the car's standard braking. Missing means 1
   handbrake: boolean
   assist?: boolean // Steering help: lane settling, bend following and yaw control. Missing means on
   rain?: number // 0 dry to 1 heavy, part of the input so a tape replays the same grip

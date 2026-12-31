@@ -55,7 +55,7 @@ Of the 480 drivers in traffic, 16 race Aventadors and E46s, eight on each carria
 
 Open **Driving settings** and adjust **Lane change sensitivity** from 50% to 250%. The reset arrow restores the default of 175%. At the starting speed, try a 0.4-second key press for about one lane. Holding the key clears a lane in under a second. Higher settings need shorter taps. Your browser keeps your previous setting across all five cars when local storage is available.
 
-**Brake power** goes from 1× to 2×. At 2× the cars stop in roughly half the distance. It is also saved in your browser.
+**Brake power** goes from 1× to 2.5× and starts at 2×, which stops the cars in roughly half the distance of 1×. It is also saved in your browser.
 
 Choose **Start drive** once the cockpit is ready. The gearbox is automatic by default. For gentler steering, try 100% sensitivity. A held key or stick deflection keeps turning. Release early so the wheel has time to unwind. With steering assist on, the car settles toward the road heading without selecting a lane.
 
@@ -69,7 +69,7 @@ Choose **Start drive** once the cockpit is ready. The gearbox is automatic by de
 | Signal left / right, press again to cancel | , / . | D-pad left / right |
 | Hazard lights | H | D-pad down |
 | Flash headlights | F | D-pad up |
-| Shift down / up with the manual gearbox | Z / X | LB / RB |
+| Shift down / up with the manual gearbox | − / + | LB / RB |
 | Cockpit, chase, hood | C | Y |
 | Reposition in a clear lane | R | X |
 | Start or resume | Enter | Start |
@@ -80,11 +80,11 @@ Press **C** once for the chase view. Brake with **S** to see the rear lamps brig
 
 Choose **Manual** under Driving settings to hold gears yourself. The engine bounces off its limiter, and a downshift that would over-rev is refused. The car returns to first at a stop. Close behind another vehicle, its slipstream reduces drag.
 
-**Flash your headlights** to ask a slower driver to move over. Some drivers ignore the request. The delivery van and the G 63 need two flashes. The Aventador and E46 race you and hold their ground. Indicate to ask nearby traffic for space.
+Traffic holds its lane however fast you arrive, so read the gaps and pick your line. Sit on a driver's bumper for a couple of seconds and some will move over. **Flash your headlights** to improve the odds. Some drivers ignore both. The delivery van and the G 63 need two flashes. The Aventador and E46 race you and hold their ground. Indicate to ask nearby traffic for space.
 
 **Steering assist** helps you follow bends and recover from slides. Switch it off in Driving settings for full manual steering.
 
-Traffic drivers have their own habits. The Prius saves fuel, the 190 E and trucks keep right, the Focus is nervous, and the E30, Passat and G 63 press on. Commuters make room for a racer when they can.
+Traffic drivers have their own habits. The Prius saves fuel, the 190 E and trucks keep right, the Focus is nervous, and the E30, Passat and G 63 press on. Commuters make room for a racer when they can, but not for you.
 
 ## Scoring
 
@@ -119,7 +119,7 @@ For this recording, scripted inputs drive the [simulation](../src/sim.ts) at 120
 
 ## Graphics and motion
 
-**Speed and road motion** moves the body over bumps and expansion joints and widens the view by up to 6° above 100 km/h. It starts off if your system asks for reduced motion.
+**Speed and road motion** moves the body over gentle undulations and widens the view by up to 6° above 100 km/h. It starts off if your system asks for reduced motion.
 
 Turn on **Speed and road motion** to adjust **Motion blur**. Choose Off, Subtle, Natural or Strong on any preset. Auto uses Subtle on High, Natural on Ultra and Off on the other presets. The blur fades toward the center of the screen and keeps the dashboard sharp. [Compare Off and Strong at 198 km/h on High](motion-comparison.jpg).
 

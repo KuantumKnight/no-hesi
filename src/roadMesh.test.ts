@@ -37,7 +37,8 @@ test('both levels track every metre of the driven network and retain the same sp
       }
     }
   }
-  assert(far<near*.6)
+  // A smooth road needs few rows even up close, which narrows the gap.
+  assert(far<near*.7 && near<17000,near+' near, '+far+' far')
 })
 
 test('pavement vertices carry exact station and offset UVs, bank normals and tunnel mask',()=>{

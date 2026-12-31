@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {BoxGeometry,Group,Mesh,MeshStandardMaterial} from 'three/webgpu'
 import {advance,newCar,specs} from './dynamics.ts'
 import {createSim,slipstream} from './sim.ts'
-import {LANES,LENGTH,road} from './road.ts'
-import {createRoadFeel,jointsCrossed,roadHeight} from './roadFeel.ts'
+import {distance,LANES,LENGTH,road} from './road.ts'
+import {createRoadFeel,roadHeight} from './roadFeel.ts'
 import {bakeParts,mergeParts} from './mergeParts.ts'
 
 const flat={...road(0),curvature:0,grade:0,bank:0,wet:0}
@@ -127,15 +127,6 @@ test('the road surface is continuous at the seam and body motion stays small, fi
   }
 })
 
-test('joints are counted once, including across the seam, and never after a reset',()=>{
-  let count=0
-  for(let s=0;s<200;s+=.37)count+=jointsCrossed(s,s+.37)
-  assert.equal(count,4)
-  assert.equal(jointsCrossed(LENGTH-1,1),0)
-  assert.equal(jointsCrossed(24,26),1)
-  assert.equal(jointsCrossed(24,900),0)
-})
-
 test('merging joins only matching opaque siblings and keeps every triangle',()=>{
   const paint=new MeshStandardMaterial(),glass=new MeshStandardMaterial({transparent:true})
   const root=new Group(),body=new Group(),wheel=new Group()
@@ -200,20 +191,10 @@ test('a held key turns steadily, and the wheel neither unwinds early nor whips p
   }
 })
 
-// Seeded drivers who do, or do not, move over unasked in the fast lane.
-function polite(yes:boolean){
-  const sim=createSim(43),scene=sim.snapshot()
-  for(let id=1;id<200;id++){
-    sim.restore({tick:0,car:newCar(1000,LANES[0],50),cars:[{...scene.cars[0],id,dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],s:1150,yaw:0,wait:8,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}]})
-    for(let i=0;i<360;i++)sim.step({...gas,throttle:.3,tick:sim.tick+1})
-    if((sim.snapshot().cars[0].lane===1)===yes)return id
-  }
-  throw Error('No such driver')
-}
 
 test('a fast-lane driver who will not move over speeds up instead of blocking',()=>{
   const sim=createSim(43),scene=sim.snapshot()
-  sim.restore({tick:0,car:newCar(1000,LANES[0],42),cars:[{...scene.cars[0],id:polite(false),dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],s:1070,yaw:0,wait:60,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}]})
+  sim.restore({tick:0,car:newCar(1000,LANES[0],42),cars:[{...scene.cars[0],id:1,dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],s:1070,yaw:0,wait:60,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}]})
   for(let i=0;i<480;i++)sim.step({...coast,throttle:.2,tick:sim.tick+1})
   const [a]=sim.snapshot().cars
   assert.equal(a.lane,0)
@@ -257,27 +238,50 @@ test('rain and snow lengthen stops, and the car needs steering back with assist 
   }
 })
 
-test('traffic clears the way for a faster player and never pulls out in front of one',()=>{
+test('traffic holds its line for a faster player and never pulls out in front of one',()=>{
   const sim=createSim(43),scene=sim.snapshot()
-  const slow={...scene.cars[0],id:polite(true),dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],yaw:0,wait:8,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}
+  const slow={...scene.cars[0],id:1,dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],yaw:0,wait:0,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}
   const start=(cars:object[],lane=0,speed=50)=>{
     const car=newCar(1000,LANES[lane],speed)
     sim.restore({tick:0,car,cars:cars as typeof scene.cars})
   }
-  start([{...slow,s:1150}])
-  for(let i=0;i<360;i++)sim.step({...gas,throttle:.3,tick:sim.tick+1})
-  assert.equal(sim.snapshot().cars[0].lane,1)
-  assert.equal(sim.read().player.impact,0)
-  // Too close to move safely: hold the line and let the player choose.
-  start([{...slow,s:1040}])
-  for(let i=0;i<48;i++)sim.step({...gas,throttle:.3,tick:sim.tick+1})
-  assert.equal(sim.snapshot().cars[0].lane,0)
+  // Arriving fast is not a reason to move, however polite the driver.
+  for(const model of [0,2,8])for(const lane of [0,1]){
+    start([{...slow,model,lane,d:LANES[lane],s:1240}],lane,55)
+    while(distance(sim.snapshot().cars[0].s,sim.read().player.s)>45){
+      sim.step({...gas,throttle:.4,tick:sim.tick+1})
+      assert.equal(sim.snapshot().cars[0].lane,lane)
+      if(sim.tick>1200)break
+    }
+  }
   // Stuck behind a truck with the player arriving fast in the next lane.
   start([{...slow,s:1090,lane:1,d:LANES[1],wait:0,cruise:33},{...slow,id:2,s:1112,lane:1,d:LANES[1],speed:18,cruise:18,wait:60}])
   for(let i=0;i<60;i++){
     sim.step({...gas,throttle:.3,tick:sim.tick+1})
     assert.notEqual(sim.snapshot().cars[0].lane,0)
   }
+})
+
+test('sitting on the bumper moves some drivers, and flashing moves more',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  const moved=(flash:boolean)=>{
+    let count=0
+    for(let id=1;id<=40;id++){
+      const a={...scene.cars[0],id,dir:1,model:[0,1,2,6][id%4],highSpeed:false,lane:0,d:LANES[0],yaw:0,s:1022,wait:3,signal:0,signalTicks:0,drift:0,accel:0,speed:33,cruise:33}
+      sim.restore({tick:id*97,car:newCar(1000,LANES[0],33),cars:[a]})
+      for(let i=0;i<120*7;i++){
+        const [b]=sim.snapshot().cars,p=sim.read().player,gap=b.s-p.s
+        if(b.lane){count++;break}
+        const push=(b.speed-p.speed)*.6+(gap-19)*.12
+        sim.step({...coast,throttle:Math.max(0,Math.min(1,.25+push)),brake:Math.max(0,Math.min(1,-push*.2)),flash:flash && i>60 && i%60<15,tick:sim.tick+1})
+        if(i<100 && !flash)assert.equal(sim.snapshot().cars[0].lane,0)
+      }
+    }
+    return count/40
+  }
+  const tail=moved(false),flash=moved(true)
+  assert(tail>.15 && tail<.6,'tailgating '+tail)
+  assert(flash>tail+.1 && flash<.95,'flashing '+flash)
 })
 
 test('three cars abreast ahead of the player open a gap without braking',()=>{
@@ -294,7 +298,7 @@ test('three cars abreast ahead of the player open a gap without braking',()=>{
   assert(!braked)
 })
 
-test('brake power shortens stops smoothly up to 2x, stays controllable and defaults to standard',()=>{
+test('brake power shortens stops smoothly up to 2.5x, stays controllable and defaults to standard',()=>{
   for(const model of specs.keys())for(const wet of [0,.8]){
     const stop=(brakePower?:number,steer=0)=>{
       const car=newCar(0,7.3,150/3.6,model)
@@ -309,17 +313,17 @@ test('brake power shortens stops smoothly up to 2x, stays controllable and defau
     const base=stop().metres
     assert.equal(stop(1).metres,base)
     let last=base
-    for(const power of [1.25,1.5,1.75,2]){
+    for(const power of [1.25,1.5,1.75,2,2.25,2.5]){
       const {metres,peakYaw}=stop(power)
       assert(metres<last-1)
       assert(peakYaw<.02,'Pulled to one side')
       last=metres
     }
-    assert(last>base*.45 && last<base*.6)
+    assert(last>base*.36 && last<base*.5)
     assert.equal(stop(9).metres,last)
     // No spin when braking hard with some lock on.
     const car=newCar(0,7.3,150/3.6,model)
-    for(let i=0;i<90;i++)advance(car,{...coast,brake:1,brakePower:2,steer:i<40?1:0},{...flat,wet})
+    for(let i=0;i<90;i++)advance(car,{...coast,brake:1,brakePower:2.5,steer:i<40?1:0},{...flat,wet})
     assert(Math.abs(car.pose.yaw)<.5 && Math.abs(car.lateral)<4)
   }
 })

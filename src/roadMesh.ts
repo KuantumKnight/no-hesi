@@ -18,13 +18,10 @@ function frame(s:number,route:number) {
 }
 type Row=ReturnType<typeof frame>
 
-// The turn table measures curvature over a moving window. On the outside of a
-// bend, its sampling ripple would be magnified by the 16 m lever arm. Fit the
-// rails and posts over one 12 m interval without changing the tire surface.
+// Rails and posts lean with the road. The turn table smooths its banking, so
+// they follow the tire surface exactly, and the main road's at a join.
 export function railBank(s:number,route:number) {
-  let sum=0
-  for(let i=-5;i<=5;i+=2)sum-=Math.sin(road(s+i,0,route).bank)
-  return sum/6
+  return -Math.sin(road(s,0,fork(s)?.offset===0?0:route).bank)
 }
 
 // Squared distance to the edge chord. Stations on the branch roads are not
