@@ -81,3 +81,23 @@ test('a pause preserves the chosen resolution but discards stale load and recove
   assert.equal(run(10,100,4,8),reduced)
   assert.equal(run(10,200,4,8),1)
 })
+
+test('integrated Performance reacts within a quarter second and still recovers',()=>{
+  const {control,run}=scenario()
+  control.reset(true)
+  assert.equal(run(25,8,5,21),.875)
+  assert.equal(run(25,10,5,21),.875)
+  assert.equal(run(25,24,5,21),.75)
+  assert.equal(run(8,1200,4,6),1)
+  control.reset()
+  assert.equal(run(25,8,5,21),1)
+})
+
+test('integrated Performance ignores a single hitch, CPU stalls and spare GPU capacity',()=>{
+  const {control,run}=scenario()
+  control.reset(true)
+  for(let i=0;i<120;i++)assert.equal(control.sample(i===7?110:1000/60,5),1)
+  assert.equal(run(25,80,24),1)
+  control.reset(true)
+  assert.equal(run(25,80,5,8),1)
+})

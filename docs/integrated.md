@@ -1,8 +1,60 @@
-# Integrated graphics • December 30, 2026
+# Integrated graphics
 
-For the current adaptive resolution and sun shadow results, see [the measurement record](measurement.md). The comparison runs below predate that change.
+On Windows, start **Play No Hesi - Integrated.cmd**. It opens an isolated Chrome window and requests the low-power adapter without changing Windows settings. In **Settings → Display**, check the adapter, select **Performance** and **Adaptive · 60 FPS**, and enable **Show FPS** to see the driving counter. A browser can override the adapter request.
 
-Choose **Play No Hesi - Integrated.cmd** to start an isolated Chrome window on the test laptop. The launcher leaves the OS graphics settings alone. Performance starts automatically and Native is available under Driving settings. The graphics line shows the renderer, adapter and actual canvas dimensions. Browser GPU preferences are hints. Verify the adapter there.
+## Intel Core 7 240H • January 1, 2027
+
+The [27 map starts](intel/route-pacing.csv) ran in headless Chrome 159.0.8154.113 on Windows. The game reported an Intel Gen-12LP WebGPU hardware adapter. The 1920 × 1200 viewport used the existing Performance render budget of 960 × 600 to 1280 × 800. Each start used the winged M4, dry weather, audio, reduced motion and four seconds of 35% throttle. The camera rotated between cockpit, chase and hood across starts. Each measurement included the first frames after pressing Play or Resume. The baseline was `fc15bf7`.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Starts averaging at least 60 FPS | 25 / 27 | 27 / 27 |
+| FPS across all sampled intervals | 90.5 | 96.0 |
+| Lowest start average | 54.8 | 68.1 |
+| 95th percentile frame time | 24.9 ms | 16.8 ms |
+| 99th percentile frame time | 33.2 ms | 25.1 ms |
+| Frames over 33.4 ms | 43 / 9,759 | 20 / 10,359 |
+| Longest frame | 125 ms | 116.6 ms |
+
+Riverside Bypass improved from 54.8 to 74.8 FPS and River Overlook from 59.5 to 71.4. Pacific Expressway dropped from 102.0 to 95.8. These short drives measure browser animation intervals. Load, temperature and memory pressure varied between runs. The averages include occasional hitches, and the test covers only the first stretch from each marker.
+
+A separate 60-second drive started at 13,400 m with a 2560 × 1600 viewport. The renderer switched between 1280 × 800 and 1200 × 750. The car covered 2.34 km with keyboard steering, seven contacts, audio and the FPS counter active. The camera switched from cockpit to chase to hood at 20-second intervals. The [one-second samples](intel/drive-60s.csv) bottomed out at 69.8 FPS. Across all 4,827 intervals the average was 80.4 FPS, the 95th percentile was 24.8 ms and the worst interval was 66.7 ms. Nine intervals exceeded 33.4 ms.
+
+### Cockpit replay
+
+The winged M4 started at 0 m in dry weather and at 13,715 m in a storm. Each fresh browser ran three seconds of warm-up followed by nine seconds at 18% throttle. Both drives finished without contact or browser errors.
+
+| Drive | Average FPS | 99th percentile | Frames over 20 ms | Final render width | Time to ready |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dry, before | 103.3 | 16.8 ms | 5 / 930 | 1280 px | 10.9 s |
+| Dry, after | 99.3 | 16.9 ms | 7 / 893 | 1280 px | 13.7 s |
+| Storm, before | 64.3 | 33.4 ms | 78 / 579 | 1120 px | 16.0 s |
+| Storm, after | 74.5 | 25.2 ms | 40 / 669 | 1040 px | 21.1 s |
+
+The storm run traded some resolution for steadier motion. Startup took longer in these samples, including the weather switch in the storm test. Each condition was measured once per build.
+
+### What changed
+
+- Integrated graphics resolve visible terrain depth before shading the landscape, skip texture layers with zero weight and cull off-camera road and building batches for each camera. Road pieces that can cast shadows into the scene stay available.
+- The loading passes prepare road material variants for both the main camera and the mirrors. In a separate instrumented pass through nine starts, WebGPU created 11 new render pipelines during driving before the change and one afterward, at Alpine Pass summit. Tree shadow buffers grow with the nearby caster count.
+- Adaptive Performance can react after 175 ms of repeated missed frames. It ignores isolated stalls and restores detail gradually. Pause uses the full preset resolution. Resume reapplies the previous driving scale before drawing the first frame.
+
+### Repeat the measurements
+
+Run these commands from the repository root with Chrome installed. The route test checks the actual adapter, preset, camera, audio and simulation progress. Results include raw intervals in `artifacts/intel-routes.json`. The second benchmark measures a cockpit cruise in dry weather and a storm in separate browsers.
+
+```powershell
+npm run build
+node scripts/intel-routes.mjs
+$env:SECONDS = '9'
+node scripts/pacing.mjs dist local intel,storm
+```
+
+To repeat the two river starts, use `node scripts/intel-routes.mjs dist rivers 13,25`. The default route test runs all starts in one browser, so previous drives can affect shader caches and starting resolution. For the visual check, ten fixed 911 views at 1280 × 800 gave a structural similarity of 1.000 at three decimal places against the baseline.
+
+## Earlier results • December 30, 2026
+
+For the adaptive resolution and sun shadow results, see [the measurement record](measurement.md). The comparison runs below predate that change.
 
 The measurements below are from the previous vehicle lineup. See the [current garage tests](measurement.md) for the five-car build.
 

@@ -114,7 +114,7 @@ function carriageway(rows:ReturnType<typeof fixedRows>,limits:(s:number)=>[numbe
   }],'road')
 }
 
-export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:boolean,casters:ReturnType<typeof cityShadows>) {
+export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:boolean,casters:ReturnType<typeof cityShadows>,economy:boolean) {
   const loader=new GLTFLoader()
   const [surface,lamp,fan,tower,catchPost]=await Promise.all([
     pavement(terrain,compressed),loader.loadAsync('/davit.glb'),loader.loadAsync('/ventilation.glb'),loader.loadAsync('/map/causeway-tower.glb'),
@@ -132,11 +132,15 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   const clear=new T.MeshBasicMaterial({color:new T.Color(.1,4,1.45)})
 
   // Road sections, culled as a unit by distance from the player.
-  interface Piece {x:number,z:number,group:T.Group,reach:number}
+  interface Piece {x:number,z:number,group:T.Group,reach:number,strips?:T.Mesh[]}
   const pieces:Piece[]=[]
+  // The default bounding sphere for a 1.2 km span covers several parallel
+  // streets. Tight world-space bounds reject whole strips in either camera.
+  const nearbyStrips:T.Mesh[]=[]
   const ranges:{g:T.BufferGeometry,near:number,far:number,reach:number}[]=[]
   function piece(s:number,route:number,reach:number,parts:[T.BufferGeometry,T.Material,number,boolean][]){
     const group=new T.Group(),p=road(s,0,route)
+    const strips:T.Mesh[]|undefined=economy?[]:undefined
     for(const [g,mat,order,casts] of parts){
       if(!g.index?.count)continue
       if(g.drawRange.count<g.index.count){
@@ -148,9 +152,13 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
       mesh.receiveShadow=true
       mesh.castShadow=casts
       mesh.renderOrder=order
+      if(strips){
+        g.computeBoundingBox()
+        strips.push(mesh)
+      }
       group.add(mesh)
     }
-    pieces.push({x:p.x,z:p.z,group,reach})
+    pieces.push({x:p.x,z:p.z,group,reach,strips})
     scene.add(group)
   }
   // Concrete barrier with a steel rail on top, and a plain guardrail for the
@@ -679,7 +687,13 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   const lights=Array.from({length:3},()=>new T.PointLight(0xffffff,0,34,2))
   scene.add(...lights)
   const last=new T.Vector3(Infinity,0,0)
-  return {concrete:surface.bridgeMaterial.map!,pavement:surface.mat,setWarming(on:boolean){
+  function select(frustum:T.Frustum,volume:T.Sphere,mirror:boolean){
+    for(const mesh of nearbyStrips){
+      const box=mesh.geometry.boundingBox!
+      mesh.visible=frustum.intersectsBox(box) || (!mirror && mesh.castShadow && volume.intersectsBox(box))
+    }
+  }
+  return {concrete:surface.bridgeMaterial.map!,pavement:surface.mat,select,setWarming(on:boolean){
     for(const {piece,reach} of warmSigns){
       piece.reach=on?Infinity:reach
       piece.group.children[0].frustumCulled=!on
@@ -706,7 +720,11 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
     })
     if(last.distanceToSquared(camera)>64){
       last.copy(camera)
-      for(const {x,z,group,reach} of pieces)group.visible=(x-camera.x)**2+(z-camera.z)**2<reach*reach
+      nearbyStrips.length=0
+      for(const {x,z,group,reach,strips} of pieces){
+        group.visible=(x-camera.x)**2+(z-camera.z)**2<reach*reach
+        if(group.visible && strips)nearbyStrips.push(...strips)
+      }
       // The coarser chord is within 4 cm. Keep it at least 300 m from the car.
       for(const {g,near,far,reach} of ranges){
         const close=g.boundingSphere!.center.distanceToSquared(camera)<reach

@@ -35,6 +35,33 @@ test('forest batches keep both camera views and nearby shadows separate without 
   assert.equal(buffer().version,version+1)
 })
 
+test('tree shadow storage follows nearby casters and grows when entering a dense stand',()=>{
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+  const batch=plantBatches(scene,new T.MeshBasicMaterial())
+  const trees:number[]=[],looks:number[]=[],widths:number[]=[]
+  for(let i=0;i<1025;i++){
+    trees.push(i===0?0:500,0,-20,15)
+    looks.push(.2,1,0,.5)
+    widths.push(3)
+  }
+  const patch=plantPatch(trees,looks,widths,new T.Sphere(new T.Vector3(250,0,-20),265),()=>900)
+  patch.casts=true
+  batch.patches.push(patch)
+  const shadow=scene.children.find(m=>m.castShadow) as T.Mesh<T.InstancedBufferGeometry>
+  batch.select(camera,false,true)
+  assert.equal(shadow.geometry.instanceCount,1)
+  assert(shadow.geometry.getAttribute('tree').count<patch.total)
+  camera.position.x=500
+  camera.updateMatrixWorld()
+  batch.select(camera,false,false)
+  assert.equal(shadow.geometry.instanceCount,1024)
+  assert.equal(shadow.geometry.getAttribute('tree').getX(1023),500)
+  camera.position.x=800
+  camera.updateMatrixWorld()
+  batch.select(camera,false,false)
+  assert(!shadow.visible)
+})
+
 test('tighter grove bounds enclose all billboard corners, preserving every plant and its fade rank',()=>{
   const trees:number[]=[],looks:number[]=[],widths:number[]=[]
   for(let i=0;i<513;i++){
