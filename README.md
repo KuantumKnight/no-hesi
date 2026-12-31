@@ -2,9 +2,11 @@
 
 An original, browser-native highway drive around the Meridian Coast. One 30 km loop runs from the Pacific Expressway over two suspension bridges, around Isla de la Rocha, through downtown, along the Long Cliff and back through its tunnel. Three exits add another 26 km: **Rocha Summit** past the lighthouse, **Harbor Front** above the container port and the snowbound **Alpine Pass**. Thread traffic for points, build a combo and beat your own best run, or turn the score off and just drive. No timer or online leaderboard.
 
-![The Meridian Coast](docs/meridian.jpg)
+![The Meridian Coast](public/meridian.jpg)
 
 Keep right to take an exit. Overhead signs announce each one 600 m ahead, the dash map shows the fork, and every branch leads back to the loop. **Start at** in Driving settings places you anywhere on the map. **Sky** switches between clear day, sunset and night. The snow line is around 200 m, and it is always snowing on the pass.
+
+Compare [eight in-game views](references/map-comparison/index.html) or browse [24 real drives](references/real-drives/index.html) by concept image. Both galleries work offline. The driving clips are visual references and stay outside the game build. A fresh checkout needs Git LFS to retrieve the clips and original concept images.
 
 ### Rebuild the map
 
@@ -15,10 +17,11 @@ The game loads finished files from `public/map`. To change the layout, edit `src
 | `node scripts/map-check.mjs` | Print bend radii, gradients and clearances, and draw a plan |
 | `node scripts/map-sources.mjs` | Download the CC0 Poly Haven sources, once |
 | `node scripts/map-paths.mjs` then `python scripts/terrain.py` | Sculpt and erode the terrain around the roads |
-| `node scripts/map-textures.mjs`, `bake-trees.mjs`, `bake-rocks.mjs` | Pack ground materials, trees and rocks |
+| `python scripts/ranges.py` | Generate the distant mountain mesh, snow cover and lighting |
+| `node scripts/map-textures.mjs`, `node scripts/bake-trees.mjs`, `node scripts/bake-trees.mjs --understory`, `node scripts/bake-rocks.mjs` | Pack ground materials, mature trees, roadside vegetation and rocks |
 | `node scripts/registry.mjs` | Refresh hashes and in-game credits |
 
-The bridge towers, cranes, ship and lighthouse are Sculta models in `assets/`.
+The bridge towers, rockfall posts, cranes, ship and lighthouse are Sculta models in `assets/`. Each tree uses one textured plane. Each plant keeps one of eight photographed views as you pass it. Trees fade individually over 110 m, and young firs, ferns, shrubs and grasses fade over 56 m. The mirror and the main view use the same distance from the car.
 
 ## Play
 
@@ -98,14 +101,15 @@ Traffic drivers have their own habits. The Prius saves fuel, the 190 E and truck
 
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
-- **High** targets a maximum of 2.30 million pixels and runs temporal upscaling, ambient occlusion, screen-space reflections and motion blur.
+- **Ultra** renders at up to 125% of each physical viewport dimension with a 4.10 million pixel budget. It increases ambient occlusion detail and the distance and resolution of reflections. [Start at the forest on Rocha Summit](http://127.0.0.1:4173/?quality=ultra&car=911&start=6220&route=1).
+- **High** targets a maximum of 2.30 million pixels and runs temporal upscaling, ambient occlusion, screen-space reflections, bloom and motion blur.
 - **Balanced** targets 1.60 million pixels with the forward renderer and antialiasing.
 - **Performance** targets 1.02 million pixels with 4× MSAA, shared mirrors and the optimized 911. This is the initial preset for the integrated Intel GPU tested here. Balanced and High retain the full player model.
 - **Native** renders at the viewport's physical resolution up to the device limit. It uses the same optimized car, lighting and mirror cadence as Performance. [Start in Native with the 911](http://127.0.0.1:4173/?gpu=integrated&car=911&quality=native).
 
 The caps on the other presets are pixel budgets. Actual dimensions follow the viewport aspect ratio and device pixel ratio. If the GPU reads Intel and you want the highest fidelity, use the Windows launcher. Browsers can disregard GPU preference hints.
 
-**Resolution** defaults to **Adaptive · 60 FPS** on Performance, Balanced and High. The renderer starts at the preset budget and can lower each dimension in 6.25% steps, down to 75%, during sustained load. It restores resolution as headroom returns. The target does not cap frame rate. High reconstructs a full-size image from a smaller scene, while the forward presets scale the canvas. The settings panel reports the current scene dimensions. Choose **Fixed** to keep the preset budget, or **Native** to keep the physical viewport.
+**Resolution** defaults to **Adaptive · 60 FPS** on Performance, Balanced, High and Ultra. The renderer starts at the preset budget and can lower each dimension in 6.25% steps, down to 75%, during sustained load. It restores resolution as headroom returns. The target does not cap frame rate. High and Ultra reconstruct a full-size image from a smaller scene, while the forward presets scale the canvas. The settings panel reports the current scene dimensions. Choose **Fixed** to keep the preset budget, or **Native** to keep the physical viewport.
 
 The **Sun shadows** option moves the shadow map with the car through the open sections of the loop. Toggle it in Driving settings. The sun fades at the tunnel portals, where the overhead fixtures take over. [Compare the old and current rail crossing](docs/lighting-comparison.jpg), with the current view below.
 

@@ -1,5 +1,21 @@
 [
   {
+    "file": "map/range.bin",
+    "title": "Outer coastal range elevation",
+    "author": "Sarvesh M",
+    "source": "scripts/ranges.py",
+    "license": "MIT",
+    "modifications": "Procedural alpine relief in eighths of a metre."
+  },
+  {
+    "file": "map/range.webp",
+    "title": "Outer coastal range illumination",
+    "author": "Sarvesh M",
+    "source": "scripts/ranges.py",
+    "license": "MIT",
+    "modifications": "Baked direct light, ambient occlusion and snow cover."
+  },
+  {
     "file": "map/sky-day.hdr",
     "title": "Partly cloudy sky",
     "author": "Poly Haven contributors",
@@ -50,6 +66,26 @@
     "modifications": "Resized and packed as one strip."
   },
   {
+    "file": "map/understory-color.webp",
+    "title": "Young firs, shrubs, grass and ferns",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_sapling_medium",
+    "url": "https://polyhaven.com/a/fir_sapling_medium https://polyhaven.com/a/fir_sapling https://polyhaven.com/a/shrub_03 https://polyhaven.com/a/grass_medium_02 https://polyhaven.com/a/fern_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered from eight angles into a six-row color and opacity atlas."
+  },
+  {
+    "file": "map/understory-normal.webp",
+    "title": "Young fir and ground cover normals",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_sapling_medium",
+    "url": "https://polyhaven.com/a/fir_sapling_medium https://polyhaven.com/a/fir_sapling https://polyhaven.com/a/shrub_03 https://polyhaven.com/a/grass_medium_02 https://polyhaven.com/a/fern_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered view-relative normals for foliage lighting."
+  },
+  {
     "file": "map/tree-color.webp",
     "title": "Fir and broadleaf trees",
     "author": "Poly Haven contributors",
@@ -77,7 +113,7 @@
     "url": "https://polyhaven.com/a/coast_rocks_05 https://polyhaven.com/a/coast_land_rocks_04",
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "modifications": "Simplified, with 1K WebP textures."
+    "modifications": "Three detail levels share the scan vertices and 1K WebP textures."
   },
   {
     "file": "map/height.bin",
@@ -148,6 +184,14 @@
     "title": "Container ship",
     "author": "Sarvesh M",
     "source": "assets/container-ship.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7."
+  },
+  {
+    "file": "map/rockfall-post.glb",
+    "title": "Rockfall fence support",
+    "author": "Sarvesh M",
+    "source": "assets/rockfall-post.sculta",
     "license": "MIT",
     "modifications": "Designed in metres and exported with Sculta v0.4.7."
   }

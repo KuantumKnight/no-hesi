@@ -1,5 +1,25 @@
 # Measurement record
 
+## Meridian Coast rendering, 2026-12-31
+
+The same 12-second 911 cockpit replay ran twice on each production build, with the order reversed on the second pass. Chrome used a 1600 × 900 viewport on the project laptop. Adaptive resolution was off. Each row compares the same internal resolution, tree density, traffic, shadow map and mirror settings. FPS and GPU time are means of the two runs. The last column shows both 95th-percentile frame intervals in milliseconds.
+
+| GPU and preset | Render size | FPS before → after | GPU ms before → after | p95 before → after |
+| --- | ---: | ---: | ---: | ---: |
+| RTX 5070 Laptop High | 1600 × 900 | 65.9 → 82.6 | 12.71 → 10.31 | 20.8, 20.8 → 16.7, 16.7 |
+| RTX 5070 Laptop Ultra | 2000 × 1125 | 69.4 → 78.7 | 14.07 → 12.00 | 16.8, 20.7 → 20.8, 16.7 |
+| Intel Performance | 1349 × 759 | 59.2 → 82.3 | 15.69 → 11.37 | 29.1, 29.2 → 16.7, 20.8 |
+
+High dropped from 141 to 38 frames over 20 ms across the two runs. Intel dropped from 371 to 95, with no frames above 33.34 ms compared with 24 previously. Ultra varied from 72.9 to 84.4 FPS after the changes. It had 101 frames over 20 ms compared with 79 previously, so its average gain did not consistently improve frame pacing.
+
+A separate 210-frame moving cockpit sample averaged 361 → 256 draw calls and 3.34 → 1.63 million triangles per frame. The renderer now batches plants by view and simplifies distant rocks and terrain. Nine of ten matched High screenshots scored above 0.995 SSIM. The alpine view scored 0.966 with moving snow and small changes to the distant ridge. The Intel allocation check at 1920 × 1200 measured 561.66 → 558.72 MiB in requested buffers and textures.
+
+To repeat, run `node scripts/bench.mjs` against each production preview with `ORIGIN` set to its URL, `WIDTH=1600`, `HEIGHT=900`, `CAR=911`, `FIXED=1` and `TAPE=1`. Set `QUALITY` to `high`, `ultra` or `low`, with `DEFAULT_GPU=1` only for Intel. Save the JSON output from each run separately.
+
+After the paired runs, a separate High replay on Rocha Summit (`start=6220&route=1`) exposed a hitch near 6443 m. The houses first appeared in the mirror there. Compiling their shaders and the chevrons during loading removed this hitch in the repeat test. The original build averaged 96.4 FPS with a 145.8 ms worst frame. The optimized build before preloading peaked at 120.8 ms. The final build averaged 115.9 FPS with a 16.7 ms worst frame. The garage became ready in 13.0 s on that run, versus 12.4 s on the original.
+
+## Earlier measurements
+
 Captured 2026-12-30 on the project laptop. The target is consistent sub-16.7 ms frames. RTX results vary substantially between runs. Use the distribution and the long frames to judge playability.
 
 ## Steering, traffic and scoring

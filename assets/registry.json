@@ -477,6 +477,24 @@
     "sha256": "1a9b8b0aa6f13520651b3bf6111ac87e0bf0e538b58227f582962486fe5f715c"
   },
   {
+    "file": "map/range.bin",
+    "title": "Outer coastal range elevation",
+    "author": "Sarvesh M",
+    "source": "scripts/ranges.py",
+    "license": "MIT",
+    "modifications": "Procedural alpine relief in eighths of a metre.",
+    "sha256": "7417534edee06792828018292c52514c386800ca42c1e0bf1d84de76fd208682"
+  },
+  {
+    "file": "map/range.webp",
+    "title": "Outer coastal range illumination",
+    "author": "Sarvesh M",
+    "source": "scripts/ranges.py",
+    "license": "MIT",
+    "modifications": "Baked direct light, ambient occlusion and snow cover.",
+    "sha256": "9a43198ebde8e3caa98cbae637a44f035b93ec84a3d89a07f6f09fdb99c7805e"
+  },
+  {
     "file": "map/sky-day.hdr",
     "title": "Partly cloudy sky",
     "author": "Poly Haven contributors",
@@ -532,6 +550,28 @@
     "sha256": "a6cad67217658a682a30ac8c32edba179ca2d1493045ac80e209704b8f3a35a9"
   },
   {
+    "file": "map/understory-color.webp",
+    "title": "Young firs, shrubs, grass and ferns",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_sapling_medium",
+    "url": "https://polyhaven.com/a/fir_sapling_medium https://polyhaven.com/a/fir_sapling https://polyhaven.com/a/shrub_03 https://polyhaven.com/a/grass_medium_02 https://polyhaven.com/a/fern_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered from eight angles into a six-row color and opacity atlas.",
+    "sha256": "a2f56cbf7a46f42343319d392b508e0f16775bc6a8baaa14c6b359a4e746d55f"
+  },
+  {
+    "file": "map/understory-normal.webp",
+    "title": "Young fir and ground cover normals",
+    "author": "Poly Haven contributors",
+    "source": "https://polyhaven.com/a/fir_sapling_medium",
+    "url": "https://polyhaven.com/a/fir_sapling_medium https://polyhaven.com/a/fir_sapling https://polyhaven.com/a/shrub_03 https://polyhaven.com/a/grass_medium_02 https://polyhaven.com/a/fern_02",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modifications": "Rendered view-relative normals for foliage lighting.",
+    "sha256": "5d834028642949d5bce66a2e2db943d5891e17dc8fdba2b9d15c09197ed16cd9"
+  },
+  {
     "file": "map/tree-color.webp",
     "title": "Fir and broadleaf trees",
     "author": "Poly Haven contributors",
@@ -561,8 +601,8 @@
     "url": "https://polyhaven.com/a/coast_rocks_05 https://polyhaven.com/a/coast_land_rocks_04",
     "license": "CC0-1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "modifications": "Simplified, with 1K WebP textures.",
-    "sha256": "e18b53a3ad5eacbde171fbbeeb8040dddf7d7725e766d2b8eaf08a7894493af5"
+    "modifications": "Three detail levels share the scan vertices and 1K WebP textures.",
+    "sha256": "b181ee2c44afb47ece59a794e7b8853ad56b7b983a0dc2ccee34664de7ac82b3"
   },
   {
     "file": "map/height.bin",
@@ -571,7 +611,7 @@
     "source": "scripts/terrain.py",
     "license": "MIT",
     "modifications": "Generated terrain.",
-    "sha256": "d74cf886f55855c386845a65b51d2d0aa9dbe7f7e8187cea705520903ec17826"
+    "sha256": "a813b09349552e31e31e54c356cce8d6a580eee0f09a38d42a38236e43fb4ff9"
   },
   {
     "file": "map/ground.webp",
@@ -580,7 +620,7 @@
     "source": "scripts/terrain.py",
     "license": "MIT",
     "modifications": "Generated terrain.",
-    "sha256": "ee44286f860680d2a37ae0ca973d66ecf291279b83bd43fb7fba0077a6683fd5"
+    "sha256": "85d9641b480c9f225e9315308937d6929b0e089ad73ab1ec5a05ba0bfa543b83"
   },
   {
     "file": "map/light.webp",
@@ -589,7 +629,7 @@
     "source": "scripts/terrain.py",
     "license": "MIT",
     "modifications": "Generated terrain.",
-    "sha256": "8c2119e51b44fdf602aaacf8d567911f3df27d37e6f3515c040684a2938a11f7"
+    "sha256": "8f1ac1d03dbdfe0b61ed5fe737bd102b571c1f90fd52342c1b71958c3da97b51"
   },
   {
     "file": "map/extra.webp",
@@ -598,7 +638,7 @@
     "source": "scripts/terrain.py",
     "license": "MIT",
     "modifications": "Generated terrain.",
-    "sha256": "8b1822026f48e353d667a71d1e5faee444960a5fc4720bc3ba3d80939bd878e5"
+    "sha256": "75272c6bb13d338d12f4bec3fba690ce8b2cee5ddda61b6db962e685c2eb48fe"
   },
   {
     "file": "map/waves.webp",
@@ -616,7 +656,7 @@
     "source": "assets/causeway-tower.sculta",
     "license": "MIT",
     "modifications": "Designed in metres and exported with Sculta v0.4.7.",
-    "sha256": "38a5b887756123b84f26f060f08449bf0085739dc789435f18f1fa7eb24c9170"
+    "sha256": "92a223856dd2849386fa10233fd1c3e5cf91a87f4fbadec59ec761f62be6b6ad"
   },
   {
     "file": "map/quay-crane.glb",
@@ -644,6 +684,15 @@
     "license": "MIT",
     "modifications": "Designed in metres and exported with Sculta v0.4.7.",
     "sha256": "fd383e1d7d941a0d3fa27251061283faf8c10771e096cbfbf6f63a2f057d6a37"
+  },
+  {
+    "file": "map/rockfall-post.glb",
+    "title": "Rockfall fence support",
+    "author": "Sarvesh M",
+    "source": "assets/rockfall-post.sculta",
+    "license": "MIT",
+    "modifications": "Designed in metres and exported with Sculta v0.4.7.",
+    "sha256": "332d21451168b51fcf9d442ccdaf99fbde15395ae911041daa3df23f625f8e13"
   },
   {
     "file": "port/container_side_diff_1k.jpg",
@@ -927,7 +976,7 @@
     "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
     "license": "See individual model credits",
     "modifications": "In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.",
-    "sha256": "df883ca673f583af89042188b93e068743c84aacd617571d976f1fe07ee471b7"
+    "sha256": "cdd19c2b889513d9bb9a3fbad87eda7ca4906c448bd502b22ea138ab2872c0c5"
   },
   {
     "file": "ventilation.glb",
