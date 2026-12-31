@@ -3,9 +3,11 @@ import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
-import {follow,STARTS,wrap,districtName,TUNNEL} from './road.ts'
+import {follow,STARTS,wrap,districtName,BRIDGES,TUNNEL} from './road.ts'
 import {createPresentation} from './presentation.ts'
 import {createHud} from './hud.ts'
+import {createMenu} from './menu.ts'
+import {PAUSE_MOVES} from './showcase.ts'
 import {jolt} from './style.ts'
 import {lit} from './signals.ts'
 import {surroundings,type Surroundings} from './ambience.ts'
@@ -19,12 +21,14 @@ const carChoice = document.querySelector<HTMLSelectElement>('#car')!
 const quality = document.querySelector<HTMLSelectElement>('#quality')!
 const volume = document.querySelector<HTMLInputElement>('#volume')!
 const fov = document.querySelector<HTMLInputElement>('#fov')!
-const settings = document.querySelector<HTMLElement>('#settings')!
-const config = document.querySelector('#config')!
+const pause = document.querySelector<HTMLButtonElement>('#pause')!
+const snapshot = document.querySelector('#snapshot')!
+const orbit = document.querySelector<HTMLSelectElement>('#orbit')!
 const params=new URLSearchParams(location.search)
 const test = params.has('test')
 const audio = new DriveAudio()
 const keys = new Set<string>()
+let waitForRelease=false
 let laneChangeSensitivity=1, brakePower=2, assist=true, rain=0, manual=false, signal=0, signalFrom=0
 const worker = new Worker(new URL('./worker.ts',import.meta.url), {type:'module'})
 const {receive,sample:interpolated}=createPresentation()
@@ -57,7 +61,7 @@ function controls(pad:Gamepad|null|undefined):DriverInput {
     brakePower,
     signal,
     flash:keys.has('KeyF')||!!pad?.buttons[12]?.pressed,
-    handbrake:keys.has('Space')||!!pad?.buttons[0]?.pressed,
+    handbrake:keys.has('Space')||(!waitForRelease && !!pad?.buttons[0]?.pressed),
     analog:!digital && !!stick,
     assist,
     rain,
@@ -69,7 +73,7 @@ async function main() {
   const profileGPU=test && params.get('test')!=='frames'
   const canvas=document.querySelector('canvas')!
   const view=await createView(canvas,profileGPU)
-  caption.textContent='Preparing cockpit'
+  caption.textContent='Loading car'
   const vendor=view.adapter?.vendor
   const graphics=document.querySelector('#graphics')!
   const device=[view.backend,vendor?.toUpperCase(),view.adapter?.architecture].filter(Boolean).join(' · ')
@@ -86,6 +90,12 @@ async function main() {
     return frame
   }
   let mode=0, started=false, playing=false, dirty=true, last=0
+  let orbitStart:number|undefined
+  let pauseMove=PAUSE_MOVES[mode]
+  const portrait=matchMedia('(max-aspect-ratio: 1/1)')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  orbit.value=recall('orbit')==='cut'||(!recall('orbit') && reduced.matches)?'cut':'sweep'
+  orbit.onchange=()=>remember('orbit',orbit.value)
   const ms:number[]=[],cpu:number[]=[],passes:number[]=[]
   let warmed=false, warmedMenu=false
   let around:Surroundings|undefined,aroundTick=0
@@ -108,10 +118,14 @@ async function main() {
     lookY=(e.clientY-startY)*1.4/innerHeight
   })
   canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===pointer)centerLook()})
-  function cycleView() {
-    mode=(mode+1)%3
+  const cameraChoice=document.querySelector<HTMLSelectElement>('#camera')!
+  function changeView(value:number) {
+    mode=value
     centerLook()
+    driveMenu.camera(mode)
   }
+  function cycleView(){changeView((mode+1)%3)}
+  cameraChoice.onchange=()=>changeView(cameraChoice.selectedIndex)
   const controller=createResolution()
   const resolution=document.querySelector<HTMLSelectElement>('#resolution')!
   const resolutionLabel=document.querySelector('#resolutionLabel')!
@@ -189,7 +203,7 @@ async function main() {
     ['Ember','Pearl white','Racing yellow','Graphite','British green'],
     ['Glacier silver','British green','Carmine','Marina blue','Racing yellow']
   ]
-  const paint=specs.map(()=>0)
+  const paint=specs.map(spec=>spec.id==='wing'?finishes[0].indexOf('Racing yellow'):0)
   for(const [model,spec] of specs.entries())carChoice.add(new Option(spec.name,String(model)))
   let selectedCar=0
   const preview=location.hostname==='127.0.0.1' && params.get('audio')==='private'
@@ -218,6 +232,7 @@ async function main() {
       audio.setPreview(enabled.has(id))
     }
     name.textContent=specs[selectedCar].name
+    driveMenu.car(selectedCar)
     swatches.replaceChildren()
     for(const [i,label] of finishes[selectedCar].entries()){
       const button=document.createElement('button')
@@ -237,25 +252,45 @@ async function main() {
     }
     view.setPaint(colors[finishes[selectedCar][paint[selectedCar]]])
   }
-  function cycleCar(delta:number){
+  function setCar(index:number){
     if(carChoice.disabled||playing)return
-    carChoice.value=String((selectedCar+delta+specs.length)%specs.length)
+    if(index===selectedCar)return
+    carChoice.value=String(index)
     carChoice.dispatchEvent(new Event('change'))
   }
+  function cycleCar(delta:number){setCar((selectedCar+delta+specs.length)%specs.length)}
   prev.onclick=()=>cycleCar(-1)
   next.onclick=()=>cycleCar(1)
   const place=document.querySelector<HTMLSelectElement>('#place')!
   for(const [i,{name}] of STARTS.entries())place.add(new Option(name,String(i)))
+  function updateLocation(s:number,route=0){
+    const bridge=!route && BRIDGES.find(b=>s>=b.from && s<=b.to)
+    document.querySelector('#location b')!.textContent=bridge?bridge.name:districtName(s,route)
+  }
   function travel(s:number,route:number){
     if(playing)return
     worker.postMessage({travel:{s,route}})
-    document.querySelector('#location')!.lastChild!.textContent=' '+districtName(s,route)
+    updateLocation(s,route)
     dirty=true
     settle=20
   }
-  place.onchange=()=>{const {s,route}=STARTS[+place.value];travel(s,route)}
+  place.onchange=()=>{
+    const {s,route,name}=STARTS[+place.value]
+    travel(s,route)
+    document.querySelector('#location b')!.textContent=name
+  }
+  const driveMenu=createMenu({setCar,cycleCar,cycleView,elevation:view.terrain.height,location:()=>current.player,
+    redraw:()=>{dirty=true;settle=10}})
   const startAt=params.get('start')
-  if(startAt!==null && Number.isFinite(+startAt))travel(+startAt,+(params.get('route')??0))
+  if(startAt!==null && Number.isFinite(+startAt)){
+    const route=Number(params.get('route')??0)
+    const index=STARTS.findIndex(p=>p.s===+startAt && p.route===route)
+    if(index>=0)place.selectedIndex=index
+    travel(+startAt,route)
+  }else{
+    place.selectedIndex=STARTS.findIndex(p=>p.name==='Rocha Strait Bridge')
+    place.dispatchEvent(new Event('change'))
+  }
   const requested=params.get('car')
   let selectedQuality=quality.value
   const initialCar=Math.max(0,specs.findIndex(spec=>spec.id===requested))
@@ -324,6 +359,7 @@ async function main() {
     }finally{
       caption.textContent=previousCaption
       quality.disabled=carChoice.disabled=sky.disabled=weather.disabled=drive.disabled=false
+      driveMenu.weather()
     }
   }
   const sensitivity=document.querySelector<HTMLInputElement>('#laneChangeSensitivity')!
@@ -333,7 +369,12 @@ async function main() {
     const saved=Number(localStorage.getItem(storageKey))
     if(saved>=+sensitivity.min && saved<=+sensitivity.max)sensitivity.valueAsNumber=saved
   }catch{ /* Storage may be disabled. The slider still works for this session. */ }
+  function updateTrack(input:HTMLInputElement){
+    const fill=(input.valueAsNumber-Number(input.min))/(Number(input.max)-Number(input.min))
+    input.parentElement!.style.setProperty('--fill',fill*100+'%')
+  }
   function updateSensitivity(){
+    updateTrack(sensitivity)
     laneChangeSensitivity=sensitivity.valueAsNumber/100
     readout.value=sensitivity.value+'%'
     sensitivity.setAttribute('aria-valuetext',readout.value)
@@ -360,6 +401,7 @@ async function main() {
   const savedBrakes=Number(recall('brakeLevel'))
   if(savedBrakes>=+brakes.min && savedBrakes<=+brakes.max)brakes.valueAsNumber=savedBrakes
   function updateBrakes(){
+    updateTrack(brakes)
     brakePower=brakes.valueAsNumber
     brakeReadout.value=brakePower.toFixed(1)+'×'
     brakes.setAttribute('aria-valuetext',brakePower.toFixed(1)+' times')
@@ -399,8 +441,23 @@ async function main() {
   const scoring=document.querySelector<HTMLInputElement>('#scoring')!
   scoring.checked=recall('scoring')!=='off'
   hud.setEnabled(scoring.checked)
+  function showResults(){
+    const {enabled,score,combo,records,lastPass}=hud.summary
+    const speed=started?Math.round(Math.abs(current.player.speed)*3.6):0
+    const title=document.querySelector('#scoreTitle')!
+    const value=document.querySelector<HTMLElement>('#scoreValue')!
+    const multiple=document.querySelector('#scoreCombo')!
+    title.textContent=enabled?(started?'Run score':'Best run'):'Speed'
+    value.textContent=(enabled?(started?score:records.best):speed).toLocaleString('en-US')
+    value.style.setProperty('--digits',String(Math.max(6,value.textContent.length)))
+    multiple.textContent=enabled?'×'+(started?combo:records.combo||1):'km/h'
+    snapshot.textContent=!enabled?'':started?lastPass||speed+' km/h':records.close?
+      records.close.toLocaleString('en-US')+' close '+(records.close===1?'pass':'passes'):''
+  }
+  showResults()
   scoring.onchange=()=>{
     hud.setEnabled(scoring.checked)
+    showResults()
     remember('scoring',scoring.checked?'on':'off')
   }
   // Press again to cancel. A turn signal also cancels once the lane change is done.
@@ -428,13 +485,37 @@ async function main() {
     rightArrow.classList.toggle('on',right)
   }
   function paddle(shift:number){if(playing && manual)worker.postMessage({shift})}
-  volume.oninput=()=>audio.setVolume(+volume.value/100)
-  fov.oninput=()=>dirty=true
-  function showSettings(show:boolean) {
-    settings.hidden=!show
-    config.setAttribute('aria-expanded',String(show))
+  const mute=document.querySelector<HTMLButtonElement>('#mute')!
+  function restoreRange(input:HTMLInputElement){
+    const v=recall(input.id)
+    if(v!==null && +v>=+input.min && +v<=+input.max)input.value=v
   }
-  config.addEventListener('click',()=>showSettings(!!settings.hidden))
+  restoreRange(volume)
+  restoreRange(fov)
+  let unmuted=+volume.value || 72
+  function updateSound(){
+    audio.setVolume(+volume.value/100)
+    const silent=volume.value==='0'
+    if(!silent)unmuted=+volume.value
+    mute.setAttribute('aria-pressed',String(silent))
+    mute.title=silent?'Unmute sound':'Mute sound'
+    mute.setAttribute('aria-label',mute.title)
+    document.querySelector('output[for=volume]')!.textContent=volume.value+'%'
+  }
+  function updateFov(){
+    document.querySelector('output[for=fov]')!.textContent=fov.value+'°'
+    dirty=true
+  }
+  volume.oninput=updateSound
+  fov.oninput=updateFov
+  volume.onchange=fov.onchange=()=>{remember('volume',volume.value);remember('fov',fov.value)}
+  mute.onclick=()=>{
+    volume.value=volume.value==='0'?String(unmuted):'0'
+    updateSound()
+    remember('volume',volume.value)
+  }
+  updateSound()
+  updateFov()
   document.querySelector('#fullscreen')!.addEventListener('click',()=>{
     if(document.fullscreenElement) void document.exitFullscreen()
     else void document.documentElement.requestFullscreen()
@@ -444,6 +525,8 @@ async function main() {
   function showPlate(show:boolean){
     if(playing || inspectingPlate===show)return
     inspectingPlate=show
+    orbitStart=undefined
+    menu.classList.remove('sweeping')
     menu.hidden=show
     dirty=true
     settle=3
@@ -452,6 +535,7 @@ async function main() {
     if(drive.disabled||playing===active)return
     inspectingPlate=false
     playing=active
+    pause.hidden=!active
     fps.hidden=true
     fpsStart=frames=0
     started=true
@@ -463,15 +547,28 @@ async function main() {
     hud.setVisible(active)
     document.querySelector<HTMLElement>('#turn')!.hidden=!active
     if(!active)hud.checkpoint()
-    showSettings(false)
+    driveMenu.reset()
+    menu.toggleAttribute('data-paused',!active)
+    if(!active){
+      // C and Esc can arrive together between frames. Match the image
+      // actually on screen, and leave the selected mode intact for resume.
+      pauseMove=PAUSE_MOVES[view.drivingMode??mode]
+      menu.style.setProperty('--orbit-time',pauseMove.duration+'ms')
+    }
+    orbitStart=!active && view.drivingMode!==undefined && orbit.value==='sweep' && !document.hidden?performance.now():undefined
+    menu.classList.toggle('sweeping',orbitStart!==undefined)
+    if(active)waitForRelease=!!activePad()?.buttons[0]?.pressed
     if(active)void audio.start().catch(e=>{console.error(e);status.textContent="Sound unavailable. Reload to retry."})
     else {
       audio.pause()
-      caption.textContent='Resume drive'
+      caption.textContent='Resume'
+      adapt(1)
+      settle=10
       document.querySelector('#mode')!.textContent='PAUSED'
-      const s=current.player.s
-      document.querySelector('#location')!.lastChild!.textContent=
-        ' '+districtName(s,current.player.route)
+      document.querySelector('#quickDrive kbd')!.textContent='Esc'
+      document.querySelector('#quickDrive span')!.textContent='Resume'
+      updateLocation(current.player.s,current.player.route)
+      showResults()
     }
     drive.blur()
     dirty=true
@@ -489,6 +586,7 @@ async function main() {
     }
   }
   drive.onclick=()=>enter(true)
+  pause.onclick=()=>enter(false)
   window.addEventListener('keydown',e=>{
     if(e.repeat){
       if(playing)e.preventDefault()
@@ -496,13 +594,20 @@ async function main() {
     }
     if(e.code==='Escape') {
       if(inspectingPlate)showPlate(false)
-      else if(!settings.hidden) showSettings(false)
+      else if(driveMenu.close())e.preventDefault()
       else if(started) enter(!playing)
       return
     }
     if(!playing) {
-      if(e.code==='KeyP' && !drive.disabled && settings.hidden && !e.ctrlKey && !e.metaKey && !e.altKey)showPlate(true)
-      if(e.code==='Enter'&&document.activeElement===document.body)enter(true)
+      if(e.ctrlKey||e.metaKey||e.altKey||inspectingPlate)return
+      if(!(e.target instanceof HTMLSelectElement)){
+        if(e.code==='KeyP' && !drive.disabled)showPlate(true)
+        if(e.code==='KeyC')cycleView()
+      }
+      if(e.code==='KeyM' && driveMenu.home)document.querySelector<HTMLButtonElement>('#world')!.click()
+      if(e.code==='KeyK' && driveMenu.home)document.querySelector<HTMLButtonElement>('#bindings')!.click()
+      if(e.code.startsWith('Arrow') && driveMenu.navigation(e.code))e.preventDefault()
+      if(e.code==='Enter'&&document.activeElement===document.body && driveMenu.home)enter(true)
       return
     }
     e.preventDefault()
@@ -548,6 +653,7 @@ async function main() {
     async inspect(s:number,cam:number,route=0,speed=0){
       if(playing)throw Error('Pause before inspecting a location')
       menu.hidden=true
+      orbitStart=undefined
       // A pending menu redraw would overwrite the fixed camera at the next RAF.
       dirty=false
       view.light.invalidate()
@@ -570,7 +676,9 @@ async function main() {
     const pressed=pad?.buttons.reduce((bits,b,i)=>bits|(Number(b.pressed)<<i),0)??0
     const down=pressed&~padButtons
     padButtons=pressed
+    if(!(pressed & 1))waitForRelease=false
     if(down & (1<<9))enter(!playing)
+    else if(down && !playing && !drive.disabled && !inspectingPlate)driveMenu.gamepad(down)
     if(playing){
       if(down & (1<<3))cycleView()
       if(down & (1<<2))worker.postMessage({reset:true})
@@ -630,7 +738,19 @@ async function main() {
       const glance=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*.87
       const horizontal=playing&&mode===0?glance+lookX+axis(2)*1.62:0
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
-      const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive)
+      const progress=orbitStart===undefined?1:Math.min(1,Math.max(0,(now-orbitStart)/pauseMove.duration))
+      const shot=playing||inspectingPlate?undefined:{
+        from:pauseMove.from,front:started,progress,portrait:portrait.matches,detail:!driveMenu.home
+      }
+      const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive,shot)
+      if(orbitStart!==undefined){
+        // Accumulate stationary frames for Ultra after the last orbit frame.
+        settle=10
+        if(progress===1){
+          orbitStart=undefined
+          menu.classList.remove('sweeping')
+        }
+      }
       cpuMs=performance.now()-t0
       if(test && playing){cpu.push(cpuMs);passes.push(mask)}
       // Only count completed driving renders. Paused redraws and physics ticks are independent.
@@ -652,7 +772,8 @@ async function main() {
             prev.disabled=next.disabled=quality.disabled=sky.disabled=weather.disabled=carChoice.disabled=false
             document.body.classList.remove('loading')
             drive.disabled=false
-            caption.textContent='Start drive'
+            caption.textContent='Play'
+            driveMenu.weather()
           })
         }
       }

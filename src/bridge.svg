@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 900" preserveAspectRatio="none">
+  <defs>
+    <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <circle cx="2.5" cy="2.5" r="1.9" fill="#071040"/>
+    </pattern>
+    <pattern id="speck" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <circle cx="3" cy="3" r="1.2" fill="#1246bc"/>
+    </pattern>
+    <linearGradient id="fade" x2=".45" y2="1">
+      <stop stop-color="#3153ff" stop-opacity=".16"/><stop offset=".44" stop-color="#112e9d" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#214ba9" stop-opacity=".33"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".6" y2=".6">
+      <stop stop-color="#2146ad"/><stop offset=".4" stop-color="#0340ac"/><stop offset=".7" stop-color="#0b328d"/><stop offset="1" stop-color="#092574"/>
+    </linearGradient>
+    <mask id="dots">
+      <rect width="520" height="900" fill="white"/>
+      <rect width="520" height="900" fill="url(#screen)"/>
+    </mask>
+    <g id="span" fill="none" stroke="url(#light)">
+      <path stroke-width="3.5" d="M-40 223Q255 176 399 94L570 240M-40 317Q254 202 399 85L570 161M-40 482 403 89 567 220M-40 652 402 75 568 110M-40 871 410 28 525 127M42 889 409 14 550 155M129 900 409 12"/>
+      <path stroke-width="1.5" d="M-35 387 408 80 580 188M-35 549 405 78 534 145M-35 719 405 67 542 192M0 859 411 19 536 124M90 870 411 23M182 900 413 23"/>
+    </g>
+  </defs>
+  <rect width="520" height="900" opacity=".11" fill="url(#speck)"/>
+  <path d="M205 0H520V410L-80 833V530Z" fill="url(#speck)" opacity=".24"/>
+  <g mask="url(#dots)">
+    <use href="#span"/>
+    <path d="M-65 725 520 585v96L-65 811Z" fill="#0b2168"/>
+    <path d="M-65 719 520 581M-65 702 520 564M-65 811 520 680" stroke="#1843a3" stroke-width="5"/>
+    <path d="M18 683v26m31-33v26m30-33v26m31-33v26m33-35v26m32-35v26m33-34v27m34-35v26m33-34v24m36-32v22" stroke="#0d3496" stroke-width="3"/>
+    <path d="M401 0 197 681l54-10L412 50l-24 596 64-16L412 0Z" fill="url(#light)"/>
+    <path d="M404 19 242 663l15-3L413 33 387 640l22-5Z" fill="#0b2878"/>
+    <path d="m378 176 45 40-1 31-55-35zm-40 159 80 47 3 38-95-41zm-57 175 138 43v54l-151-48Z" fill="#0e318c"/>
+    <path d="M408 0Q304 389 237 671M378 98 195 682M409 32 445 627" fill="none" stroke="#2351ae" stroke-width="3"/>
+  </g>
+  <rect width="520" height="900" fill="url(#fade)" opacity=".12"/>
+</svg>

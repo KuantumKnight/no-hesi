@@ -261,7 +261,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   }
   const spin=[0,0,0,0]
   const still={heave:0,pitch:0}
-  let last = 0, motion = true, warming = false, wetGlass = false
+  let last = 0, motion = true, warming = false
   const nothing=new THREE.Matrix4().makeScale(0,0,0)
   const feel=createRoadFeel()
   function update(frame:Frame, mode:number,time:number) {
@@ -307,8 +307,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     const [left,right]=lit(p.signal,p.signalTicks)
     drivers[p.model].signals(left,right,!cockpit,warming)
     for(const glass of windows)glass.visible=!cockpit
-    wetGlass=cockpit && (glassIsWet() || warming)
-    drivers[p.model].drops(wetGlass)
+    drivers[p.model].drops(cockpit && (glassIsWet() || warming))
     screens.show(cockpit)
     drivers[p.model].plate.visible=mode!==0 && mode!==2
     drivers[p.model].mirror.visible=cockpit
@@ -319,7 +318,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   // so a car behind the driver costs no vertex work in the forward pass.
   const frustum=new THREE.Frustum(),projection=new THREE.Matrix4()
   const bounds=new THREE.Sphere()
-  function prepare(frame:Frame,camera:THREE.PerspectiveCamera,mode:number,time:number,viewportHeight:number,rear=false) {
+  function prepare(frame:Frame,camera:THREE.PerspectiveCamera,mode:number,time:number,viewportHeight:number,rear=false,showcase=false) {
     const p=frame.player
     for(const {mesh} of batches)mesh.count=0
     spray.clear()
@@ -352,6 +351,9 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       const placedCar=place(car),range=(car.route??0)===(p.route??0) ? stations : Math.hypot(placedCar.path.x-player0.x,placedCar.path.z-player0.z)
       if (range > 760) continue
       const {path,matrix}=placedCar
+      // A menu camera can orbit through a neighbouring lane during a pass.
+      // Leave that small swept circle clear without moving any simulated cars.
+      if(showcase && Math.hypot(path.x-player0.x,path.z-player0.z)<10)continue
       bounds.center.set(path.x,path.y+.72,path.z)
       // Keep a margin for a car whose wake crosses the edge of the view.
       bounds.radius=range<80?20:6.6
@@ -417,5 +419,5 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     if(on && racers)for(const {id,model} of racers)plates.fit(id,model)
   }
   return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming, horizon,
-    get wetGlass(){return wetGlass}, everyday:[0,1,2,3,5,6,7,8,10] }
+    everyday:[0,1,2,3,5,6,7,8,10] }
 }

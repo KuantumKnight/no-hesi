@@ -1,0 +1,133 @@
+import {specs} from './dynamics.ts'
+import {EDGE,LANES} from './road.ts'
+import type {Player} from './types.ts'
+
+// Same order as the Driving camera selector. Capture the choice on pause so
+// changing the next driving view in Settings can't redirect a move in flight.
+export const PAUSE_MOVES=[
+  {from:'cockpit',duration:900},
+  {from:'chase',duration:850},
+  {from:'hood',duration:800}
+] as const
+
+export interface Showcase {
+  from: typeof PAUSE_MOVES[number]['from']
+  front: boolean
+  progress: number
+  portrait: boolean
+  detail: boolean
+}
+export interface CameraMount {
+  x:number
+  y:number
+  z:number
+  fov:number
+}
+
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+function ease(start:number,end:number,t:number){
+  const u=Math.max(0,Math.min(1,(t-start)/(end-start)))
+  return u*u*(3-2*u)
+}
+
+// A quarter ellipse in (turn, height). Start tangent to the vertical,
+// finish tangent to the road. Ease in just enough to leave the driving
+// camera at rest. No lift, overshoot or second dip at the end.
+function descendingArc(progress:number,clear=0){
+  const u=Math.max(0,(progress-clear)/(1-clear))
+  const lead=.06
+  const turn=ease(0,1,u*u*(1+lead)/(u+lead))
+  return {turn,drop:Math.sqrt(turn*(2-turn))}
+}
+
+// The position and look direction move independently until the camera
+// clears the body. +X is the driver's left, +Z points down the hood.
+export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showcase,mount?:CameraMount){
+  const {halfWidth:w,halfLength:l}=specs[p.model]
+  const {portrait,front,detail,from}=shot
+  const t=front && mount?shot.progress:1
+  const side=p.d>=LANES[1]-.15?1:-1
+  const reach=front||detail?l*2.78:7.6
+  // The hood move crosses the grille only if there's space on the far side.
+  const cross=p.d>EDGE[0]+2.5 && p.d<EDGE[1]-2.5
+  const quarter=from==='hood' && cross ? -.22 : from==='cockpit' ? .4 : .32
+  const finish=side*(front?Math.PI-(detail?.62:quarter):detail?.56:0)
+  const restingHeight={chase:.8,cockpit:.68,hood:.6}
+  const low=front ? (detail?1.07:restingHeight[from]) : (detail?1.32:2.68)
+
+  let angle=finish,radius=reach,y=low,aimY=.77
+  let x=reach*Math.sin(finish),z=-reach*Math.cos(finish)
+  let handoff=1,drop=1
+  if(t<1 && mount){
+    // The two close cameras need a few frames of clearance over the door
+    // or fender before they can drop below the beltline.
+    const clearance={chase:0,cockpit:.12,hood:.15}
+    const arc=descendingArc(t,clearance[from])
+    drop=arc.drop
+    y=mix(mount.y,low,drop)
+    if(from==='chase'){
+      // Drop directly from the chase mount and tuck in alongside the doors.
+      angle=mix(Math.atan2(mount.x,-mount.z),finish,arc.turn)
+      radius=mix(Math.hypot(mount.x,mount.z),reach,arc.turn)-1.38*Math.sin(Math.PI*arc.turn)
+      x=radius*Math.sin(angle)
+      z=-radius*Math.cos(angle)
+      // Start on the actual chase ray (the normal target sits 5 m ahead).
+      aimY=mix(mount.y+(1.25-mount.y)*7.2/12.2,.77,drop)
+      handoff=ease(0,.1,t)
+    }else if(from==='cockpit'){
+      // Slip out through the side window and track the length of the flank.
+      const out=ease(0,.52,t),arm=mix(5.25,reach,arc.turn)
+      const bearing=mix(side*1.53,finish,arc.turn)
+      x=mix(mount.x,arm*Math.sin(bearing),out)
+      z=mix(mount.z,-arm*Math.cos(bearing),out)
+      const focus=.83*l*(1-ease(.05,.6,t))
+      angle=Math.atan2(x,focus-z)
+      radius=Math.hypot(x,focus-z)
+      handoff=ease(0,.21,t)
+    }else{
+      // Fan out over the front wheel instead of going back to the tail.
+      // The lens follows the hood seam, then sweeps across the nose.
+      const out=ease(0,.49,t)
+      const bearing=mix(side*Math.PI/2,finish,arc.turn)
+      const arm=mix(4.15,reach,ease(.24,.86,t))
+      x=mix(mount.x,arm*Math.sin(bearing),out)
+      z=mount.z*(1-ease(.25,.73,t))-arm*out*Math.cos(bearing)
+      const nose=.9*l*(1-ease(.14,.62,t))
+      angle=Math.atan2(x,nose-z)
+      radius=Math.hypot(x,z-nose)
+      handoff=ease(0,.15,t)
+    }
+  }
+
+  // Fit the car's corners on the horizontal camera axis. Solve the final
+  // lens once for the front framing, avoiding zoom pulses as the side passes.
+  function bounds(yaw:number,distance:number){
+    const sx=Math.sin(yaw),sz=-Math.cos(yaw)
+    let left=Infinity,right=-Infinity
+    for(const dx of [-w,w])for(const dz of [-l,l]){
+      const projected=(dx*sz-dz*sx)/(distance-dx*sx-dz*sz)
+      left=Math.min(left,projected)
+      right=Math.max(right,projected)
+    }
+    return {span:(right-left)/(2*aspect),center:(right+left)/(4*aspect)}
+  }
+  const end=bounds(finish,reach)
+  const width=portrait?Math.min(.88,.54/aspect):detail?Math.min(.51,1.04/aspect):Math.min(.36,.62/aspect)
+  const startLens=Math.tan((mount?.fov??59)*Math.PI/360)
+  const target=!detail && !portrait && !front?Math.tan(59*Math.PI/360):Math.max(detail?.255:.37,end.span/width)
+  // Anticipate the extra width of the side view on tall screens. Fitting
+  // individual corners every frame causes an abrupt lens change mid-turn.
+  const sideDistance=from==='chase'?(7.2+reach)*.5-1.38:from==='cockpit'?5.25:5.05
+  const sideLens=Math.max(startLens,l/((sideDistance-w)*aspect*.87))
+  const open=from==='chase'?ease(0,.47,t):ease(.11,.46,t)
+  const zoom=ease(.47,1,t)
+  const tangent=t===1?target:mix(mix(startLens,sideLens,open),target,zoom)
+  const framed=from==='chase'?ease(0,.16,t):ease(.38,.58,t)
+  const current=t>=1?end:bounds(angle,Math.max(4.15,radius))
+  const centerX=portrait?.5:detail?.704:.517
+  const centerY=portrait?(detail?.268:.371):detail?.488:front?.626:.65
+  const offsetX=(.5-centerX)*zoom+current.center/tangent*framed*(portrait?1:zoom)
+  const offsetY=(.5-centerY)*(from==='chase'?drop:ease(.32,.95,t))
+  return {x,y,z,aimX:x-radius*Math.sin(angle),aimY,aimZ:z+radius*Math.cos(angle),
+    handoff,offsetX,offsetY,fov:2*Math.atan(tangent)*180/Math.PI}
+}
