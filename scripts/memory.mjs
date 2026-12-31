@@ -4,7 +4,9 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {writeFile,mkdir} from 'node:fs/promises'
 
-const high=process.env.HIGH==='1'
+const ultra=process.env.QUALITY==='ultra'
+const high=ultra || process.env.HIGH==='1'
+const preset=ultra?'ultra':high?'high':'low'
 const browser=await chromium.launch({channel:'chrome',headless:true,args:high?['--force-high-performance-gpu']:[]})
 const label=process.argv[2]??'after'
 const errors=[]
@@ -58,7 +60,7 @@ try{
     window.allocated=()=>({bytes,peak,breakdown:Object.values(bins).sort((a,b)=>b.bytes-a.bytes)})
   })
   const origin=process.env.ORIGIN||'http://127.0.0.1:4173'
-  await page.goto(origin+'/?test=frames&car='+(high?'wing&quality=high':'911')+(process.env.FLAGS||''))
+  await page.goto(origin+'/?test=frames&car='+(high?'wing&quality='+preset:'911')+(process.env.FLAGS||''))
   await page.waitForFunction(()=>!document.querySelector('#drive').disabled,{},{timeout:95000})
   if(process.env.UPLOADS==='1'){
     // The driving view is paused. Measure repeated passes with identical poses,
@@ -100,7 +102,7 @@ try{
     await page.keyboard.press('Escape')
     await page.click('#config')
     stats.swaps=[]
-    const changes=high?['native','high','native','high','native','high'].map(value=>['quality',value])
+    const changes=high?['native',preset,'native',preset,'native',preset].map(value=>['quality',value])
       :[['quality','medium'],['quality','low'],['car','0'],['car','1'],['car','2'],['car','3'],['car','4'],['quality','medium'],['quality','low']]
     for(const [control,value] of changes){
       await page.selectOption('#'+control,value)
@@ -109,7 +111,7 @@ try{
       const {bytes,breakdown}=await page.evaluate(()=>allocated())
       if(high){
         const hdr=breakdown.find(b=>b.key.startsWith('rgba16float 2560x1400 1 layers 4 samples'))
-        assert.equal(hdr?.count,1,'Expected one full-size multisample HDR buffer on '+value)
+        assert.equal(hdr?.count??0,value==='ultra'?0:1,'Unexpected number of full-size multisample HDR buffers on '+value)
       }
       stats.swaps.push({control,value,bytes,MiB:+(bytes/1048576).toFixed(2)})
     }
@@ -120,7 +122,7 @@ try{
     await page.screenshot({path:'artifacts/memory-'+label+'.jpg',quality:94})
   }
   if(!high)assert.equal(stats.vendor,'intel')
-  assert.equal(stats.profile,high?'high':'low')
+  assert.equal(stats.profile,preset)
   assert.equal(errors.length,0,errors.join('\n'))
   await mkdir('artifacts',{recursive:true})
   await writeFile('artifacts/memory-'+label+'.json',JSON.stringify(stats,null,2)+'\n')

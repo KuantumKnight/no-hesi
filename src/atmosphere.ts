@@ -63,6 +63,7 @@ export async function createRanges(scene:T.Object3D){
   const material=new T.MeshBasicNodeMaterial()
   const night=float(1).sub(sunMix.x).sub(sunMix.y)
   material.colorNode=base.mul(day.mul(sunMix.x).add(sunset.mul(sunMix.y)).add(moon.mul(night)))
+  const sectors:T.Mesh[]=[]
   // Cull in angular sectors. Duplicate just the shared boundary vertices.
   for(let start=0;start<width;start+=64){
     const pos:number[]=[],tex:number[]=[],indices:number[]=[]
@@ -83,6 +84,12 @@ export async function createRanges(scene:T.Object3D){
     mesh.computeVertexNormals()
     const sector=new T.Mesh(mesh,material)
     sector.renderOrder=3
+    mesh.computeBoundingBox()
+    sectors.push(sector)
     scene.add(sector)
+  }
+  // A sphere around a long ridge can reach behind the camera.
+  return (frustum:T.Frustum)=>{
+    for(const sector of sectors)sector.visible=frustum.intersectsBox(sector.geometry.boundingBox!)
   }
 }

@@ -34,6 +34,8 @@ h1{font:clamp(87px,min(11.75vw,23vh),236px)/.96 Title,Impact,sans-serif;letter-s
 #drive:disabled svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #records{margin:14px 0 0;font-size:14px;color:#ffb99b;font-variant-numeric:tabular-nums}
+#fps{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));pointer-events:none;padding:5px 9px;border-radius:4px;background:#08101bc9;color:#cbd6df;font:600 11px/18px Barlow,sans-serif;letter-spacing:.6px}
+#fps b{font:600 15px/18px ui-monospace,Consolas,monospace;letter-spacing:0;color:white;margin-right:2px}
 #style{position:fixed;top:4.5vh;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 1px 8px #000c;font-variant-numeric:tabular-nums}
 #style div{display:flex;align-items:baseline;justify-content:center;gap:12px;min-height:40px}
 #style b{font:italic 34px/1.1 Title,sans-serif}

@@ -12,6 +12,7 @@
 </head>
 <body class="loading">
   <canvas id="road" aria-label="Meridian Coast highway driving game"></canvas>
+  <div id="fps" hidden><b></b> FPS</div>
   <div id="style" aria-hidden="true" hidden><div><b></b><i></i></div><u></u><p></p></div>
   <div id="turn" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M11 3 2 12l9 9v-5h11V8H11Z"/></svg><svg class="beam" viewBox="0 0 24 24"><path d="M13 4c6 0 9 4 9 8s-3 8-9 8c-2-5-2-11 0-16ZM2 6h8M2 10h7M2 14h7M2 18h8"/></svg><svg viewBox="0 0 24 24"><path d="m13 3 9 9-9 9v-5H2V8h11Z"/></svg></div>
   <main id="menu">
@@ -60,6 +61,8 @@
       <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · − / +</option></select></label>
       <label>Graphics<select id="quality" disabled><option value="ultra">Ultra</option><option value="high" selected>High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
       <label><span id="resolutionLabel">Resolution</span><select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
+      <label>Motion blur<select id="motionBlur"><option value="auto">Auto</option><option value="off">Off</option><option value="subtle">Subtle</option><option value="natural">Natural</option><option value="strong">Strong</option></select></label>
+      <label>Show FPS<input id="showFps" type="checkbox"></label>
       <label>Sun shadows<input id="sunShadows" type="checkbox" checked></label>
       <label>Sky<select id="sky" disabled><option value="day">Clear day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
       <label>Weather<select id="weather" disabled><option value="clear">Clear</option><option value="light">Light rain</option><option value="rain">Rain</option><option value="storm">Storm</option></select></label>

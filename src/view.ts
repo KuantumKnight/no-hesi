@@ -46,7 +46,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const compressed=backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
     params.get('blocks')!=='off'
   const terrain=await loadTerrain()
-  const [vehicles,highway,landscape,water,forest,city,hdr]=await Promise.all([
+  const [vehicles,highway,landscape,water,forest,city,hdr,ranges]=await Promise.all([
     createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined,!!economy),
     createHighway(world,terrain,compressed),createLandscape(world,terrain,!!economy),createWater(world,terrain,!!economy),
     createForest(world,terrain,!!economy),createCity(world,terrain,!!economy),new HDRLoader().loadAsync('/map/sky-day.hdr'),
@@ -199,6 +199,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   }
   const gpu:number[]=[]
   const pipelines:Partial<Record<string,ReturnType<typeof optics>>>={}
+  let pipeline='',shutter=0
   let previousTime=0, lastMode=-1, gaze=0, tilt=0, lean=0, surge=0
   let lastHeading=0, headingLag=0, lastS=0
   // Widen the lens gradually above 100 km/h for a stronger sense of speed.
@@ -221,14 +222,17 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     return {scale,width:quality==='ultra'?Math.floor(targetWidth*scale):canvas.width,
       height:quality==='ultra'?Math.floor(targetHeight*scale):canvas.height,targetWidth,targetHeight}
   }
-  function resize(preset:string) {
-    if(quality!==preset)pipelines[quality]?.release()
-    if(!cinematic() && (preset==='high'||preset==='ultra')){
+  function resize(preset:string,exposure:number) {
+    shutter=exposure
+    const next=preset==='high'||preset==='ultra'?preset:shutter?'forward':''
+    if(pipeline!==next)pipelines[pipeline]?.release()
+    if(!pipeline && next){
       // Postprocessing supplies its own HDR target. Free the forward pass's full-size MSAA buffers.
       const target=renderer.getCanvasTarget()
       target.dispose()
       renderer.setCanvasTarget(target)
     }
+    pipeline=next
     quality=preset
     const w=innerWidth,h=innerHeight
     // Ultra supersamples at 125% up to a 1440p-class output budget. Adaptive
@@ -248,6 +252,12 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     camera.aspect=w/h
     camera.updateProjectionMatrix()
   }
+  function selectWorld(eye:T.PerspectiveCamera,mirror=false){
+    const frustum=landscape.select(eye,mirror)
+    city.select(frustum)
+    ranges(frustum)
+    forest.select(eye,mirror)
+  }
   function render(frame:Frame,mode:number,now:number,fov:number,lookX=0,lookY=0,adaptive=false) {
     const p=frame.player, t=frame.tick/120, intro=mode===-1
     // A single outstanding async query bounds probing overhead. Timestamp
@@ -256,7 +266,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     if(probe){timer.begin();lastProbe=now;pendingProbe=true}
     const {player,eye}=vehicles.drivers[p.model]
     const instruments=vehicles.update(frame,mode,t)
-    player.updateMatrixWorld()
+    player.updateWorldMatrix(false,true)
     highway.update(p,player.matrixWorld,player.position)
     // Load forests ahead of a jump or a menu, then a stand at a time.
     const jumped=Math.abs(distance(p.s,lastS))>60 || intro
@@ -340,8 +350,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
         rear.quaternion.copy(player.quaternion)
         player.visible=false
         vehicles.prepare(frame,rear,mode,t,mirror.height,true)
-        landscape.select(rear,true)
-        forest.select(rear,true)
+        selectWorld(rear,true)
         renderer.setRenderTarget(mirror)
         renderer.render(scene,rear)
         renderer.setRenderTarget(null)
@@ -371,16 +380,15 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     }
     light.capture()
     vehicles.prepare(frame,camera,mode,t,targetHeight)
-    landscape.select(camera)
-    forest.select(camera)
+    selectWorld(camera)
     water.update(camera.position,t)
-    if(cinematic()){
-      const advanced=pipelines[quality]??=optics(renderer,scene,camera,quality==='ultra')
-      advanced.render(motion && mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)
-    }else{
-      renderer.render(scene,camera)
-      if(mode===0?glassIsWet():lens.wet)keepFrame(renderer)
-    }
+    if(pipeline){
+      const advanced=pipelines[pipeline]??=optics(renderer,scene,camera,pipeline)
+      const continuous=mode===lastMode && mode>=0 && mode<3 && !jumped && dt>0 && dt<.1
+      const amount=continuous?Math.min(.85,shutter/(dt*1000))*T.MathUtils.smoothstep(Math.abs(p.speed),2,14):0
+      advanced.render(amount,scale,mode)
+    }else renderer.render(scene,camera)
+    if(!cinematic() && (mode===0?glassIsWet():lens.wet))keepFrame(renderer)
     lastMode=mode
     previousTime=now
     if(probe)timer.end().then(r=>{
@@ -398,5 +406,5 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.setWarming(on)
   }
   await changeSky('day')
-  return {idle:async()=>{await device?.queue.onSubmittedWorkDone()},scene,terrain,get rain(){return raining},get night(){return sky==='night'},render,resize,light,timing,dimensions,targets:()=>pipelines[quality]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {idle:async()=>{await device?.queue.onSubmittedWorkDone()},scene,terrain,get rain(){return raining},get night(){return sky==='night'},render,resize,light,timing,dimensions,targets:()=>pipelines[pipeline]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

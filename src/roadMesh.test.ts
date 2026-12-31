@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {fork,LENGTH,road,ROUTES,TUNNEL} from './road.ts'
+import {fixedRows,railBank,roadRows,sweep} from './roadMesh.ts'
+
+test('both levels track every metre of the driven network and retain the same span ends',()=>{
+  let near=0,far=0
+  for(const [route,{from,to}] of [{from:0,to:LENGTH},...ROUTES].entries()){
+    for(let start=from;start<to;start+=1200){
+      const end=Math.min(to,start+1200)
+      const {pavement,barriers}=roadRows(start,end,route)
+      for(const rows of [pavement,barriers]){
+        const coarse=rows.filter(p=>p.far)
+        near+=rows.length
+        far+=coarse.length
+        for(const level of [rows,coarse]){
+          const tolerance=level===rows?.008:.04
+          assert.equal(level[0].s,start)
+          assert.equal(level.at(-1)!.s,end)
+          for(let j=1;j<level.length;j++){
+            const a=level[j-1],b=level[j]
+            assert(a.s<b.s && b.s-a.s<=16)
+            for(let s=a.s+1;s<b.s;s++){
+              if(rows===pavement)assert((fork(s)?.offset??Infinity)>=17)
+              for(const d of [route?0:-16.2,16.2]){
+                const p=road(s,d,route)
+                const y=rows===pavement?p.y:road(s,0,route).y+d*railBank(s,route)
+                const x0=a.x+d*a.dx,y0=a.y+d*a.dy,z0=a.z+d*a.dz
+                const x=b.x+d*b.dx-x0,h=b.y+d*b.dy-y0,z=b.z+d*b.dz-z0
+                const t=((p.x-x0)*x+(y-y0)*h+(p.z-z0)*z)/(x*x+h*h+z*z)
+                const delta=Math.hypot(p.x-x0-t*x,y-y0-t*h,p.z-z0-t*z)
+                assert(delta<=tolerance,`route ${route} at ${s} misses by ${delta} m`)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  // A smooth road needs few rows even up close, which narrows the gap.
+  assert(far<near*.7 && near<17000,near+' near, '+far+' far')
+})
+
+test('pavement vertices carry exact station and offset UVs, bank normals and tunnel mask',()=>{
+  const [start,end]=TUNNEL
+  const {pavement}=roadRows(start-20,end+20,0)
+  const g=sweep(pavement,[()=>[[-15,0],[-5,0],[5,0],[15,0]]],'road')
+  const {position,uv,place,normal}=g.attributes
+  for(let i=0;i<position.count;i++){
+    const d=uv.getX(i),s=uv.getY(i),p=road(s,d)
+    assert.equal(s,pavement[i>>2].s)
+    assert.equal(d,-15+10*(i%4))
+    assert.equal(position.getX(i),Math.fround(p.x))
+    assert.equal(position.getY(i),Math.fround(p.y))
+    assert.equal(position.getZ(i),Math.fround(p.z))
+    assert(normal.getY(i)>.99)
+    if(s<=start-2 || s>=end+2)assert.equal(place.getY(i),0)
+    if(s>=start+16 && s<=end-16)assert.equal(place.getY(i),1)
+  }
+  const span=6*3
+  assert.equal(g.drawRange.count,(pavement.length-1)*span)
+  assert.equal(g.index!.count-g.drawRange.count,(pavement.filter(p=>p.far).length-1)*span)
+  assert.equal(fixedRows(start,end,0,4).at(-1)!.s,end)
+})
+
+test('guardrails follow the grade through the north-coast bend without oscillating',()=>{
+  const {barriers}=roadRows(28800,LENGTH,0)
+  const edge=barriers.filter(p=>p.s>=29065 && p.s<=29140).map(p=>p.y+16*p.dy)
+  assert(edge.length>5)
+  for(let i=1;i<edge.length;i++)assert(edge[i]<edge[i-1])
+  const bend:[number,number]=[15.6,.5]
+  const g=sweep(barriers,[()=>[[15.7,.4],bend,bend,[15.7,.6]]],'rail')
+  assert.equal(g.drawRange.count,(barriers.length-1)*12)
+  assert.equal(g.attributes.uv,undefined)
+  assert.equal(g.attributes.wet,undefined)
+  assert.equal(g.attributes.place,undefined)
+})
+
+test('branch shoulders pin the outer rail and pavement to the main road at all six joins',()=>{
+  for(const [i,alt] of ROUTES.entries())for(const s of [alt.from,alt.to]){
+    const main=roadRows(s-16,s+16,0)
+    const branch=roadRows(Math.max(alt.from,s-16),Math.min(alt.to,s+16),i+1)
+    for(const key of ['pavement','barriers'] as const){
+      const a=main[key].find(p=>p.s===s)!,b=branch[key].find(p=>p.s===s)!
+      assert(a.far && b.far)
+      assert.deepEqual([a.x,a.y,a.z,a.dx,a.dy,a.dz],[b.x,b.y,b.z,b.dx,b.dy,b.dz])
+    }
+  }
+})
