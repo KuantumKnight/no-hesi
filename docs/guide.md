@@ -21,7 +21,7 @@ npm run preview -- --port 4173 --strictPort
 
 Serve the built `dist/` at the site root over HTTPS or localhost. Opening the HTML directly from disk breaks module, worker and asset loading.
 
-The default game uses the bundled audio. The [optional local exhaust preview](private-audio.md) follows live RPM, throttle and gear changes with recordings you supply. No extra recordings are included.
+Each car has its own [engine recordings](assets.md), with separate sounds under power and on lift-off. The Supra adds synthesized turbo flutter as you come off boost. Browsers without audio worklets use the shared engine mix. The [optional local exhaust preview](private-audio.md) uses recordings you supply.
 
 ## Garage
 
@@ -183,6 +183,7 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/lap.mjs` | Drive the loop with the headless test driver. Set `MODEL` to 0 through 4 in garage order. Use `ROUTES=0,1,2,3` for the original three exits. The driver asserts zero contact, so a tight merge can fail this check even after the car rejoins the loop |
 | `node scripts/route-drive.mjs` | Drive the 12 branches with normal physics and an empty road. Set MODEL to 0 through 4 |
 | `node scripts/drive-start.mjs` | Measure the first four seconds from the Start drive keypress, including audio setup. Open the map from pause |
+| `node scripts/engine-drive.mjs` | Check each car’s recording and measure engine output under power and on lift-off in Chrome |
 | `node scripts/drive-map.mjs` | Check the map, drive a turn with live traffic and launch five starts. Set ORIGIN to your preview URL |
 | `node scripts/map-tour.mjs` | Capture repeatable views. Set ORIGIN to your preview URL and SKY to day, sunset or night |
 | `node scripts/handling.mjs` | Test keyboard and simulated stick reversals in Chrome and capture a passing racer |

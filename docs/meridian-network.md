@@ -73,11 +73,13 @@ High kept its full scene resolution throughout the final run. Performance starte
 
 ### Starting a drive
 
-A separate 1440 × 900 Chrome run at station 13665 measured the first 4.2 seconds after pressing Enter on the ordinary garage screen. The longest animation frame interval was 141.6 ms. An instrumented replay traced a 73 ms context creation and 125 ms of audio work in a single decoder callback. The game now creates a suspended mixer while loading and trims each sound as it finishes decoding. This moves work into loading, which also means the garage downloads the 4.7 MB sound bank before the player starts.
+A separate 1440 × 900 Chrome run at station 13665 measured the first 4.2 seconds after pressing Enter on the ordinary garage screen. The longest animation frame interval was 141.6 ms. An instrumented replay traced a 73 ms context creation and 125 ms of audio work in a single decoder callback. The game now creates a suspended mixer while loading and trims each sound as it finishes decoding. The original shared mix downloaded 4.7 MB of audio in the garage.
 
 Two runs with this change measured maximum intervals of 33.3 and 33.4 ms. The median was 12.5 ms in all three runs. The [map test](../scripts/drive-map.mjs) also checks that audio is suspended in the garage, runs while playing and suspends on pause. The startup numbers measure browser animation callbacks and include the camera switch. They exclude the time waiting for the garage to load.
 
 After integrating the drive menu from [PR #16](https://github.com/KuantumKnight/no-hesi/pull/16), two more [startup runs](../scripts/drive-start.mjs) on the same route measured 112.6 ms and 108.4 ms peaks. Each run had one interval above 33.34 ms within the first three frames. Median intervals were 16.6 ms and 12.6 ms. The cause of the remaining startup hitch is unconfirmed.
+
+With the road surfaces and engine sounds from [PR #17](https://github.com/KuantumKnight/no-hesi/pull/17), the garage preloads the selected car’s 291 kB engine bank alongside 3.69 MB of shared road, wind, tire, traffic and tunnel audio. One startup run measured a median of 12.5 ms with one 87.5 ms interval in the first three frames. These short runs cannot isolate the effect of audio changes.
 
 ## Reproduce the checks
 

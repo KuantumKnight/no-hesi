@@ -2,6 +2,12 @@
 
 The [pavement shader](../src/pavement.ts) shares the same materials across the main highway, connecting roads and local streets. The lane markings, concrete joints and road studs are shaded on the existing road mesh. The surface pass adds no mesh layers, decals or texture files.
 
+| Downtown Avenue before surface variation | Same camera with lane wear and repairs |
+| --- | --- |
+| ![Sunset below the viaduct](media/avenue-before-wear.webp) | ![Resurfaced lanes and individual concrete pours](media/avenue-wear.webp) |
+
+The [surface history](../src/roadHistory.ts) stores the material, age, repair intensity and deck grooves every five station units. The main loop and each branch occupy separate rows. The mesh carries the station in `wet.z` and the route in `place.w`. This keeps the history lookup independent of the distance used to draw the lane markings. A ramp inherits the surface of the road it leaves and the one it rejoins while their pavement overlaps. For example, Quay Avenue starts on Downtown Avenue and ends on Marina Boulevard. Wear is visual and leaves tire grip unchanged.
+
 ## Scale and lighting
 
 Road UVs in [roadMesh.ts](../src/roadMesh.ts) give lateral distance and measured distance along the road in metres. The driver sees longitudinal polish at the two wheel paths, sealed construction joins beside the paint and accumulated grit along the kerbs. The shoulder darkening opens at ramps and bays. Markings use a pixel footprint to hold their width at a distance. Close up, the aggregate breaks through the paint. Snow cover suppresses the return from the headlight beam.

@@ -24,7 +24,7 @@ function frame(s:number,route:number) {
   const under=route?0:T.MathUtils.smoothstep(Math.min(s-TUNNEL[0],TUNNEL[1]-s),-2,16)
   let shade=0
   if(!route)for(const at of CROSSINGS)shade=Math.max(shade,T.MathUtils.smoothstep(12-Math.abs(s-at),0,7))
-  return {s,metres:route?localMetres(s,route):s,x:p.x,y:p.y,z:p.z,dx:-Math.cos(p.yaw),dy:-Math.sin(p.bank),dz:Math.sin(p.yaw),
+  return {s,route,metres:route?localMetres(s,route):s,x:p.x,y:p.y,z:p.z,dx:-Math.cos(p.yaw),dy:-Math.sin(p.bank),dz:Math.sin(p.yaw),
     wet:p.wet,snow:p.snow,grade:p.grade,under,shade,edge:(split?.parent===route && split.offset<16 || extra>0?1:0)+(counterflow?2:0),
     pin:flare || seam || under>0 && under<1 || shade>0,join,far:false,extra}
 }
@@ -108,8 +108,8 @@ export function sweep(rows:Row[],profiles:Profile[],kind:'road'|'wall'|'rail'='w
         pos.push(p.x+d*p.dx,p.y+h+d*p.dy,p.z+d*p.dz)
         if(kind==='road'){
           tex.push(d,p.metres)
-          wet.push(p.wet,p.snow)
-          place.push(p.edge,p.under,p.shade)
+          wet.push(p.wet,p.snow,p.s)
+          place.push(p.edge,p.under,p.shade,p.route)
           // Same grade and bank normal at both ends of a shared span.
           const x=-p.dy*p.dx-p.dz*p.grade,z=p.dx*p.grade-p.dy*p.dz
           const n=1/Math.sqrt(1+x*x+z*z)
@@ -134,8 +134,8 @@ export function sweep(rows:Row[],profiles:Profile[],kind:'road'|'wall'|'rail'='w
   g.setIndex(near)
   if(kind==='road'){
     g.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
-    g.setAttribute('wet',new T.Float32BufferAttribute(wet,2))
-    g.setAttribute('place',new T.Float32BufferAttribute(place,3))
+    g.setAttribute('wet',new T.Float32BufferAttribute(wet,3))
+    g.setAttribute('place',new T.Float32BufferAttribute(place,4))
   }else g.computeVertexNormals()
   if(far.length && far.length<near.length){
     g.setIndex(near.concat(far))

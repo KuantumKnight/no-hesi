@@ -1,0 +1,82 @@
+[
+  {
+    "cars": [
+      "competition"
+    ],
+    "title": "BMW M4 Competition 450hp Acceleration (F82, S55)",
+    "author": "LA VLOGS",
+    "license": "CC BY 3.0",
+    "url": "https://commons.wikimedia.org/wiki/File:BMW_M4_Competition_-_engine_and_exhaust_sound_(YouTube_cURoZmhp53c).opus",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  },
+  {
+    "cars": [
+      "competition"
+    ],
+    "title": "BMW M3 G80 Competition with M Power Sound (S58)",
+    "author": "FiExhaust",
+    "license": "CC BY 3.0",
+    "url": "https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  },
+  {
+    "cars": [
+      "competition"
+    ],
+    "title": "AUDIO M4 WAV",
+    "author": "Andreabarata",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/Andreabarata/sounds/335345/",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  },
+  {
+    "cars": [
+      "wing"
+    ],
+    "title": "BMW F8X M4 GTS x Fi Exhaust (S55)",
+    "author": "FiExhaust",
+    "license": "CC BY 3.0",
+    "url": "https://commons.wikimedia.org/wiki/File:BMW_M4_GTS_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_bigVKnaP69Q).opus",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  },
+  {
+    "cars": [
+      "rx8"
+    ],
+    "title": "MAZDA RX8 FULL GAS",
+    "author": "cz125cz125",
+    "license": "CC BY 3.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Mazda_RX-8_-_engine_and_exhaust_sound_(YouTube_u-Lc2Nt3OR8).opus",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  },
+  {
+    "cars": [
+      "supra"
+    ],
+    "title": "Import car revs on Chassis Dyno with Turbo (Toyota Supra)",
+    "author": "editboy23",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/editboy23/sounds/496171/",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  },
+  {
+    "cars": [
+      "911"
+    ],
+    "title": "Porsche 911 GT3 992",
+    "author": "Mr.Alexandre",
+    "license": "CC BY 3.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Porsche_992_-_engine_and_exhaust_sound_(YouTube_PqvY5ONBjxw).opus",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  },
+  {
+    "cars": [
+      "911"
+    ],
+    "title": "vehicle car porsche 911 revving engine motor boxer",
+    "author": "jerry.berumen",
+    "license": "CC BY 4.0",
+    "url": "https://freesound.org/people/jerry.berumen/sounds/772802/",
+    "modifications": "Tracked by firing frequency, resampled to a constant cycle length, partly averaged across cycles, and sorted by engine speed."
+  }
+]

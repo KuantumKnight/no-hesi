@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {bayWidth,fork,LENGTH,road,ROUTES,TUNNEL} from './road.ts'
+import {bayWidth,fork,LENGTH,localMetres,road,ROUTES,TUNNEL} from './road.ts'
 import {fixedRows,railBank,roadRows,sweep} from './roadMesh.ts'
 
 test('both levels track every metre of the driven network and retain the same span ends',()=>{
@@ -85,6 +85,19 @@ test('guardrails follow the grade through the north-coast bend without oscillati
   assert.equal(g.attributes.uv,undefined)
   assert.equal(g.attributes.wet,undefined)
   assert.equal(g.attributes.place,undefined)
+})
+
+test('branch surface history uses network station and route while paint follows measured distance',()=>{
+  for(const [i,{from,to}] of ROUTES.entries()){
+    const route=i+1,s=Math.floor((from+to)/2)
+    const rows=fixedRows(s,s+4,route,2)
+    const {uv,wet,place}=sweep(rows,[()=>[[1,0],[15,0]]],'road').attributes
+    for(let j=0;j<rows.length;j++){
+      assert.equal(uv.getY(2*j),Math.fround(localMetres(rows[j].s,route)))
+      assert.equal(wet.getZ(2*j),rows[j].s)
+      assert.equal(place.getW(2*j),route)
+    }
+  }
 })
 
 test('branch shoulders pin the outer rail and pavement to the parent road at every join',()=>{
