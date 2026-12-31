@@ -33,6 +33,33 @@ function board(title:string, sub:string, lane:string,exit='') {
   return new T.MeshBasicMaterial({map,color:0xb2c6c0})
 }
 
+function warningSign(kind:'rock'|'left'|'right'){
+  const face=document.createElement('canvas')
+  face.width=face.height=256
+  const c=face.getContext('2d')!
+  c.translate(128,128)
+  c.rotate(Math.PI/4)
+  c.fillStyle='#ffbf19'
+  c.beginPath();c.roundRect(-89,-89,178,178,9);c.fill()
+  c.strokeStyle=c.fillStyle='#15191b';c.lineWidth=4
+  c.beginPath();c.roundRect(-82,-82,164,164,6);c.stroke()
+  c.rotate(-Math.PI/4)
+  if(kind==='rock'){
+    c.fill(new Path2D('M-57 42 L-8 18 L6 -10 L28 -25 L28 -55 L44 -52 L75 -3 L50 42 Z'))
+    for(const [x,y,r] of [[5,-48,9],[-19,-25,7],[-40,0,11],[-58,23,6]]){
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+    }
+  }else{
+    if(kind==='left')c.scale(-1,1)
+    c.lineWidth=21
+    c.stroke(new Path2D('M-16 62 V9 Q-16 -29 24 -29'))
+    c.fill(new Path2D('M14 -58 L57 -29 L14 0 Z'))
+  }
+  const map=new T.CanvasTexture(face)
+  map.colorSpace=T.SRGBColorSpace
+  return new T.MeshStandardMaterial({map,alphaTest:.45,roughness:.48})
+}
+
 // Five metre enamel sections, with construction joints and residue at wheel height.
 function wallPanels(source:T.Texture) {
   const panel=document.createElement('canvas')
@@ -123,8 +150,9 @@ function carriageway(from:number,to:number,route:number,limits:(s:number)=>[numb
 
 export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:boolean) {
   const loader=new GLTFLoader()
-  const [surface,lamp,fan,tower]=await Promise.all([
-    pavement(terrain,compressed),loader.loadAsync('/davit.glb'),loader.loadAsync('/ventilation.glb'),loader.loadAsync('/map/causeway-tower.glb')
+  const [surface,lamp,fan,tower,catchPost]=await Promise.all([
+    pavement(terrain,compressed),loader.loadAsync('/davit.glb'),loader.loadAsync('/ventilation.glb'),loader.loadAsync('/map/causeway-tower.glb'),
+    loader.loadAsync('/map/rockfall-post.glb')
   ])
   const steel=new T.MeshStandardMaterial({color:0x8d9496,roughness:.42,metalness:.72})
   const paintedSteel=new T.MeshStandardMaterial({color:0x7d929c,roughness:.5,metalness:.3})
@@ -157,7 +185,18 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   // two scenic roads. `side` is +1 on the right of the travelled way.
   const wall=(d:number,side:number):Section=>[[d,-.15],[d,.2],[d+.26*side,.52],[d+.33*side,.84],[d+.75*side,.84],[d+.75*side,-1.3]]
   const rail=(d:number,side:number):Section=>[[d+.52*side,1.12],[d+.44*side,1.2],[d+.52*side,1.28],[d+.6*side,1.2],[d+.52*side,1.12]]
-  const guard=(d:number,side:number):Section=>[[d+.3*side,.42],[d+.18*side,.5],[d+.26*side,.6],[d+.18*side,.7],[d+.3*side,.78],[d+.36*side,.78],[d+.36*side,.42]]
+  const guard=(d:number,side:number):Section=>{
+    // Fold the W-beam towards traffic on both shoulders. Duplicate the bends
+    // so the upper flanges catch the sky independently of the lower ones.
+    const folds:Section=[[.31,.42],[.18,.49],[.18,.52],[.27,.60],[.18,.68],[.18,.71],[.31,.78],[.36,.78],[.36,.42]]
+    const profile:Section=[]
+    for(const [i,[offset,h]] of folds.entries()){
+      const point:[number,number]=[d+offset*side,h]
+      profile.push(point)
+      if(i>0 && i<folds.length-1)profile.push(point)
+    }
+    return side<0?profile.reverse():profile
+  }
   // Where there is something to see, a low kerb and open rails replace the wall.
   const open=(s:number,route=0)=>route===2 || !route && (onBridge(s) || s<station('westBridge') || s>28900 ||
     s>station('island')-60 && s<station('eastBridge') || s>station('cliff')-500 && s<TUNNEL[0]-60)
@@ -167,7 +206,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   const rails=[bar(.56,.035),bar(.8,.035),bar(1.04,.035)]
   const nose=(s:number,i:number)=>s>=noses[i].exit && s<=noses[i].merge
   const openRight=(s:number)=>{const f=fork(s);return !!f && !nose(s,f.route-1)}
-  const SPAN=400
+  const SPAN=1200
   for(let s=0;s<LENGTH;s+=SPAN){
     const to=Math.min(LENGTH,s+SPAN)
     const deck=(q:number):Section=>[[-16.2,.84],[-16.2,-1.5],[-13,-2.1],[13,-2.1],[16.2,-1.5],[16.2,.3]]
@@ -175,7 +214,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
     piece(s+SPAN/2,0,2300,[
       [sweep(s,to,0,[
         ()=>[[-1,-.1],[-1,.2],[-.68,.52],[-.42,.86],[.42,.86],[.68,.52],[1,.2],[1,-.1]],
-        q=>edgeWall(q,-15.4,-1).reverse() as Section,q=>openRight(q)?null:edgeWall(q,15.4,1),deck]),surface.barrier,-2,true],
+        q=>edgeWall(q,-15.4,-1).reverse() as Section,q=>openRight(q)?null:edgeWall(q,15.4,1),deck]),surface.divider,-2,true],
       [sweep(s,to,0,[()=>rail(-15.4,-1),q=>openRight(q)?null:rail(15.4,1),...rails.flatMap(r=>[
         (q:number)=>open(q)?r(-15.4,-1):null,(q:number)=>open(q) && !openRight(q)?r(15.4,1):null])],8),steel,-2,true]
     ])
@@ -197,7 +236,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
       const steelParts=scenic?[(q:number)=>inner(q)?guard(1,-1):null,()=>guard(15.4,1)]
         :[(q:number)=>inner(q)?rail(1,-1):null,()=>rail(15.4,1),...rails.flatMap(r=>[(q:number)=>inner(q)?r(1,-1):null,()=>r(15.4,1)])]
       piece((s+to)/2,route,2300,[
-        [sweep(s,to,route,scenic?[under]:[(q:number)=>inner(q)?edgeWall(q,1,-1,route).reverse() as Section:null,(q:number)=>edgeWall(q,15.4,1,route),under]),surface.barrier,-2,true],
+        [sweep(s,to,route,scenic?[under]:[(q:number)=>inner(q)?edgeWall(q,1,-1,route).reverse() as Section:null,(q:number)=>edgeWall(q,15.4,1,route),under]),surface.divider,-2,true],
         [sweep(s,to,route,steelParts,scenic?4:8),steel,-2,true]
       ])
       if(alt.name==='Alpine Pass'){
@@ -254,6 +293,50 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
     if(material.name==='luminaire')surface.lamps.push(material as T.MeshStandardMaterial)
     batch(geometry,material,poles,1800)
   }
+  // Diamond wire panels follow the ground independently of the road bank.
+  // Repeat a small tile rather than modelling thousands of individual wires.
+  const wire=document.createElement('canvas')
+  wire.width=wire.height=128
+  const pen=wire.getContext('2d')!
+  pen.strokeStyle='#fff';pen.lineWidth=2
+  for(let x=-128;x<=256;x+=32){
+    pen.moveTo(x,0);pen.lineTo(x+128,128)
+    pen.moveTo(x,0);pen.lineTo(x-128,128)
+  }
+  pen.stroke()
+  const net=new T.CanvasTexture(wire)
+  net.wrapS=net.wrapT=T.RepeatWrapping
+  net.anisotropy=4
+  const meshWire=new T.MeshStandardMaterial({color:0x667273,map:net,side:T.DoubleSide,
+    transparent:true,depthWrite:false,roughness:.75})
+  const posts:T.Matrix4[]=[]
+  for(const [start,end,side] of [[-480,3180,-1],[22500,25500,1]]){
+    for(let s=start;s<end;s+=60){
+      const face=road(s+30,side*56)
+      if(terrain.height(face.x,face.z)-face.y<23)continue
+      const pos:number[]=[],uv:number[]=[],indices:number[]=[]
+      for(let k=0;k<=10;k++){
+        const at=s+k*6,p=road(at,side*21)
+        const y=terrain.height(p.x,p.z)
+        // Adjacent panels share the last support of the preceding run.
+        const post=pose(at,side*21,y-p.y,1,1,1,0,true)
+        if(side>0)post.multiply(new T.Matrix4().makeRotationY(Math.PI))
+        if(k || !posts.length || !posts.at(-1)!.equals(post))posts.push(post)
+        const i=k*2
+        pos.push(p.x,y+.33,p.z,p.x,y+3.35,p.z)
+        uv.push(k*6,0,k*6,3)
+        if(k)indices.push(i-2,i-1,i,i-1,i+1,i)
+      }
+      const g=new T.BufferGeometry()
+      g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+      g.setIndex(indices)
+      g.computeVertexNormals()
+      piece(s+30,0,400,[[g,meshWire,1,false]])
+    }
+  }
+  for(const {geometry,material} of bakeParts(catchPost.scene))batch(geometry,material,posts,580)
+
   // Rail posts, reflectors and the piers under raised road.
   function roadside(route:number,from:number,to:number){
     const alt=ROUTES[route-1],scenic=alt && alt.name!=='Harbor Front',index=route-1
@@ -263,7 +346,8 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
         if(alt?side<0 && !nose(s,index):side>0 && openRight(s))continue
         if(scenic){
           box(steel,s,d+.45*side,.28,.14,1.05,.12,route)
-          if(s%16<4)box(amber,s,d+.14*side,.6,.03,.09,.16,route)
+          box(steel,s,d+.218*side,.60,.095,.046,.048,route)
+          if(s%16<4)box(amber,s,d+.17*side,.6,.08,.09,.16,route)
         }else{
           if(open(s,route))box(steel,s,d+.5*side,.74,.07,.92,.13,route)
           else box(steel,s,d+.52*side,1,.09,.36,.11,route)
@@ -348,7 +432,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   }
 
   // Downtown: retaining walls and cross streets at ground level.
-  const trench=[CROSSINGS[0]-230,CROSSINGS.at(-1)!+230] as const
+  const trench=[CROSSINGS[0]-730,CROSSINGS.at(-1)!+730] as const
   const ground=(s:number,d:number)=>{const p=road(s,d);return Math.max(.4,20.2-p.y)}
   const wallOf=(d:number)=>(s:number):Section=>{
     const h=ground(s,d),out=Math.sign(d)
@@ -356,7 +440,21 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
     return out<0?line.reverse():line
   }
   for(let s=trench[0];s<trench[1];s+=SPAN)
-    piece(s+SPAN/2,0,1600,[[sweep(s,Math.min(trench[1],s+SPAN),0,[wallOf(-18.7),wallOf(18.7)]),surface.barrier,-2,true]])
+    piece(s+SPAN/2,0,1600,[[sweep(s,Math.min(trench[1],s+SPAN),0,[wallOf(-18.7),wallOf(18.7)]),surface.divider,-2,true]])
+  // Retaining wall coping, vertical drainage channels and pedestrian rails.
+  // The deck edge follows the road grade while the sidewalks stay level.
+  for(let s=trench[0];s<trench[1];s+=6)for(const side of [-1,1]){
+    if(CROSSINGS.some(at=>Math.abs(s-at)<10))continue
+    const d=side*19,h=ground(s,d)
+    box(surface.bridgeMaterial,s,d,h-.08,.79,.37,6.03,0,true)
+    box(steel,s,d,h+1.18,.09,.09,6.03,0,true)
+    box(steel,s,d,h+.96,.07,.07,6.03,0,true)
+    box(steel,s,d,h+.61,.09,1.22,.09,0,true)
+    if((s-trench[0])%24===0 && h>1.5){
+      box(paintedSteel,s,side*18.46,h*.5,.24,h,.25,0,true)
+      for(let k=.7;k<h;k+=2.5)box(steel,s,side*18.5,k,.47,.11,.38,0,true)
+    }
+  }
   for(const s of CROSSINGS){
     const h=ground(s,0)
     box(surface.bridgeMaterial,s,0,h-.7,44,1.5,15,0,true)
@@ -371,7 +469,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   // Suspension bridges. The main cables hang in parabolas between the towers.
   const towers:T.Matrix4[]=[],hangers:T.Matrix4[]=[]
   for(const {from,to} of BRIDGES){
-    const a=from+(to-from)*.22,b=to-(to-from)*.22,top=79.5,DECK=17.5
+    const a=from+(to-from)*.22,b=to-(to-from)*.22,top=79.5
     for(const s of [a,b])towers.push(pose(s,0,0,1,1,1,0,true).multiply(new T.Matrix4().makeRotationY(-Math.PI/2)))
     const cableHeight=(s:number)=>{
       if(s<a)return 1.4+(top-1.4)*((s-from)/(a-from))**1.35
@@ -381,17 +479,39 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
       return 4.5+(top-4.5+chord)*t*t+chord*(1-t*t)*.2
     }
     for(const side of [-1,1]){
-      const points=[]
-      for(let s=from;s<=to;s+=12){const p=road(s,side*19.6);points.push(new T.Vector3(p.x,road(s).y+cableHeight(s),p.z))}
-      const curve=new T.CatmullRomCurve3(points),mesh=new T.Mesh(new T.TubeGeometry(curve,points.length*2,.42,8),cable)
-      mesh.castShadow=true
-      scene.add(mesh)
+      const d=side*19.6
+      // Pin the cable to both saddles and every hanger. Sampling a spline by
+      // arc length can otherwise round off the crests and miss the clamps.
+      const stations=[from,a,b,to]
       for(let s=from+24;s<to-18;s+=12){
         if(Math.abs(s-a)<7 || Math.abs(s-b)<7)continue
-        const h=cableHeight(s)
-        for(const o of [-.22,.22])hangers.push(pose(s+o,side*19.6,h/2-.7,.075,h+1.4,.075,0,true))
+        stations.push(s)
+        const h=cableHeight(s)+road(s).y-road(s,d).y
+        for(const o of [-.22,.22])hangers.push(pose(s+o,d,h/2-.55,.105,h+1.1,.105,0,true))
+        box(paintedSteel,s,d,h,1.02,1.04,.78,0,true)
+        box(steel,s,d,h-.58,.52,.48,.72,0,true)
+        box(paintedSteel,s,d,-.58,.66,1.24,.86)
         box(paintedSteel,s,side*18,-1.1,3.8,.7,.5)
       }
+      const points=stations.sort((u,v)=>u-v).map(s=>{
+        const p=road(s,d)
+        return new T.Vector3(p.x,road(s).y+cableHeight(s),p.z)
+      })
+      const curve=new T.CatmullRomCurve3(points)
+      curve.getPointAt=(t,target)=>curve.getPoint(t,target)
+      curve.getTangentAt=(t,target)=>curve.getTangent(t,target)
+      const mesh=new T.Mesh(new T.TubeGeometry(curve,(points.length-1)*3,.42,10),cable)
+      mesh.castShadow=mesh.receiveShadow=true
+      scene.add(mesh)
+      for(const s of [from,to]){
+        box(surface.bridgeMaterial,s,d,-2,6.8,9.6,13,0,true)
+        box(paintedSteel,s,d,2.96,3.6,.34,5.5,0,true)
+      }
+    }
+    // Paired steel nosings across the travel lanes at each expansion gap.
+    for(const s of [from,a,b,to])for(const side of [-1,1]){
+      box(black,s,side*8.2,.006,14.5,.016,.32)
+      for(const offset of [-.12,.12])box(steel,s+offset,side*8.2,.015,14.5,.012,.075)
     }
     // Stiffening truss below the deck edge, and the outer walkway.
     for(let s=from;s<to;s+=6)for(const side of [-1,1]){
@@ -458,14 +578,36 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   }
   const card=new T.PlaneGeometry(),mirrored=card.clone(),flip=mirrored.getAttribute('uv')
   for(let i=0;i<flip.count;i++)flip.setX(i,1-flip.getX(i))
+  // Keep the signs outside the shoulder, attached to the top of the kerb.
+  for(const [kind,stations] of [['left',[98,22980]],['right',[2790,24660]],['rock',[22230,23790]]] as const){
+    const faces:T.Matrix4[]=[]
+    for(const at of stations){
+      box(steel,at,15.95,1.57,.09,2.58,.09)
+      for(const h of [2.24,2.76])box(steel,at,15.95,h,.91,.06,.08)
+      faces.push(pose(at-.065,15.95,2.5,1.85,1.85,1).multiply(new T.Matrix4().makeRotationY(Math.PI)))
+    }
+    batch(card,warningSign(kind),faces,500)
+  }
+  const firstMarker=pieces.length
   batch(mirrored,marker,left,700)
   batch(card,marker,right,700)
+  const bend=pieces[firstMarker],bendReach=bend?.reach
   for(const [mat,items] of lines)batch(unit,mat,items,mat===amber?700:mat===steel?1100:mat===cable || mat===paintedSteel || mat===surface.barrier || mat===surface.bridgeMaterial?3200:1500)
 
   // Reuse exactly three local lights for masts and crossings after dark.
   const lights=Array.from({length:3},()=>new T.PointLight(0xffffff,0,34,2))
   scene.add(...lights)
-  return {pavement:surface.mat,setNight:surface.setNight,update(p:Player,vehicle:T.Matrix4,camera:T.Vector3) {
+  const last=new T.Vector3(Infinity,0,0)
+  return {pavement:surface.mat,setWarming(on:boolean){
+    // One batch compiles the shared chevron shader for both directions.
+    if(!bend)return
+    bend.reach=on?Infinity:bendReach
+    bend.group.children[0].frustumCulled=!on
+    last.x=Infinity
+  },setNight(power:number,wet:number){
+    surface.setNight(power,wet)
+    for(const light of lights)light.visible=power>0
+  },update(p:Player,vehicle:T.Matrix4,camera:T.Vector3) {
     forEachLocalPointLamp(p.s,(slot,at,_inside,gain,bridge)=>{
       const light=lights[slot],power=p.route?0:surface.night
       if(!gain || !power){light.intensity=0;return}
@@ -474,9 +616,14 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
       const attenuation=1-T.MathUtils.smoothstep(Math.abs(distance(at,p.s)),.54*range,range)
       light.intensity=(bridge?175:300)*gain*attenuation*power
       const path=road(at,bridge?8:4)
-      light.position.set(path.x,path.y+(bridge?6.5:12.4),path.z)
+      // Keep the point source below the emitting lens. A light inside the
+      // housing gives singular specular highlights in the HDR bloom pass.
+      light.position.set(path.x,path.y+(bridge?6.5:11.35),path.z)
     })
-    for(const {x,z,group,reach} of pieces)group.visible=(x-camera.x)**2+(z-camera.z)**2<reach*reach
+    if(last.distanceToSquared(camera)>64){
+      last.copy(camera)
+      for(const {x,z,group,reach} of pieces)group.visible=(x-camera.x)**2+(z-camera.z)**2<reach*reach
+    }
     surface.update(vehicle,p.flash)
   }}
 }

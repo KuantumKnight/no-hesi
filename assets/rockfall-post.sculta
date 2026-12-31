@@ -1,0 +1,9 @@
+# Rockfall catch fence, one support. Z up, +X towards the cut.
+units("m")
+_galv = (.30,.35,.37)
+socket = box(.62,.72,1.65,at=(0,0,-.64)) | bevel(top_rim,.08) | mat("concrete",color=(.39,.385,.35),roughness=.94)
+base = box(.44,.5,.07,at=(0,0,.21)) | mat("zinc",color=_galv,metallic=.58,roughness=.54)
+web = box(.18,.032,3.22,at=(0,0,1.83)) | mat("zinc",color=_galv,metallic=.58,roughness=.54)
+flange = box(.028,.15,3.22,at=(.093,0,1.83)) | mirror(x) | mat("zinc",color=_galv,metallic=.58,roughness=.54)
+collar = box(.26,.21,.135,at=(0,0,.37)) | array(3,(0,0,1.49)) | mat("zinc",color=_galv,metallic=.58,roughness=.54)
+stay = tube([(.06,0,2.68),(1.62,0,-.62)],r=.043,segs=6) | mat("zinc",color=_galv,metallic=.58,roughness=.54)
