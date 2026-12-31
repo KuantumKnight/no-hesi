@@ -18,18 +18,18 @@ export const jolt=(gap:number)=>gap<RAZOR?.7+.6*(1-Math.max(0,gap)/RAZOR):0
 // middle of the gap counts whatever you drive.
 const BESIDE=2.3
 
-export interface PassEvent {kind:'pass'|'close'|'razor'|'thread'|'rival',points:number,combo:number,side:number,gap:number}
+export interface PassEvent {kind:'pass'|'close'|'razor'|'thread'|'rival',points:number,combo:number,side:number,gap:number,chain:number}
 export interface RunEnd {score:number,combo:number,close:number}
 
 export function createStyle(){
   const seen=new Map<number,{ds:number,scored:number}>()
   let score=0,combo=1,topCombo=1,close=0,expires=0,lastImpact=0,lastTick=-1
-  let model=-1,resetTick:number|undefined,lastSide=0,lastClose=-10
+  let model=-1,resetTick:number|undefined,lastSide=0,lastClose=-10,chain=0
   function finish():RunEnd|null {
     const run=score>0?{score,combo:topCombo,close}:null
     score=close=0
     combo=topCombo=1
-    lastSide=0
+    lastSide=chain=0
     lastClose=-10
     return run
   }
@@ -46,7 +46,7 @@ export function createStyle(){
     resetTick=p.resetTick
     if(jumped)seen.clear()
     if(jumped || hit)ended=finish()
-    if(combo>1 && t>expires)combo=1
+    if(combo>1 && t>expires){combo=1;chain=0}
     for(const a of traffic){
       if(a.d<0)continue
       const ds=distance(a.s,p.s)
@@ -71,6 +71,8 @@ export function createStyle(){
       const threaded=gap<BESIDE && lastSide===-side && t-lastClose<.7
       const kind=a.highSpeed?'rival':threaded?'thread':gap<RAZOR?'razor':gap<1.25?'close':'pass'
       if(gap<BESIDE){lastSide=side;lastClose=t}
+      // Threads in one combo are worth more each time, up to three times over.
+      if(kind==='thread')chain++
       if(kind!=='pass'){
         combo=Math.min(MAX_COMBO,combo+1)
         close++
@@ -78,9 +80,9 @@ export function createStyle(){
       // An ordinary overtake keeps a combo alive but does not build it.
       if(kind!=='pass' || combo>1)expires=t+COMBO_SECONDS
       topCombo=Math.max(topCombo,combo)
-      const points=Math.round({pass:10,rival:250,close:50,razor:120,thread:200}[kind]*(p.speed*3.6/100)*combo/5)*5
+      const points=Math.round({pass:10,rival:250,close:50,razor:120,thread:200}[kind]*(p.speed*3.6/100)*combo*(kind==='thread'?Math.min(3,.5+chain*.5):1)/5)*5
       score+=points
-      events.push({kind,points,combo,side,gap})
+      events.push({kind,points,combo,side,gap,chain:kind==='thread'?chain:0})
     }
     return {events,ended,lost}
   }

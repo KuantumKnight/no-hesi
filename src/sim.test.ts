@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createSim, signalDelay, trafficModels } from './sim.ts'
+import { beat,createSim, signalDelay, trafficModels } from './sim.ts'
 import { advance, newCar, specs } from './dynamics.ts'
 import { distance, LANES, LENGTH, road, TUNNEL } from './road.ts'
 import type { DriverInput } from './types.ts'
@@ -93,6 +93,45 @@ test('all five drivetrains reach highway speed and the imported traffic has stab
   sim.restore(JSON.parse(JSON.stringify(checkpoint)))
   drive(sim,200,gas)
   assert.deepEqual(sim.snapshot(),result)
+})
+
+test('commuters ahead of a quick player form gaps to thread and stay put as it goes by',()=>{
+  // Pairs abreast with the middle open, then one alone in the middle.
+  for(let bar=-3;bar<303;bar++){
+    assert(Math.abs(beat(bar,0)-beat(bar,2))<8)
+    assert(beat(bar,1)-beat(bar,0)>38 && beat(bar+1,0)-beat(bar,1)>30)
+  }
+  const sim=createSim(7),before=new Map<number,number>()
+  let open=0,near=0
+  for(let tick=1;tick<=120*45;tick++){
+    if(tick%6===1){
+      const now=sim.snapshot()
+      Object.assign(now.car.pose,{speed:46,d:LANES[1],yaw:0})
+      // Let the player through: this is about the traffic ahead.
+      for(const a of now.cars){
+        const ds=distance(a.s,now.car.pose.s)
+        if(a.dir>0 && ds>-14 && ds<9)a.s=(now.car.pose.s-15+LENGTH)%LENGTH
+      }
+      sim.restore(now)
+    }
+    sim.step({tick,steer:0,throttle:.4,brake:0,handbrake:false,analog:true})
+    if(tick<120*20 || tick%60)continue
+    const {player:p,traffic}=sim.read()
+    const cars=traffic.filter(a=>a.d>0 && !a.highSpeed && (a.route??0)===(p.route??0))
+    for(const a of cars){
+      const ds=distance(a.s,p.s)
+      if(ds>0 && ds<100 && !a.signal){
+        const old=before.get(a.id)
+        if(old!==undefined && old!==a.d && Math.abs(old-a.d)>1)near++
+      }
+      before.set(a.id,a.d)
+    }
+    const at=(d:number)=>cars.filter(a=>Math.abs(a.d-d)<.5)
+    if(at(3.6).some(a=>at(11).some(b=>Math.abs(distance(a.s,b.s))<10 && !at(7.3).some(c=>Math.abs(distance(c.s,a.s))<14)
+      && distance(a.s,p.s)>0 && distance(a.s,p.s)<250)))open++
+  }
+  assert(open>25,'only '+open+' of 50 samples had a gap ahead')
+  assert(near<6,near+' cars changed lanes right in front')
 })
 
 test('one driver per thirty races in both directions with 35% higher open-road targets',()=>{

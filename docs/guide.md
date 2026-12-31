@@ -80,7 +80,7 @@ Press **C** once for the chase view. Brake with **S** to see the rear lamps brig
 
 Choose **Manual** under Driving settings to hold gears yourself. The engine bounces off its limiter, and a downshift that would over-rev is refused. The car returns to first at a stop. Close behind another vehicle, its slipstream reduces drag.
 
-Traffic holds its lane however fast you arrive, so read the gaps and pick your line. Sit on a driver's bumper for a couple of seconds and some will move over. **Flash your headlights** to improve the odds. Some drivers ignore both. The delivery van and the G 63 need two flashes. The Aventador and E46 race you and hold their ground. Indicate to ask nearby traffic for space.
+Traffic holds its lane however fast you arrive, so read the gaps and pick your line. At speed, the cars ahead settle into a loose rhythm: a pair side by side with the middle open, then one in the middle with both sides open. Sit on a driver's bumper for a couple of seconds and some will move over. **Flash your headlights** to improve the odds. Some drivers ignore both. The delivery van and the G 63 need two flashes. The Aventador and E46 race you and hold their ground. Indicate to ask nearby traffic for space.
 
 **Steering assist** helps you follow bends and recover from slides. Switch it off in Driving settings for full manual steering.
 
@@ -95,10 +95,12 @@ Scoring starts at **97.2 km/h**. Overtake traffic going your way with a speed ad
 | Overtake | Up to 3 m between the sides of the cars | 10 |
 | Close pass | Under 1.25 m | 50 |
 | Razor close | Under 55 cm | 120 |
-| Threaded | Pass on opposite sides less than 0.7 seconds apart, with under 1.9 m of space on each pass | 200 |
+| Threaded | Pass on opposite sides less than 0.7 seconds apart, with under 2.3 m of space on each pass | 200 |
 | Rival beaten | Get past an Aventador or E46 racer | 250 |
 
 A rival takes priority over a thread, and a thread takes priority over a single close pass. The game awards one result per car. All but the ordinary overtake raise the multiplier by one step, up to **×10**. Any scoring pass refreshes an active multiplier for five seconds.
+
+Threads in one combo form a streak: the second is worth 1.5 times the base, the third twice, up to three times. The streak ends when the combo does.
 
 Multiply the base points by your speed in km/h divided by 100, then by the new multiplier. The game rounds to the nearest five. A collision ends the scoring run. Your browser keeps the records. See [the scoring code](../src/style.ts) for the exact checks.
 

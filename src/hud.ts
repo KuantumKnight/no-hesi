@@ -1,7 +1,8 @@
-import {addRun,createStyle,readRecords,type RunEnd} from './style.ts'
+import {addRun,createStyle,MAX_COMBO,readRecords,type RunEnd} from './style.ts'
 import type {Frame} from './types.ts'
 
 const names={pass:'Overtake',close:'Close pass',razor:'Razor close',thread:'Threaded',rival:'Rival beaten'}
+const chains=['Threaded','Double thread','Triple thread','Insane thread']
 const number=(value:number)=>value.toLocaleString('en-US')
 
 // Small DOM overlay. It writes to the page only when a displayed value changes.
@@ -41,7 +42,16 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
     if(lost)say('Rival passed you','end',now)
     if(ended)bank(ended,now)
     for(const event of events){
-      if(event.kind!=='pass')say(`${names[event.kind]} +${number(event.points)}`,event.kind,now)
+      if(event.kind!=='pass'){
+        const {kind,chain}=event
+        say(`${chain?chains[Math.min(chain,chains.length)-1]+(chain>4?' ×'+chain:''):names[kind]} +${number(event.points)}`,kind,now,chain?1300:900)
+        if(chain){
+          root.style.setProperty('--glow',String(Math.min(1,.45+chain*.14)))
+          root.classList.remove('lit')
+          void root.offsetWidth
+          root.classList.add('lit')
+        }
+      }
     }
     if(!announced && records.best>0 && style.score>records.best){
       announced=true
@@ -49,7 +59,7 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
     }
     if(hideAt && now>hideAt){call.classList.remove('pop');call.textContent='';hideAt=0}
     if(style.score!==shown){shown=style.score;scoreText.textContent=shown?number(shown):''}
-    if(style.combo!==shownCombo){shownCombo=style.combo;multiplier.textContent=shownCombo>1?'×'+shownCombo:''}
+    if(style.combo!==shownCombo){shownCombo=style.combo;multiplier.textContent=shownCombo>1?'×'+shownCombo:'';root.classList.toggle('max',shownCombo===MAX_COMBO)}
     const left=Math.round(style.left(frame.tick)*50)/50
     if(left!==shownLeft){shownLeft=left;bar.style.transform=`scaleX(${left})`}
     return events

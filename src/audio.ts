@@ -113,7 +113,7 @@ async function mixer(ctx:AudioContext) {
   // A quick rush of air on the passing side with a soft bell. The bell climbs a
   // pentatonic scale with the combo, so a long chain sounds like one.
   const scale=[0,2,4,7,9,12,14,16,19,21]
-  function accent(side:number,strength:number,combo:number){
+  function accent(side:number,strength:number,combo:number,chain=0){
     const t=ctx.currentTime,air=sounds.get('pass')
     if(air){
       const source=ctx.createBufferSource(),level=ctx.createGain(),pan=ctx.createStereoPanner()
@@ -128,8 +128,20 @@ async function mixer(ctx:AudioContext) {
       source.start(t,0,.4)
     }
     const pitch=523.25*2**(scale[Math.min(scale.length,Math.max(1,combo))-1]/12)
-    for(const [ratio,gain] of [[1,.05],[2.01,.016]]){
-      const tone=ctx.createOscillator(),level=ctx.createGain()
+    // Threading lands with a drop in the chest and a rising chord.
+    if(chain){
+      const drop=ctx.createOscillator(),level=ctx.createGain()
+      drop.frequency.setValueAtTime(118,t)
+      drop.frequency.exponentialRampToValueAtTime(41,t+.24)
+      level.gain.setValueAtTime(.0001,t)
+      level.gain.linearRampToValueAtTime(Math.min(.3,.17+.03*chain),t+.012)
+      level.gain.exponentialRampToValueAtTime(.0001,t+.42)
+      drop.connect(level).connect(compressor)
+      drop.start(t)
+      drop.stop(t+.44)
+    }
+    for(const [ratio,gain,late] of [[1,.05,0],[2.01,.016,0],...(chain?[[1.5,.036,.07],[2,.036,.14]]:[])]){
+      const tone=ctx.createOscillator(),level=ctx.createGain(),t=ctx.currentTime+late
       tone.frequency.value=pitch*ratio
       level.gain.setValueAtTime(.0001,t)
       level.gain.linearRampToValueAtTime(gain*(.6+.4*strength),t+.008)
@@ -242,7 +254,7 @@ export class DriveAudio {
     return output.stream.getAudioTracks()[0]
   }
   update(frame:Frame,cockpit:boolean,place?:Surroundings){this.mix?.update(frame,cockpit,this.preview,place)}
-  accent(side:number,strength:number,combo:number){this.mix?.accent(side,strength,combo)}
+  accent(side:number,strength:number,combo:number,chain=0){this.mix?.accent(side,strength,combo,chain)}
   tick(on:boolean){this.mix?.tick(on)}
   state(){return this.mix?this.ctx?.state:'loading'}
 }

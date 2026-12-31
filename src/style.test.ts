@@ -61,6 +61,20 @@ test('cars on another road are never passed, even when the roads meet again',()=
   assert(event.gap>1 && event.side===1)
 })
 
+test('threads in one combo are worth more each time and start over when it lapses',()=>{
+  const style=createStyle(),chains:number[]=[],value:number[]=[]
+  const thread=(tick:number,s:number,id:number)=>{
+    const cars=[other(id,s,11),other(id+1,s+2,3.6)]
+    style.update(frame(tick,s-5,cars))
+    style.update(frame(tick+12,s+1,cars))
+    const e=style.update(frame(tick+24,s+6,cars)).events[0]
+    chains.push(e.chain);value.push(e.points/e.combo)
+  }
+  thread(100,1000,1);thread(300,1100,3);thread(500,1200,5);thread(1400,1500,7)
+  assert.deepEqual(chains,[1,2,3,1])
+  assert(value[1]>value[0]*1.4 && value[2]>value[1]*1.2 && Math.abs(value[3]-value[0])<3)
+})
+
 test('no points for slow driving, oncoming cars, repeat passes or being overtaken',()=>{
   const style=createStyle()
   assert.equal(pass(style,10,1,10,1000,20).length,0)

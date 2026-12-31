@@ -194,8 +194,13 @@ test('a held key turns steadily, and the wheel neither unwinds early nor whips p
 
 test('a fast-lane driver who will not move over speeds up instead of blocking',()=>{
   const sim=createSim(43),scene=sim.snapshot()
-  sim.restore({tick:0,car:newCar(1000,LANES[0],42),cars:[{...scene.cars[0],id:1,dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],s:1070,yaw:0,wait:60,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}]})
-  for(let i=0;i<480;i++)sim.step({...coast,throttle:.2,tick:sim.tick+1})
+  sim.restore({tick:0,car:newCar(1000,LANES[0],42),cars:[{...scene.cars[0],id:1,dir:1,model:7,highSpeed:false,lane:0,d:LANES[0],s:1070,yaw:0,wait:60,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}]})
+  // Close in, then stay on the bumper.
+  for(let i=0;i<120*9;i++){
+    const [b]=sim.snapshot().cars,p=sim.read().player,push=(b.speed-p.speed)*.6+(b.s-p.s-15)*.3
+    sim.step({...coast,throttle:Math.max(0,Math.min(1,.25+push)),brake:Math.max(0,Math.min(1,-push*.2)),tick:sim.tick+1})
+    if(sim.snapshot().cars[0].lane)break
+  }
   const [a]=sim.snapshot().cars
   assert.equal(a.lane,0)
   assert(a.speed>34)

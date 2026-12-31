@@ -593,10 +593,10 @@ async function main() {
         audio.update(frame,mode===0,around)
         showSignals()
         // Score the worker's own frames. Presented poses are interpolated.
-        for(const {kind,combo,side,gap} of hud.update(current,now)){
+        for(const {kind,combo,side,gap,chain} of hud.update(current,now)){
           if(kind==='pass')continue
           const strength=kind==='close'?.55:kind==='razor'?.85:1
-          audio.accent(side,strength,combo)
+          audio.accent(side,strength,combo,chain)
           view.pulse(jolt(gap))
           if(pad?.vibrationActuator?.playEffect){
             lastFeedback=now

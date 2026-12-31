@@ -29,7 +29,7 @@ The [commuter conversion](../scripts/commuters.mjs) keeps opaque shells and sepa
 | Isuzu NPR | Normal | 24,121 | 10,953 | 5,458 | 1,616 |
 | BMW M3 E30 | Normal | 117,261 | 21,034 | 6,001 | 1,959 |
 | Ford Focus ST | Normal | 64,682 | 19,496 | 6,004 | 1,895 |
-| Mercedes G63 | Normal | 230,325 | 21,062 | 6,076 | 1,873 |
+| Mercedes G63 | Normal | 230,325 | 24,990 | 6,364 | 1,873 |
 | Mercedes 190E | Normal | 36,731 | 20,820 | 6,014 | 1,958 |
 | Lamborghini Aventador | Fast | 211,767 | 20,927 | 6,107 | 1,847 |
 | BMW M3 E46 GTR | Fast | 83,736 | 20,585 | 5,999 | 1,969 |
