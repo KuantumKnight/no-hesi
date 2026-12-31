@@ -38,6 +38,26 @@ test('every branch leaves and rejoins the loop without a step, a kink or a jump 
   }
 })
 
+test('both roads lie flush on each other wherever they share pavement',()=>{
+  for(const [i,{from,to}] of ROUTES.entries())for(let k=0;k<200;k++)for(const s of [from+k,to-k]){
+    if(fork(s)!.offset>14.7)break
+    for(const d of [3.7,7.3,11]){
+      const here=road(s,d,i+1),at=transfer({s,d,yaw:0},i+1,0)
+      assert(Math.abs(here.y-road(at.s,at.d).y)<.003,'step of '+(here.y-road(at.s,at.d).y)+' at '+s)
+    }
+  }
+})
+
+test('no road has a washboard or a kink, on any lane',()=>{
+  for(let route=0;route<=ROUTES.length;route++){
+    const {from,to}=route?ROUTES[route-1]:{from:0,to:LENGTH}
+    for(let s=from+3;s<to-3;s++)for(const d of [3.7,11]){
+      const change=road(s+1,d,route).y-2*road(s,d,route).y+road(s-1,d,route).y
+      assert(Math.abs(change)<.005,'bump of '+change+' at '+s+' on '+route)
+    }
+  }
+})
+
 test('keeping right at an exit takes the branch and staying in lane does not',()=>{
   for(const [i,{exit,merge}] of noses.entries()){
     assert.equal(rightEdge(exit-1)>EDGE[1]+13,true)

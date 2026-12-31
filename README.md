@@ -71,7 +71,7 @@ The displays are drawn in code to fit the existing 3D models. The race trim, met
 
 Open **Driving settings** and adjust **Lane change sensitivity** from 50% to 250%. The reset arrow selects the new default of 175%. At the starting speed, try a 0.4-second key press for about one lane. Holding the key clears a lane in under a second. Higher settings need shorter taps. Your browser keeps your previous setting across all five cars when local storage is available.
 
-**Brake power** goes from 1× to 2×. At 2× the cars stop in roughly half the distance. It is also saved in your browser.
+**Brake power** goes from 1× to 2.5× and starts at 2×, which stops the cars in roughly half the distance of 1×. It is also saved in your browser.
 
 Choose **Start drive** once the cockpit is ready. The gearbox is automatic by default. Select 100% sensitivity for the gentlest standard response. Release early, allow for steering return and watch the mirrors. A held key or stick deflection keeps turning. On release, the wheel unwinds and the car settles toward the road heading without selecting a lane.
 
@@ -85,7 +85,7 @@ Choose **Start drive** once the cockpit is ready. The gearbox is automatic by de
 | Signal left / right, press again to cancel | , / . | D-pad left / right |
 | Hazard lights | H | D-pad down |
 | Flash headlights | F | D-pad up |
-| Shift down / up with the manual gearbox | Z / X | LB / RB |
+| Shift down / up with the manual gearbox | − / + | LB / RB |
 | Cockpit, chase, hood | C | Y |
 | Reposition in a clear lane | R | X |
 | Start or resume | Enter | Start |
@@ -96,15 +96,15 @@ Press **C** once for the chase view. Brake with **S** to see the rear lamps brig
 
 Choose **Manual** under Driving settings to hold gears yourself. The engine bounces off its limiter, and a downshift that would over-rev is refused. The car returns to first at a stop. Close behind another vehicle, its slipstream reduces drag.
 
-**Flash your headlights** to ask a slower driver to move over. Some drivers ignore the request. The delivery van and the G 63 need two flashes. The Aventador and E46 race you and hold their ground. Indicate to ask nearby traffic for space.
+Traffic holds its lane however fast you arrive, so read the gaps and pick your line. Sit on a driver's bumper for a couple of seconds and some will move over. **Flash your headlights** to improve the odds. Some drivers ignore both. The delivery van and the G 63 need two flashes. The Aventador and E46 race you and hold their ground. Indicate to ask nearby traffic for space.
 
 **Steering assist** helps you follow bends and recover from slides. Switch it off in Driving settings for full manual steering.
 
-Traffic drivers have their own habits. The Prius saves fuel, the 190 E and trucks keep right, the Focus is nervous, and the E30, Passat and G 63 press on. Everyone moves over for a racer when there is room.
+Traffic drivers have their own habits. The Prius saves fuel, the 190 E and trucks keep right, the Focus is nervous, and the E30, Passat and G 63 press on. Drivers clear the lane for an approaching racer when there is room, but not for you.
 
 **Close-pass score** rewards tight, clean overtakes above 97 km/h. Close, razor-close and threaded passes raise a multiplier up to ×10, which lasts five seconds. Touching anything ends the run. Records stay in your browser.
 
-**Speed and road motion** moves the body over bumps and expansion joints and widens the view by up to 6° above 100 km/h. It starts off if your system asks for reduced motion.
+**Speed and road motion** moves the body over gentle undulations and widens the view by up to 6° above 100 km/h. It starts off if your system asks for reduced motion.
 
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 

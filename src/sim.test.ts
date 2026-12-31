@@ -143,6 +143,7 @@ test('commuters see a closing racer across the loop seam and ignore the other ca
   for(const dir of [-1,1]){
     const sim=createSim(43)
     const scene=sim.snapshot()
+    scene.car.pose.d=LANES[0]
     const lane={dir,lane:1,d:dir*LANES[1],yaw:dir>0?0:Math.PI}
     const driver={...scene.cars[0],...lane,model:0,highSpeed:false,s:dir>0?180:LENGTH-180,speed:25,cruise:25,wait:5}
     const racer={...scene.cars[1],...lane,model:9,highSpeed:true,s:LENGTH-driver.s,speed:65,cruise:68,wait:60}

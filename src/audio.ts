@@ -1,7 +1,6 @@
 import type {Frame} from './types.ts'
 import {specs,tireScreech} from './dynamics.ts'
 import {distance,TUNNEL} from './road.ts'
-import {jointsCrossed} from './roadFeel.ts'
 import {RecordingPreview} from './recordings.ts'
 import {ambience,type Surroundings} from './ambience.ts'
 
@@ -182,14 +181,7 @@ async function mixer(ctx:AudioContext) {
       engine[i][j](levels[i]*mix*(.68+.66*rev),p.rpm*timbre.pitch/rpm[j])
     }
     if(place && !wing)around(place,Math.abs(p.speed),inside,dt)
-    const joints=jointsCrossed(lastS,p.s)
-    lastS=p.s
     if(wing){lastHit=p.impact;return}
-    if(joints && kmh>15){
-      const gain=.34*bound(kmh/150)*(inside?1:.6)
-      thud(t,gain,190,.075)
-      thud(t+Math.min(.4,specs[p.model].WHEELBASE/Math.max(1,Math.abs(p.speed))),gain*.8,165,.085)
-    }
     wind((1-.4*(p.draft??0))*.045*bound(kmh/205)**1.6,.77+.003*kmh)
     road(.025*bound(kmh/86)*(1-.45*(place?.snow??0)),.6+.004*kmh)
     // Tires hiss on water and only scrape on snow.
