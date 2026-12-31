@@ -38,12 +38,27 @@ try{
     return {tick:frame.tick,mode,playing,model:frame.player.model}
   })
   const current=()=>page.getAttribute('#menu','data-panel')
+  async function checkTab(id){
+    assert.equal(await current(),'settings')
+    assert.equal(await page.locator('#categories [aria-selected=true]').getAttribute('aria-controls'),id)
+    assert.equal(await page.locator('[role=tabpanel]:visible').getAttribute('id'),id)
+  }
   async function checkSweep(mode){
-    const duration=await page.locator('#menu').evaluate(menu=>menu.style.getPropertyValue('--orbit-time'))
-    assert.equal(duration,PAUSE_MOVES[mode].duration+'ms')
     assert(await page.locator('#menu.sweeping').count())
-    // Allow the worker to publish its final pose before checking the freeze.
-    await page.waitForTimeout(140)
+    const sides=await page.locator('#menu').evaluate(menu=>['::before','::after'].map(side=>{
+      const style=getComputedStyle(menu,side)
+      return {name:style.animationName,delay:parseFloat(style.animationDelay),ms:1000*parseFloat(style.animationDuration)}
+    }))
+    assert.deepEqual(sides.map(s=>s.name),['reveal-left','reveal-right'])
+    for(const {delay,ms} of sides){
+      assert.equal(delay,0)
+      assert(ms>0 && ms<=PAUSE_MOVES[mode].duration*.3)
+    }
+    // The menu must be usable while the camera is still turning.
+    await page.waitForTimeout(300)
+    assert(await page.locator('#menu.sweeping').count())
+    assert(await page.locator('#menu').evaluate(menu=>['::before','::after'].every(side=>
+      getComputedStyle(menu,side).translate==='none')))
     const stopped=await state()
     assert(!stopped.playing && stopped.mode===mode)
     await page.waitForSelector('#menu:not(.sweeping)')
@@ -55,7 +70,7 @@ try{
   assert.equal(await page.textContent('#drive'),'Play')
   await shot('launch')
   await pad(2)
-  assert.equal(await current(),'world')
+  await checkTab('environment')
   await pad(1)
   await pad(13)
   assert.equal(await page.getAttribute('#collection','data-active'),'')
@@ -87,7 +102,16 @@ try{
   await key('ArrowDown')
   await key('ArrowDown')
   await key('Enter')
-  assert.equal(await current(),'settings')
+  await checkTab('driving')
+  await key('ArrowDown')
+  await checkTab('display')
+  await shot('display')
+  await pad(13)
+  await checkTab('environment')
+  await shot('world')
+  await pad(15)
+  assert(await page.locator('#destination:focus').count())
+  await click('#drivingTab')
   await shot('driving')
   for(const [group,range,reset,plus,minus,initial] of [
     ['#laneChangeControl','#laneChangeSensitivity','#resetLaneChange','180','170','175'],
@@ -103,10 +127,20 @@ try{
     assert.equal(await input.inputValue(),initial)
   }
   await click('#bindings')
-  assert.equal(await current(),'controls')
+  await checkTab('controlsPanel')
   await key('Escape')
-  assert.equal(await current(),'settings')
-  await click('[data-section=sound]')
+  await checkTab('driving')
+  await click('#soundTab')
+  await checkTab('sound')
+  await shot('sound')
+  await click('[aria-label="Increase volume"]')
+  assert.equal(await page.textContent('output[for=volume]'),'73%')
+  await click('#mute')
+  assert.equal(await page.textContent('output[for=volume]'),'0%')
+  await click('#mute')
+  assert.equal(await page.textContent('output[for=volume]'),'73%')
+  await page.locator('#fov').press('ArrowLeft')
+  assert.equal(await page.textContent('output[for=fov]'),'63°')
   await page.selectOption('#orbit','cut')
   await page.check('#scoring')
   assert.equal(await page.textContent('#scoreTitle'),'Run score')
@@ -123,9 +157,10 @@ try{
   }
   await click('#back')
   await click('#world')
+  await checkTab('environment')
   await page.selectOption('#weather','rain')
   await ready()
-  await click('#back')
+  await click('#config')
   assert.deepEqual(await state(),paused)
   await click('#quickDrive')
   await page.waitForFunction(tick=>driveTest.state().frame.tick>tick,paused.tick)
@@ -140,13 +175,13 @@ try{
   await pad(1)
   await click('#world')
   await page.selectOption('#destination','2')
-  await shot('world')
+  await shot('destinations')
   await click('#openMap')
   assert.equal(await page.textContent('#startName'),STARTS[2].name)
   await pad(13)
   assert.notEqual(await page.textContent('#startName'),STARTS[2].name)
   await key('Escape')
-  assert.equal(await current(),'world')
+  await checkTab('environment')
   assert.equal(await page.inputValue('#destination'),'2')
   await click('#travel')
   await page.waitForFunction(s=>driveTest.state().frame.player.s===s,STARTS[2].s)
@@ -160,6 +195,12 @@ try{
   await shot('phone-driving')
   const brakes=await page.locator('#brakeValue').boundingBox()
   assert(brakes && brakes.x>=0 && brakes.x+brakes.width<=390 && brakes.y+brakes.height<=844)
+  await click('#drivingTab')
+  for(const section of ['display','environment','sound']){
+    await key('ArrowRight')
+    await checkTab(section)
+    assert(await page.locator('#settings .scroll').evaluate(s=>s.scrollWidth===s.clientWidth))
+  }
   await pad(9)
   assert((await state()).playing)
   await pad(9)

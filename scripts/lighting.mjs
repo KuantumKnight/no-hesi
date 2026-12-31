@@ -21,11 +21,13 @@ try{
   const preset=high?'high':'low'
   if(actual!==preset){
     await page.click('#config')
+    await page.click('#displayTab')
     await page.selectOption('#quality',preset)
     await page.waitForFunction(()=>!document.querySelector('#drive').disabled)
     await page.click('#config')
   }
   await page.click('#config')
+  await page.click('#displayTab')
   await page.screenshot({path:folder+'/settings.jpg',quality:92})
   await page.click('#config')
   const info=()=>page.evaluate(()=>driveTest.resolution())

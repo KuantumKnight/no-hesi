@@ -94,6 +94,25 @@ test('each model fits the frame after pullback, between the panels at rest',()=>
   }
 })
 
+test('the settings framing fits all cars between the wider panels without moving the camera mount',()=>{
+  for(const model of specs.keys())for(const front of [true,false])for(const {from} of PAUSE_MOVES){
+    const {halfWidth:w,halfLength:l}=specs[model]
+    for(const aspect of [390/844,1,4/3,16/9,21/9]){
+      const portrait=aspect<=1,view={from,portrait,front,progress:1,detail:false}
+      const p={...car,model}
+      const normal=showcaseShot(p,aspect,view)
+      const settings=showcaseShot(p,aspect,{...view,settings:true})
+      const {x,z,offsetX,fov}=settings
+      for(const key of ['x','y','z','aimX','aimY','aimZ'] as const)close(normal[key],settings[key])
+      const r=Math.hypot(x,z),halfPlane=Math.tan(fov*Math.PI/360)*aspect
+      for(const dx of [-w,w])for(const dz of [-l,l]){
+        const u=.5-offsetX+(dx*z-dz*x)/(r*r-dx*x-dz*z)/(2*halfPlane)
+        assert(portrait?u>.12 && u<.88:u>.25 && u<.56)
+      }
+    }
+  }
+})
+
 test('Play, instant front and submenu views settle without requiring a live driving camera',()=>{
   for(const {from} of PAUSE_MOVES)for(const detail of [true,false])for(const front of [true,false]){
     const shot={from,front,detail,portrait:false,progress:1}

@@ -27,9 +27,9 @@ Each car has its own [engine recordings](assets.md), with separate sounds under 
 
 Select **Change car** to browse the five cars. Use the arrows below the car to switch models and the swatches to choose paint. Each car keeps its color until you reload or close the page. Cars and the overcast sky load on demand.
 
-Click the location in the bottom right or press **X** on the gamepad to open the [destination panel](media/meridian-destinations.webp). Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
+Open **Settings → World** for destinations, sky and weather. From the main menu, click the location in the bottom right or press **X** on the gamepad to go straight there. Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
 
-Click the pause button in the top right, press **Esc**, or press **Start** on a gamepad. The camera follows a different curve from each driving view. In chase view it drops behind the rear wheels and swings along the side. From the cockpit it slips out through the side window. From the hood it sweeps past the front fender. All three settle low in front of the car in under a second.
+Click the pause button in the top right, press **Esc**, or press **Start** on a gamepad. Both menu panels slide in as the camera starts to turn. In chase view it drops behind the rear wheels and swings along the side. From the cockpit it slips out through the side window. From the hood it sweeps past the front fender. All three settle low in front of the car in under a second.
 
 **Resume** restores your driving view. For a direct cut, select **Settings → Sound & view → Pause camera → Instant front**. This is the default if your system requests reduced motion.
 
@@ -102,7 +102,7 @@ Traffic drivers have their own habits. The Prius saves fuel, the 190 E and truck
 
 ## Scoring
 
-Switch on **Close-pass score** in Driving settings to play with scoring. It starts at **97.2 km/h**. Overtake traffic going your way with a speed advantage of at least 14.4 km/h. Against a rival, 1.8 km/h is enough. You can score on the same driver again after six seconds.
+Switch on **Close-pass score** under **Settings → Sound & view** to play with scoring. It starts at **97.2 km/h**. Overtake traffic going your way with a speed advantage of at least 14.4 km/h. Against a rival, 1.8 km/h is enough. You can score on the same driver again after six seconds.
 
 | Pass | What counts | Base points |
 | --- | --- | ---: |

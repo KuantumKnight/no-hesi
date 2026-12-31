@@ -1,32 +1,33 @@
 /* Keep the centre of the live road unobstructed. The two cuts follow the
    bridge cables, independent of the width of the active action. */
-#menu[data-panel=home] {
-  --navy:#070725; --mint:#60ffb8; --u:min(1vw,1.78vh); --slide:34vw;
+#menu:is([data-panel=home],[data-panel=settings]) {
+  --navy:#070725; --mint:#60ffb8; --u:min(1vw,1.78vh);
   --inset:max(3vw,env(safe-area-inset-left));
   --outer:max(1.9vw,env(safe-area-inset-right));
   background:none;color:#fff;
 }
-#menu[data-panel=home]::before,#menu[data-panel=home]::after {
+#menu:is([data-panel=home],[data-panel=settings])::before,
+#menu:is([data-panel=home],[data-panel=settings])::after {
   content:'';position:absolute;inset-block:0;z-index:-1;
   background:linear-gradient(#07072511,#0707259e 51%,#07072544),
     rgba(5,5,35,.97) url('./bridge.svg') no-repeat center/100% 100%;
 }
-#menu[data-panel=home]::before {left:0;width:32.1%;clip-path:polygon(0 0,100% 0,45.8% 100%,0 100%)}
+#menu:is([data-panel=home],[data-panel=settings])::before {left:0;width:32.1%;clip-path:polygon(0 0,100% 0,45.8% 100%,0 100%)}
 #menu[data-panel=home]::after {
   right:0;width:24.6%;clip-path:polygon(75% 0,100% 0,100% 100%,0 100%);
   background-position:0 0,right -2vw top 11.5vh;background-size:100% 100%,136% 101%;
 }
-#menu[data-panel=home] :is(.utilities,#garage,footer,#config svg) {display:none}
+#menu[data-panel=home] :is(.utilities,#garage,footer) {display:none}
 #menu[data-panel=home] header {display:contents}
-[data-panel=home] .brand,[data-panel=home] #mode {
+:is([data-panel=home],[data-panel=settings]) .brand,[data-panel=home] #mode {
   position:absolute;left:var(--inset);line-height:1;font-family:Title,Impact,sans-serif;
   letter-spacing:-.02em;border:0;padding:0;text-shadow:none;font-weight:normal;
 }
-[data-panel=home] .brand {
+:is([data-panel=home],[data-panel=settings]) .brand {
   font-size:calc(3.3 * var(--u));top:max(3.1vh,env(safe-area-inset-top));gap:.14em;
   transform:skewX(-8deg) scaleX(1.13);transform-origin:left;letter-spacing:.006em;
 }
-[data-panel=home] .brand img {width:1.05em;filter:brightness(0) invert(1);transform:skewX(8deg) scaleY(1.18)}
+:is([data-panel=home],[data-panel=settings]) .brand img {width:1.05em;filter:brightness(0) invert(1);transform:skewX(8deg) scaleY(1.18)}
 [data-panel=home] #mode {top:27.6%;font-size:calc(2.48 * var(--u));gap:.46em;transform:skewX(-5deg)}
 [data-panel=home][data-paused] #mode::before {
   display:block;height:.8em;border-inline:.28em solid currentColor;width:.19em;transform:translateY(.05em) skew(-9deg);margin-left:.09em
@@ -85,25 +86,28 @@
 }
 #world:hover,#quickDrive:hover {color:var(--mint)}
 #menu:has(#drive:disabled) #quickDrive {visibility:hidden}
-/* Move each set as a unit. Wait for the grille to come around before
-   revealing the panels, even on a narrow screen. */
-@keyframes reveal-left {0%,70% {translate:calc(-1 * var(--slide)) 0}}
-@keyframes reveal-right {0%,70% {translate:var(--slide) 0}}
+/* Both sides start with the first paused frame, independently of camera speed. */
+@keyframes reveal-left {from {translate:calc(-1 * var(--left-slide)) 0}}
+@keyframes reveal-right {from {translate:var(--right-slide) 0}}
 @media(prefers-reduced-motion:no-preference) {
+  #menu.sweeping[data-panel=home] {
+    --left-slide:32.1vw;--right-slide:24.6vw;--reveal:220ms cubic-bezier(.16,.78,.2,1);
+  }
   #menu.sweeping[data-panel=home]::before,
   #menu.sweeping[data-panel=home] :is(.brand,#mode,#board,#quickDrive) {
-    animation:reveal-left var(--orbit-time) cubic-bezier(.16,.78,.2,1) backwards;
+    animation:reveal-left var(--reveal);
   }
   #menu.sweeping[data-panel=home]::after,
   #menu.sweeping[data-panel=home] :is(#run,#world) {
-    animation:reveal-right var(--orbit-time) cubic-bezier(.16,.78,.2,1) backwards;
+    animation:reveal-right var(--reveal);
   }
 }
 @media(max-aspect-ratio:1/1) {
   #menu[data-panel=home] {
     --inset:max(6vw,env(safe-area-inset-left));--outer:max(5vw,env(safe-area-inset-right));
-    --u:min(2.57vw,1.45vh);--slide:100vw;
+    --u:min(2.57vw,1.45vh);
   }
+  #menu.sweeping[data-panel=home] {--left-slide:100vw;--right-slide:100vw}
   #menu[data-panel=home]::before {
     inset:50% 0 0;width:100%;clip-path:polygon(0 12%,100% 0,100% 100%,0 100%);
     background-size:100% auto;

@@ -55,6 +55,7 @@ try {
   const initialProfile=await page.locator('#quality').inputValue()
   if(profile!==initialProfile) {
     await page.click('#config')
+    await page.click('#displayTab')
     await page.selectOption('#quality',profile)
     await page.click('#config')
   }

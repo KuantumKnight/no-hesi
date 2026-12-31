@@ -78,6 +78,7 @@ try{
     const ready=()=>page.waitForFunction(()=>!document.querySelector('#drive').disabled)
     await page.selectOption('#car','4')
     await ready()
+    await page.click('#displayTab')
     for(const preset of ['medium','low']){
       await page.selectOption('#quality',preset)
       await ready()
