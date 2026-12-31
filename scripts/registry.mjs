@@ -21,6 +21,10 @@ const catalog=[
   ...['title','sans'].map((id,i)=>({file:'fonts/'+id+'.ttf',title:i?'Barlow SemiBold':'Barlow Condensed ExtraBold Italic',author:'The Barlow Project Authors',
     source:'https://github.com/jpt/barlow',url:'https://raw.githubusercontent.com/google/fonts/main/ofl/'+(i?'barlow/Barlow-SemiBold.ttf':'barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf'),
     license:'SIL OFL 1.1',licenseUrl:'/fonts/OFL-'+id+'.txt',modifications:'Original font file.'})),
+  ...[['saira','saira','Saira','The Saira Project Authors','Saira%5Bwdth%2Cwght%5D.ttf'],['exo2-italic','exo2','Exo 2 Italic','The Exo 2 Project Authors','Exo2-Italic%5Bwght%5D.ttf'],['inter','inter','Inter','The Inter Project Authors','Inter%5Bopsz%2Cwght%5D.ttf']]
+    .map(([id,family,title,author,file])=>({file:'fonts/dash-'+id+'.woff2',title,author,source:'https://github.com/google/fonts/tree/main/ofl/'+family,
+      url:'https://raw.githubusercontent.com/google/fonts/main/ofl/'+family+'/'+file,license:'SIL OFL 1.1',licenseUrl:'/fonts/OFL-'+family+'.txt',
+      modifications:'Reduced to basic Latin for the instrument displays.'})),
   {file:'meridian.jpg',title:'Pacific Expressway opening frame',author:'Sarvesh M with vehicle models credited above',source:players[0].source,license:'See individual model credits',modifications:'In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.'},
   {file:'ventilation.glb',title:'Tunnel jet fan',author:'Sarvesh M',source:'assets/ventilation.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
   {file:'davit.glb',title:'Median luminaire',author:'Sarvesh M',source:'assets/double-davit.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'}

@@ -6,10 +6,17 @@ import { optics } from './optics.ts'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { createVehicles } from './vehicles.ts'
 import { createHighway } from './highway.ts'
-import {createLandscape,loadTerrain,setSun} from './landscape.ts'
+import {cloudTime,createLandscape,loadTerrain,setSun} from './landscape.ts'
 import {createWater} from './water.ts'
 import {createForest} from './forest.ts'
-import {createSnowfall} from './snowfall.ts'
+import {createSnowfall,createSplashes} from './snowfall.ts'
+import {setSprayLight} from './spray.ts'
+import {setConditions} from './telemetry.ts'
+import {createGroundcover} from './groundcover.ts'
+import {glassIsWet,keepFrame,setGlass} from './glass.ts'
+import {overcast,rainClock,rainfall} from './weather.ts'
+import {createLife} from './life.ts'
+import {createLensDrops} from './lensDrops.ts'
 import {atmosphere,createRanges} from './atmosphere.ts'
 import {createCity} from './city.ts'
 import {SUNS,type Sky} from './suns.ts'
@@ -40,12 +47,15 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     params.get('blocks')!=='off'
   const terrain=await loadTerrain()
   const [vehicles,highway,landscape,water,forest,city,hdr]=await Promise.all([
-    createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined),
+    createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined,!!economy),
     createHighway(world,terrain,compressed),createLandscape(world,terrain,!!economy),createWater(world,terrain,!!economy),
     createForest(world,terrain,!!economy),createCity(world,terrain,!!economy),new HDRLoader().loadAsync('/map/sky-day.hdr'),
     createRanges(world)
   ])
-  const snowfall=createSnowfall(scene,!!economy)
+  city.park(vehicles.horizon,vehicles.everyday.slice(0,economy?4:6))
+  const life=createLife(world,terrain,city.clearance,vehicles.horizon,vehicles.everyday.slice(0,economy?3:5),!!economy)
+  const snowfall=createSnowfall(scene,!!economy),rain=createSnowfall(scene,!!economy,true),splashes=economy?null:createSplashes(scene)
+  const groundcover=await createGroundcover(world,terrain,landscape.details,!!economy)
   // Static transforms are fixed in road coordinates. Block visibility,
   // material uniforms and the water's instance buffers still update normally.
   world.updateMatrixWorld(true)
@@ -110,35 +120,51 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     dome.frustumCulled=false
     scene.add(dome)
   }
-  const setHaze=atmosphere(scene)
+  const air=atmosphere(scene)
   const light=daylight(renderer,scene,!!economy,vehicles.prepareShadows,shadowQuality)
-  const skies={day:hdr} as Record<Sky,T.DataTexture>
+  const skies={day:hdr} as Record<Sky,T.DataTexture>,grey:Partial<Record<Sky,T.DataTexture>>={}
+  let raining=0
+  const lens=createLensDrops(scene,!!economy)
   // Backdrop strength, lamps, road moisture.
   const moods={day:[1,0,0],sunset:[.48,.38,.29],night:[.075,1,.49]} as const
   let sky:Sky='day'
-  async function changeSky(next:Sky) {
+  async function changeSky(next:Sky,wet=raining) {
     if(!skies[next]){
       const map=await new HDRLoader().loadAsync('/map/sky-'+next+'.hdr') as T.DataTexture
       turns[next]=facing(map,next)
       skies[next]=map
     }
     sky=next
-    const [strength,lamps,damp]=moods[sky]
-    scene.environment=skies[sky]
+    raining=wet
+    const [strength,glow,damp]=moods[sky],lamps=Math.max(glow,raining*.3)
+    // The grey sky is made from the clear one the first time it rains.
+    const map=raining?grey[sky]??=overcast(skies[sky],sky):skies[sky]
+    rainfall.value=raining
+    setConditions(sky,raining)
+    scene.environment=map
     scene.backgroundRotation.y=scene.environmentRotation.y=turns[sky]
     rotation.value.makeRotationFromEuler(scene.backgroundRotation).transpose()
     if(economy){
-      skyTexture.value=skies[sky]
+      skyTexture.value=map
       skyIntensity.value=strength
-    }else scene.background=skies[sky]
+    }else scene.background=map
     scene.backgroundIntensity=strength
-    setHaze(sky)
-    setSun(sky)
-    light.setSky(sky)
-    water.setSky(sky)
+    air(sky,raining)
+    setSun(sky,raining)
+    light.setSky(sky,raining)
+    water.setSky(sky,raining)
     highway.setNight(lamps,damp)
     city.setNight(lamps)
-    forest.setSky(sky)
+    life.setNight(lamps)
+    landscape.setNight(lamps)
+    forest.setSky(sky,raining)
+    groundcover.setGlow((sky==='day'?.16:sky==='sunset'?.1:0)*(1-.6*raining))
+    const falling=sky==='day'?1:sky==='sunset'?.7:.22
+    rain.setGlow(falling)
+    splashes?.setGlow(falling)
+    lens.setLight(sky==='day'?1:sky==='sunset'?.5:.08)
+    lens.clear()
+    setSprayLight(sky==='day'?1:sky==='sunset'?.55:.12)
     snowfall.setGlow(sky==='day'?1:sky==='sunset'?.75:.3)
     lastMirror=-1000
     lastMode=-1
@@ -239,9 +265,27 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     shadeNow=jumped?sunlit:shadeNow+(sunlit-shadeNow)*.06
     light.update(frame,shadeNow)
     city.update(t,player.position)
+    life.update(t,player.position)
     const here=road(p.s,0,p.route)
     velocity.set(Math.sin(here.yaw+p.yaw),0,Math.cos(here.yaw+p.yaw)).multiplyScalar(p.speed)
-    snowfall.update(here.snow,player.matrixWorld,velocity,t)
+    groundcover.update(player.position.x,player.position.z,Math.sin(here.yaw),Math.cos(here.yaw),t)
+    cloudTime.value=t%36000
+    // It snows harder on the pass when it rains below. The tunnel stays dry.
+    snowfall.update(here.snow*(1+.5*raining),player.matrixWorld,velocity,t)
+    const pouring=here.wet?raining*(1-here.snow):0
+    rain.update(pouring,player.matrixWorld,velocity,t)
+    splashes?.update(pouring,player.matrixWorld,t)
+    rainClock.value=t%1000
+    // Following closely means driving through somebody else's spray.
+    let soaking=0
+    for(const a of frame.traffic){
+      const gap=distance(a.s,p.s)
+      if(gap<4 || gap>45 || a.d<0 || (a.route??0)!==(p.route??0) || Math.abs(a.d-p.d)>2.7)continue
+      soaking=Math.max(soaking,(1-gap/45)*Math.min(1,a.speed/25)*(a.model===3 || a.model===4?1:.6))
+    }
+    // Outside cameras get a wet lens instead of a wet windscreen.
+    lens.update(mode===1 || mode===2,pouring,soaking,p.speed,camera.aspect,t,intro && raining>0)
+    setGlass(pouring,soaking*pouring,sky==='day'?.8:sky==='sunset'?.4:.05,p.speed,t)
     const shake=p.impact*Math.sin(58*t)
     const rush=motion && !intro?6*T.MathUtils.smoothstep(Math.abs(p.speed),28,78)+kick*2.4:0
     kick=kick<.01?0:kick*Math.exp(-Math.min(100,Math.max(0,now-previousTime))/130)
@@ -333,7 +377,10 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     if(cinematic()){
       const advanced=pipelines[quality]??=optics(renderer,scene,camera,quality==='ultra')
       advanced.render(motion && mode===lastMode&&!intro?Math.min(.21,3.5/Math.max(1,now-previousTime)):0,scale)
-    }else renderer.render(scene,camera)
+    }else{
+      renderer.render(scene,camera)
+      if(mode===0?glassIsWet():lens.wet)keepFrame(renderer)
+    }
     lastMode=mode
     previousTime=now
     if(probe)timer.end().then(r=>{
@@ -351,5 +398,5 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.setWarming(on)
   }
   await changeSky('day')
-  return {scene,terrain,render,resize,light,timing,dimensions,targets:()=>pipelines[quality]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {scene,terrain,get rain(){return raining},get night(){return sky==='night'},render,resize,light,timing,dimensions,targets:()=>pipelines[quality]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

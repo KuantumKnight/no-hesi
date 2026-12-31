@@ -4,7 +4,9 @@ An original, browser-native highway drive around the Meridian Coast. One 30 km l
 
 ![The Meridian Coast](public/meridian.jpg)
 
-Keep right to take an exit. Overhead signs announce each one 600 m ahead, the dash map shows the fork, and every branch leads back to the loop. **Start at** in Driving settings places you anywhere on the map. **Sky** switches between clear day, sunset and night. The snow line is around 200 m, and it is always snowing on the pass.
+Keep right to take an exit. Overhead signs announce each one 600 m ahead, the dash map shows the fork, and every branch leads back to the loop. **Start at** in Driving settings places you anywhere on the map. **Sky** switches between day, sunset and night. **Weather** controls rain independently. Rain reduces grip and triggers the wipers. On the Alpine Pass, rain turns to heavier snow.
+
+![Driving into downtown during a storm](references/map-comparison/combined/downtown-storm.jpg)
 
 Compare [eight in-game views](references/map-comparison/index.html) or browse [24 real drives](references/real-drives/index.html) by concept image. Both galleries work offline. The driving clips are visual references and stay outside the game build. A fresh checkout needs Git LFS to retrieve the clips and original concept images.
 
@@ -18,7 +20,7 @@ The game loads finished files from `public/map`. To change the layout, edit `src
 | `node scripts/map-sources.mjs` | Download the CC0 Poly Haven sources, once |
 | `node scripts/map-paths.mjs` then `python scripts/terrain.py` | Sculpt and erode the terrain around the roads |
 | `python scripts/ranges.py` | Generate the distant mountain mesh, snow cover and lighting |
-| `node scripts/map-textures.mjs`, `node scripts/bake-trees.mjs`, `node scripts/bake-trees.mjs --understory`, `node scripts/bake-rocks.mjs` | Pack ground materials, mature trees, roadside vegetation and rocks |
+| `node scripts/map-textures.mjs`, `node scripts/bake-trees.mjs`, `node scripts/bake-trees.mjs --understory`, `node scripts/bake-rocks.mjs` | Pack ground and wall materials, trees, shrubs and rocks. The grass atlas command is at the top of `scripts/bake-trees.mjs` |
 | `node scripts/registry.mjs` | Refresh hashes and in-game credits |
 
 The bridge towers, rockfall posts, cranes, ship and lighthouse are Sculta models in `assets/`. Each tree uses one textured plane. Each plant keeps one of eight photographed views as you pass it. Trees fade individually over 110 m, and young firs, ferns, shrubs and grasses fade over 56 m. The mirror and the main view use the same distance from the car.
@@ -94,7 +96,9 @@ Press **C** once for the chase view. Brake with **S** to see the rear lamps brig
 
 Choose **Manual** under Driving settings to hold gears yourself. The engine bounces off its limiter, and a downshift that would over-rev is refused. The car returns to first at a stop. Close behind another vehicle, its slipstream reduces drag.
 
-**Flash your headlights** at a slower car in your lane and it will look for a safe way out. Most drivers need one flash. The delivery van and the G 63 need two. Indicate, and a driver beside you leaves a space.
+**Flash your headlights** to ask a slower driver to move over. Some drivers ignore the request. The delivery van and the G 63 need two flashes. The Aventador and E46 race you and hold their ground. Indicate to ask nearby traffic for space.
+
+**Steering assist** helps you follow bends and recover from slides. Switch it off in Driving settings for full manual steering.
 
 Traffic drivers have their own habits. The Prius saves fuel, the 190 E and trucks keep right, the Focus is nervous, and the E30, Passat and G 63 press on. Everyone moves over for a racer when there is room.
 
@@ -104,7 +108,7 @@ Traffic drivers have their own habits. The Prius saves fuel, the 190 E and truck
 
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
-- **Ultra** renders at up to 125% of each physical viewport dimension with a 4.10 million pixel budget. It increases ambient occlusion detail and the distance and resolution of reflections. [Start at the forest on Rocha Summit](http://127.0.0.1:4173/?quality=ultra&car=911&start=6220&route=1).
+- **Ultra** renders at up to 125% of each physical viewport dimension with a 4.10 million pixel budget. It uses temporal upscaling, bloom and motion blur, with more detailed ambient occlusion and longer reflections. [Start at the forest on Rocha Summit](http://127.0.0.1:4173/?quality=ultra&car=911&start=6220&route=1).
 - **High** renders at the physical viewport resolution with 4× MSAA, higher-resolution mirrors, ambient occlusion and wet-road reflections. [Try High in the Winged M4](http://127.0.0.1:4173/?quality=high&car=wing) or [compare the previous and current High settings in motion](docs/high-clarity.png).
 - **Balanced** targets 1.60 million pixels with the forward renderer and antialiasing.
 - **Performance** targets 1.02 million pixels with 4× MSAA, shared mirrors and the optimized 911. This is the initial preset for the integrated Intel GPU tested here. Balanced and High retain the full player model.

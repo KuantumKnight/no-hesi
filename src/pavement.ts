@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu'
-import { Fn, abs, attribute, clamp, color, cos, float, fract, max, min, mix, normalMap, normalWorld, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
+import { Fn, abs, attribute, cameraPosition, clamp, color, cos, float, fract, max, min, mix, normalMap, normalWorld, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl'
 import {BlockLoader} from './blocks.ts'
 import { OUTDOOR_LAMPS, TUNNEL_LAMPS } from './roadLights.ts'
 import { mountainShade, type Terrain } from './landscape.ts'
+import { rainfall, ripples } from './weather.ts'
 import { headlightBasis } from './headlights.ts'
 
 export async function pavement(terrain:Terrain,compressed=false) {
@@ -93,7 +94,8 @@ export async function pavement(terrain:Terrain,compressed=false) {
   const stud=smoothstep(.087,.054,dash).mul(smoothstep(.095,.048,abs(fract(s.div(12.5)).sub(.68)).mul(12.5)))
     .mul(smoothstep(.28,.09,s.fwidth()))
   const residual=texture(patchMap,vec2(d.mul(.27),s.mul(.14))).r.sub(.71)
-  const damp=max(surface.x,dampness.mul(place.y.oneMinus()))
+  const falling=rainfall.mul(place.y.oneMinus()).mul(surface.y.oneMinus())
+  const damp=max(surface.x,dampness.mul(place.y.oneMinus())).max(falling.mul(.8))
   const water=clamp(damp.add(patches.sub(.824).mul(3.1)).add(.19).sub(polish.mul(.14)).sub(residual.mul(2.4)).sub(verge.mul(.24)),0,1).mul(smoothstep(.035,.32,damp))
   // Traffic clears two tracks per lane. Snow packs between them and drifts in
   // from the shoulders, thicker where the wind leaves it.
@@ -104,7 +106,9 @@ export async function pavement(terrain:Terrain,compressed=false) {
   const asphaltColor=tarmac.mul(rumble.mul(.53).oneMinus()).mul(water.mul(.38).oneMinus())
   mat.colorNode=mix(mix(asphaltColor,paint,stripe.mul(.78).max(stud)),snowy,cover)
   mat.roughnessNode=mix(clamp(float(.78).sub(water.mul(.68)).add(grain.sub(.83).mul(1.3)).sub(track.mul(.15)).sub(seal.mul(.24)),.1,.95),float(.6),cover)
-  mat.normalNode=normalMap(texture(normal,u),vec2(.93).mul(float(1).sub(water.mul(.85))).mul(polish.mul(.25).oneMinus()))
+  const rings=ripples(vec2(d,s)).mul(falling).mul(water.mul(.75).add(.12)).mul(smoothstep(34,8,positionWorld.distance(cameraPosition)))
+  // Rings live in the road's own coordinates, like the scanned surface under them.
+  mat.normalNode=normalMap(texture(normal,u).rgb.add(vec3(rings.mul(.6),0)),vec2(.82).mul(float(1).sub(water.mul(.8))))
   mat.envMapIntensity=.8
   mat.receivedShadowNode=shaded as unknown as typeof mat.receivedShadowNode
   // Headlights and lamp pools matter after dark and inside the tunnel.

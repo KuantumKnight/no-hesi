@@ -3,6 +3,7 @@ import {specs,tireScreech} from './dynamics.ts'
 import {distance,TUNNEL} from './road.ts'
 import {jointsCrossed} from './roadFeel.ts'
 import {RecordingPreview} from './recordings.ts'
+import {ambience,type Surroundings} from './ambience.ts'
 
 const bound=(x:number)=>Math.min(1,Math.max(0,x))
 const fade=(param:AudioParam,v:number,t:number,smoothing=.038)=>param.setTargetAtTime(v,t,smoothing)
@@ -95,7 +96,7 @@ async function mixer(ctx:AudioContext) {
   const engine=bands.map(b=>rpm.map(v=>voice(b+'-'+v,false,bus)))
   const wind=voice('wind'),road=voice('road'),tyres=voice('skid')
   const passing=Array.from({length:5},(_,i)=>({id:-1,play:voice(i%2?'road':'pass',true)}))
-  const recordings=new RecordingPreview(ctx,compressor)
+  const recordings=new RecordingPreview(ctx,compressor),around=ambience(ctx,environment)
   let lastHit=0,lastTime=-1,lastS=0
   // A short, low thud, shared by contacts and the axles crossing a joint.
   function thud(at:number,gain:number,cutoff:number,length:number){
@@ -151,9 +152,10 @@ async function mixer(ctx:AudioContext) {
     tone.start(t)
     tone.stop(t+.03)
   }
-  return {volume,recordings,accent,tick,update(frame:Frame,inside:boolean,preview:boolean) {
+  return {volume,recordings,accent,tick,update(frame:Frame,inside:boolean,preview:boolean,place?:Surroundings) {
     const p=frame.player,t=ctx.currentTime
     if(t-lastTime<.012)return
+    const dt=Math.min(.1,Math.max(0,t-lastTime))
     lastTime=t
     const wing=preview && specs[p.model].id==='wing'
     if(preview && !wing)recordings.update(p)
@@ -169,7 +171,8 @@ async function mixer(ctx:AudioContext) {
     const kmh=Math.abs(p.speed)*3.6
     const timbre=mixes[p.model]
     fade(cabin.frequency,inside?timbre.cabin:15800,t)
-    fade(reverb.gain,wing?0:.65*bound(p.route?0:Math.min(p.s-TUNNEL[0]+5,TUNNEL[1]+5-p.s)/13),t,wing?.004:.12)
+    // The same echo answers, more faintly, from the walls of the downtown trench.
+    fade(reverb.gain,wing?0:Math.max(.17*(place?.echo??0),.65*bound(p.route?0:Math.min(p.s-TUNNEL[0]+5,TUNNEL[1]+5-p.s)/13)),t,wing?.004:.12)
     const gas=bound(.12+.88*p.throttle), rev=bound(p.rpm/specs[p.model].limit)
     const levels=[timbre.engine*gas,timbre.exhaust*(inside ? .67 : 1)*gas,timbre.coast*(1-gas),timbre.lift*(1-gas)]
     const zone=p.rpm<2500?0:1
@@ -178,6 +181,7 @@ async function mixer(ctx:AudioContext) {
       const mix=j===zone?Math.cos(a*Math.PI/2):j===zone+1?Math.sin(a*Math.PI/2):0
       engine[i][j](levels[i]*mix*(.68+.66*rev),p.rpm*timbre.pitch/rpm[j])
     }
+    if(place && !wing)around(place,Math.abs(p.speed),inside,dt)
     const joints=jointsCrossed(lastS,p.s)
     lastS=p.s
     if(wing){lastHit=p.impact;return}
@@ -187,8 +191,9 @@ async function mixer(ctx:AudioContext) {
       thud(t+Math.min(.4,specs[p.model].WHEELBASE/Math.max(1,Math.abs(p.speed))),gain*.8,165,.085)
     }
     wind((1-.4*(p.draft??0))*.045*bound(kmh/205)**1.6,.77+.003*kmh)
-    road(.025*bound(kmh/86),.6+.004*kmh)
-    tyres(.062*tireScreech(p.speed,p.slip),.86+.16*p.slip)
+    road(.025*bound(kmh/86)*(1-.45*(place?.snow??0)),.6+.004*kmh)
+    // Tires hiss on water and only scrape on snow.
+    tyres(.062*tireScreech(p.speed,p.slip)*(1-.55*(place?.rain??0))*(1-.9*(place?.snow??0)),.86+.16*p.slip)
     const cars=[]
     for(const car of frame.traffic){
       const z=distance(car.s,p.s)
@@ -244,7 +249,7 @@ export class DriveAudio {
     this.mix.volume.connect(output)
     return output.stream.getAudioTracks()[0]
   }
-  update(frame:Frame,cockpit:boolean){this.mix?.update(frame,cockpit,this.preview)}
+  update(frame:Frame,cockpit:boolean,place?:Surroundings){this.mix?.update(frame,cockpit,this.preview,place)}
   accent(side:number,strength:number,combo:number){this.mix?.accent(side,strength,combo)}
   tick(on:boolean){this.mix?.tick(on)}
   state(){return this.mix?this.ctx?.state:'loading'}

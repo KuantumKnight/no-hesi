@@ -16,9 +16,12 @@ import { trafficModels } from './sim.ts'
 import { specs, wheelAngle } from './dynamics.ts'
 import { road, distance, LENGTH } from './road.ts'
 import { createRoadFeel } from './roadFeel.ts'
+import { loadDashFonts } from './gauges.ts'
 import { mergeParts } from './mergeParts.ts'
 import { blinking, lit, playerSignals } from './signals.ts'
 import { hidesRearWheels, poseWheel } from './wheelPose.ts'
+import { rainfall } from './weather.ts'
+import { rainGlass, glassIsWet } from './glass.ts'
 import type { CarPose, Frame } from './types.ts'
 
 const models=trafficModels.map(m=>m.id)
@@ -69,7 +72,7 @@ function lacquer(paint:THREE.MeshStandardMaterial){
   }
 }
 
-export async function createVehicles(scene: THREE.Scene,compressed:boolean,refinedCasters=false) {
+export async function createVehicles(scene: THREE.Scene,compressed:boolean,refinedCasters=false,economy=false) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   if(compressed)registerBlocks(loader)
   // Production builds can gzip a whole model. Unpack it with the browser's own
@@ -84,9 +87,10 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
     return (await loader.parseAsync(data,base)).scene
   }
+  await loadDashFonts()
   const [horizon,...traffic]=await Promise.all(['horizon',...models].map(asset))
   const packTrafficShadows=trafficShadows(scene,horizon,traffic,refinedCasters)
-  type Rig=ReturnType<typeof flatSix>&{plate:ReturnType<typeof mountedPlate>,visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,setGloss:(on:boolean)=>void,signals:ReturnType<typeof playerSignals>}
+  type Rig=ReturnType<typeof flatSix>&{plate:ReturnType<typeof mountedPlate>,visibility:ReturnType<typeof cabinRange>,shade:ReturnType<typeof bindDriverShade>,updateShadows:()=>void,drops:(on:boolean)=>void,setGloss:(on:boolean)=>void,signals:ReturnType<typeof playerSignals>}
   const drivers:Rig[]=[]
   const cache=new Map<string,Rig>()
   let active:Rig|undefined
@@ -121,7 +125,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     let rig=cache.get(name)
     if(!rig){
       const model=name.endsWith('-bc')?await asset(name).catch(()=>asset(original)):await asset(name)
-      const car=index===4?flatSix(model):driver(model,index)
+      const car=index===4?flatSix(model,economy):driver(model,index,economy)
       // Nested glTF groups reset Three's inherited group order. Give each
       // opaque draw priority so the dash can reject occluded road fragments.
       car.player.traverse(node=>{
@@ -134,10 +138,11 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       })
       const signals=playerSignals(car.player,index)
       mergeParts(car.player)
+      const drops=rainGlass(car.player,car.windows,car.eye,economy,index)
       const updateShadows=playerShadows(model,car.wheels,car.radii)
       const plate=mountedPlate(0,index)
       car.player.add(plate)
-      rig={...car,plate,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
+      rig={...car,plate,drops,visibility:cabinRange(model,car.eye),shade:bindDriverShade(car.player,car.paint),updateShadows,setGloss:lacquer(car.paint),signals}
       cache.set(name,rig)
     }
     rig.setGloss(!compact)
@@ -230,6 +235,8 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     }
     return entry
   }
+  // Rain soaks every open road. On the pass, tires throw up powder instead.
+  const soaked=(path:ReturnType<typeof road>)=>path.wet?Math.max(path.wet,rainfall.value*.85*(1-path.snow),path.snow*.62):0
   const shadowPose=(car:CarPose)=>place(car).matrix
   function prepareShadows(frame:Frame,reach:number,refined=false) {
     drivers[frame.player.model].updateShadows()
@@ -294,7 +301,8 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     const [left,right]=lit(p.signal,p.signalTicks)
     drivers[p.model].signals(left,right,!cockpit,warming)
     for(const glass of windows)glass.visible=!cockpit
-    screens.material.visible=cockpit || p.model===4
+    drivers[p.model].drops(cockpit && (glassIsWet() || warming))
+    screens.show(cockpit)
     drivers[p.model].plate.visible=mode!==0 && mode!==2
     drivers[p.model].mirror.visible=cockpit
     return cockpit && screens.update(p,time)
@@ -317,13 +325,13 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       const path=road(p.s,p.d,p.route)
       pose(p,path)
       const [left,right]=lit(p.signal,p.signalTicks)
-      effects(p,0,time,path.wet,camera,left && right?2:+left-+right)
+      effects(p,0,time,soaked(path),camera,left && right?2:+left-+right)
     }else if(rear){
       // Keep the player's body, lamps, plate and shadow out of the rear pass,
       // but show the wet-tire wake trailing behind it.
       const path=road(p.s,p.d,p.route)
       pose(p,path)
-      spray.emit(p,transform.matrix,path.wet,0,time,{camera,wheels:drivers[p.model].wheels})
+      spray.emit(p,transform.matrix,soaked(path),0,time,{camera,wheels:drivers[p.model].wheels})
     }
     // Switch when body width is around 12 pixels. Use actual optics and
     // framebuffer dimensions, including the higher angular density of zoom.
@@ -343,7 +351,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       if(!frustum.intersectsSphere(bounds)) continue
       transform.matrix.copy(matrix)
       const signal=blinking(car.signalTicks)?-car.signal:0
-      const view=effects(car,range,time,path.wet,camera,signal,!rear || range<70)
+      const view=effects(car,range,time,soaked(path),camera,signal,!rear || range<70)
       bounds.radius=car.model===4?4.45:3.35
       if(!frustum.intersectsSphere(bounds))continue
       const shade=bridgeShadeGain(car.s,car.route)
@@ -398,5 +406,5 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   function setPaint(hex:string){active!.shade.setPaint(hex)}
   function setMotion(on:boolean){motion=on}
   function setWarming(on:boolean){warming=on}
-  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming }
+  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming, horizon, everyday:[0,1,2,3,5,6,7,8,10] }
 }

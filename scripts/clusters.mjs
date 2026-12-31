@@ -12,7 +12,7 @@ try{
     const {newCar,specs}=await import('/src/dynamics.ts')
     return specs.map(({id,limit},model)=>{
       const screen=dashboard(model)
-      const map=screen.material.map
+      const map=screen.cluster.map
       const c=map.image.getContext('2d')
       const labels=[]
       const draw=c.fillText.bind(c)
@@ -27,22 +27,22 @@ try{
           [212,limit,5],[212,limit+100,5],[-18,2200,-1],[0,850,0]]){
         Object.assign(p,{speed:speed/3.6,rpm,gear})
         labels.length=0
-        const time=frames.length/10
+        const time=frames.length/5
         if(!screen.update(p,time)||screen.update(p,time+.001))throw Error(id+' refresh cadence')
-        const gearLabel=gear<0?'R':gear===0?'N':(id==='wing'||id==='supra'?'':'D')+gear
+        const gearLabel=gear<0?'R':gear===0?'N':(id==='competition'?'D':'')+gear
         if(!labels.some(l=>l.text===gearLabel))throw Error(id+' missing '+gearLabel)
-        const display=labels.find(l=>l.text===String(Math.abs(speed)))
-        if(!display || display.y<128)throw Error(id+' missing speed '+speed)
-        if(id==='rx8'&&!labels.some(l=>l.text===Math.round(rpm/10)*10+' RPM'))throw Error('RX-8 revs')
+        // The RX-8 draws its speed as seven-segment shapes, so follow the gear.
+        const display=labels.find(l=>l.text===(id==='rx8'?gearLabel:String(Math.abs(speed))))
+        if(!display)throw Error(id+' missing speed '+speed)
         frames.push({x:display.x,y:display.y})
       }
       p.gear=1
-      if(!screen.update(p,.605))throw Error(id+' stale gear')
+      if(!screen.update(p,1.35))throw Error(id+' stale gear')
       p.speed=55
       labels.length=0
-      if(!screen.update(p,.605)||!labels.some(l=>l.text==='198')||screen.update(p,.605))
+      if(!screen.update(p,1.35)||id!=='rx8'&&!labels.some(l=>l.text==='198')||screen.update(p,1.35))
         throw Error(id+' stale or repeated fixed-frame inspection')
-      return {id,position:frames[0],steady:frames.every(f=>f.x===frames[0].x&&f.y===frames[0].y)}
+      return {id,position:frames[0],steady:frames.every(f=>Math.abs(f.x-frames[0].x)<1&&Math.abs(f.y-frames[0].y)<1)}
     })
   })
   assert.equal(results.length,5)

@@ -200,9 +200,66 @@ test('a held key turns steadily, and the wheel neither unwinds early nor whips p
   }
 })
 
+// Seeded drivers who do, or do not, move over unasked in the fast lane.
+function polite(yes:boolean){
+  const sim=createSim(43),scene=sim.snapshot()
+  for(let id=1;id<200;id++){
+    sim.restore({tick:0,car:newCar(1000,LANES[0],50),cars:[{...scene.cars[0],id,dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],s:1150,yaw:0,wait:8,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}]})
+    for(let i=0;i<360;i++)sim.step({...gas,throttle:.3,tick:sim.tick+1})
+    if((sim.snapshot().cars[0].lane===1)===yes)return id
+  }
+  throw Error('No such driver')
+}
+
+test('a fast-lane driver who will not move over speeds up instead of blocking',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  sim.restore({tick:0,car:newCar(1000,LANES[0],42),cars:[{...scene.cars[0],id:polite(false),dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],s:1070,yaw:0,wait:60,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}]})
+  for(let i=0;i<480;i++)sim.step({...coast,throttle:.2,tick:sim.tick+1})
+  const [a]=sim.snapshot().cars
+  assert.equal(a.lane,0)
+  assert(a.speed>34)
+})
+
+test('rivals race the player, trade places and ignore the flash',()=>{
+  const sim=createSim(43),scene=sim.snapshot()
+  const racer=(over:object)=>({...scene.cars[0],dir:1,model:9,highSpeed:true,lane:1,d:LANES[1],yaw:0,wait:0,signal:0,signalTicks:0,drift:0,accel:0,speed:50,cruise:60,...over})
+  // From behind, one closes on a player quicker than its own cruise.
+  sim.restore({tick:0,car:newCar(1000,LANES[0],70),cars:[racer({s:900,speed:70})]})
+  for(let i=0;i<240;i++)sim.step({...coast,throttle:.55,tick:sim.tick+1})
+  assert(sim.snapshot().cars[0].speed>70)
+  // In the player's lane it never lifts off to block, however often it is flashed.
+  sim.restore({tick:0,car:newCar(1000,LANES[1],55),cars:[racer({s:1080,speed:55})]})
+  let slowest=99
+  for(let i=0;i<600;i++){sim.step({...coast,throttle:.3,flash:i%60<10,tick:sim.tick+1});slowest=Math.min(slowest,sim.snapshot().cars[0].speed)}
+  assert.equal(sim.snapshot().cars[0].lane,1)
+  assert(slowest>54)
+})
+
+test('rain and snow lengthen stops, and the car needs steering back with assist off',()=>{
+  const stop=(path:object)=>{
+    const car=newCar(0,7.3,100/3.6)
+    for(let i=0;i<1600 && car.pose.speed>0;i++)advance(car,{...coast,brake:1},{...flat,...path})
+    assert.equal(car.pose.speed,0)
+    return car.pose.s
+  }
+  const dry=stop({}),rain=stop({wet:.85}),snow=stop({wet:.3,snow:1})
+  assert(rain>dry*1.15 && snow>rain*1.2 && snow<dry*2)
+  for(const model of specs.keys())for(const snow of [0,1]){
+    const run=(assist?:boolean)=>{
+      const car=newCar(0,7.3,150/3.6,model)
+      for(let i=0;i<360;i++)advance(car,{...coast,throttle:.4,steer:i<50?1:0,assist},{...flat,snow})
+      return car
+    }
+    assert(Math.abs(run().pose.yaw)<.02)
+    const free=run(false)
+    assert(free.pose.yaw<-.03 && Math.abs(free.spin)<.1,'Keeps its heading and does not spin')
+    assert.deepEqual(run(true),run())
+  }
+})
+
 test('traffic clears the way for a faster player and never pulls out in front of one',()=>{
   const sim=createSim(43),scene=sim.snapshot()
-  const slow={...scene.cars[0],dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],yaw:0,wait:8,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}
+  const slow={...scene.cars[0],id:polite(true),dir:1,model:0,highSpeed:false,lane:0,d:LANES[0],yaw:0,wait:8,signal:0,signalTicks:0,drift:0,accel:0,speed:30,cruise:30}
   const start=(cars:object[],lane=0,speed=50)=>{
     const car=newCar(1000,LANES[lane],speed)
     sim.restore({tick:0,car,cars:cars as typeof scene.cars})
@@ -276,12 +333,19 @@ test('flashing asks the car ahead to move, some drivers need asking twice, and n
     return sim.snapshot().cars[0]
   }
   assert.equal(run([npc({})],0).lane,0)
-  assert.equal(run([npc({})],1).lane,1)
-  const g63=7
-  assert.equal(run([npc({model:g63})],1).lane,0)
-  assert.equal(run([npc({model:g63})],2).lane,1)
+  // Compliance is a personality, never a certainty.
+  const share=(model:number,flashes:number)=>{
+    let moved=0
+    for(let id=1;id<=120;id++)moved+=run([npc({id,model})],flashes,300).lane
+    return moved/120
+  }
+  const corolla=share(0,1),prius=share(2,1),g63=7
+  assert(corolla>.55 && corolla<.9,String(corolla))
+  assert(prius>corolla && prius<1)
+  assert.equal(share(g63,1),0)
+  assert(share(g63,2)>.08 && share(g63,2)<.6)
   // A truck alongside: stay put rather than side-swipe it.
-  assert.equal(run([npc({}),npc({id:2,s:1051,lane:1,d:LANES[1],model:4})],1,150).lane,0)
+  for(let id=3;id<20;id++)assert.equal(run([npc({id}),npc({id:2,s:1051,lane:1,d:LANES[1],model:4})],1,150).lane,0)
 })
 
 test('commuters stay in lane on a clear road and pass only a slower car',()=>{

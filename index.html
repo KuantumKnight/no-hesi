@@ -55,12 +55,14 @@
         </button>
         <input id="brakePower" type="range" min="1" max="2" step="0.1" value="1">
       </div>
+      <label title="Settles the car into its lane, follows bends and stops slides. Turn it off to steer entirely by yourself.">Steering assist<input id="assist" type="checkbox" checked></label>
       <label>Start at<select id="place"></select></label>
       <label>Gearbox<select id="gearbox"><option value="auto">Automatic</option><option value="manual">Manual · Z / X</option></select></label>
       <label>Graphics<select id="quality" disabled><option value="ultra">Ultra</option><option value="high" selected>High</option><option value="medium">Balanced</option><option value="low">Performance</option><option value="native">Native</option></select></label>
       <label><span id="resolutionLabel">Resolution</span><select id="resolution"><option value="auto">Adaptive · 60 FPS</option><option value="fixed">Fixed</option></select></label>
       <label>Sun shadows<input id="sunShadows" type="checkbox" checked></label>
       <label>Sky<select id="sky" disabled><option value="day">Clear day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
+      <label>Weather<select id="weather" disabled><option value="clear">Clear</option><option value="light">Light rain</option><option value="rain">Rain</option><option value="storm">Storm</option></select></label>
       <label>Volume<input id="volume" type="range" min="0" max="100" value="72"></label>
       <label>Field of view<input id="fov" type="range" min="46" max="83" value="64"></label>
       <label>Close-pass score<input id="scoring" type="checkbox" checked></label>

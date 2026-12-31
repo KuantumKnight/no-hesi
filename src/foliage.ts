@@ -71,7 +71,7 @@ export async function foliage(terrain:Terrain,atlas:keyof typeof fadeLength,rows
   const gate=fract(fract(spot.dot(vec2(.06711056,.00583715))).mul(52.982)).mul(.8)
   mat.colorNode=vec4(albedo.mul(depth).mul(lighting),leaf.a.mul(smoothstep(gate,gate.add(.2),kind.x)))
   mat.mrtNode=quiet
-  function setSky(s:Sky){
+  function setSky(s:Sky,rain=0){
     sun.value.set(...SUNS[s])
     channel.value.set(s==='night'?1:0,s==='day'?1:0,s==='sunset'?1:0)
     if(s==='day'){
@@ -84,6 +84,8 @@ export async function foliage(terrain:Terrain,atlas:keyof typeof fadeLength,rows
       direct.value.set(.026,.044,.084)
       ambient.value.set(.022,.032,.056)
     }
+    direct.value.multiplyScalar(1-.85*rain)
+    ambient.value.multiplyScalar(1-.28*rain)
   }
   setSky('day')
   return {mat,setSky}

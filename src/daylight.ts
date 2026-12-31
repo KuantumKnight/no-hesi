@@ -71,8 +71,8 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     pending=false
   }
   function setEnabled(value:boolean){enabled=value;invalidate()}
-  let current:Sky='day',night=0
-  function setSky(sky:Sky){current=sky;night=sky==='night'?1:0;aim(sky);invalidate()}
+  let current:Sky='day',night=0,wet=0
+  function setSky(sky:Sky,rain=0){current=sky;wet=rain;night=sky==='night'?1:0;aim(sky);invalidate()}
   // `sunlit` is the baked mountain shadow at the car, 0 to 1.
   function update(frame:Frame,sunlit:number) {
     const {s,d,model,route=0}=frame.player
@@ -87,14 +87,14 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     // beneath concrete decks, preserving wet-road highlights and local lamps.
     const look=looks[current]
     sun.color.setHex(look.sun)
-    sun.intensity=look.power*outside
+    sun.intensity=look.power*outside*(1-.88*wet)
     sky.color.setHex(look.sky)
     sky.groundColor.setHex(look.ground)
-    sky.intensity=look.fill*outside*(1-.4*cover)+.5*enclosed
-    scene.environmentIntensity=look.world*outside*(1-.35*cover)*(.72+.28*sunlit)+.043*enclosed
+    sky.intensity=look.fill*outside*(1-.4*cover)*(1+.9*wet)+.5*enclosed
+    scene.environmentIntensity=look.world*outside*(1+.45*wet)*(1-.35*cover)*(.72+.28*sunlit)+.043*enclosed
     // Eyes open up inside the tunnel and in the shadow of the mountains.
     renderer.toneMappingExposure=look.exposure*(1+(1-sunlit)*.22*outside)+enclosed*(night?.1:.62)
-    shadow.intensity=enabled?look.shadow*outside:0
+    shadow.intensity=enabled?look.shadow*outside*(1-.45*wet):0
     if(!enabled || outside===0){invalidate();return}
     // Reuse the map on a parked frame. The light frustum also includes
     // approaching vehicles behind or beside the driver, outside the view.

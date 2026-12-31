@@ -1,13 +1,13 @@
 import * as T from 'three/webgpu'
 import {fadeLength,foliage,LEAD,plantPatch,plantBatches,plantView,visiblePlants} from './foliage.ts'
-import type {Terrain} from './landscape.ts'
+import {STREETS,type Terrain} from './landscape.ts'
 import type {Sky} from './suns.ts'
 import {coastalOpening,roadExclusion,understory} from './understory.ts'
 import shapes from './trees.json' with {type:'json'}
-import {CROSSINGS,road} from './road.ts'
+import {CROSSINGS,LENGTH,road,ROUTES} from './road.ts'
 
 // Each tree keeps one of eight photographed silhouettes for the whole drive.
-const CHUNK=640
+const CHUNK=640,GROWN=[1,1,2.6,2.5,3]
 
 // Invert the original thinning curve once at planting. Allow for the average
 // distance from a tile edge to its trees, then stagger the last skyline trees.
@@ -36,6 +36,37 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
     const j=Math.floor(random(i,n,13)*(i+1)),v=order[i]
     order[i]=order[j];order[j]=v
   }
+  // Hedges and groves along the open road, and trees along the city streets.
+  type Extra=[number,number,number,number,number] // x z species size bush
+  const extras=new Map<string,Extra[]>()
+  function scatter(x:number,z:number,species:number,size:number,bush=0){
+    const key=Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK)
+    if(!extras.has(key))extras.set(key,[])
+    extras.get(key)!.push([x,z,species,size,bush])
+  }
+  const free=(x:number,z:number)=>terrain.sample(terrain.ground,3,x,z)>.5
+  for(let route=0;route<=ROUTES.length;route++){
+    const from=route?ROUTES[route-1].from:0,to=route?ROUTES[route-1].to:LENGTH
+    for(let s=from;s<to;s+=5)for(const side of [-1,1]){
+      const k=Math.round(s*2)+side,grove=Math.sin(s*.011+side*2+route)+Math.sin(s*.0043+side)+Math.sin(s*.029)*.5
+      const bush=random(k,route,11)<.62,chance=bush?.2+grove*.2:.05+Math.max(0,grove)*.3
+      if(random(k,route,12)>chance)continue
+      const d=(route?8.2:0)+side*((route?16:24)+random(k,route,13)**1.6*(bush?26:60)),p=road(s,d,route),x=p.x,z=p.z,y=terrain.height(x,z)
+      if(!free(x,z) || y<3 || terrain.sample(terrain.extra,0,x,z)>.25 || terrain.sample(terrain.extra,2,x,z)>.3 ||
+        terrain.sample(terrain.ground,0,x,z)>.4 || terrain.sample(terrain.ground,2,x,z)>.55 || y>p.y+22)continue
+      const species=2+Math.floor(random(k,route,14)*3)
+      scatter(x,z,species,bush?.2+.2*random(k,route,15):.75+.55*random(k,route,15),bush?1:0)
+    }
+  }
+  for(let i=8;i<37;i++)for(let j=-9;j<14;j++)for(let q=0;q<22;q++){
+    const long=q<12,t=long?(q%6-2.5)*13:(q%5-2)*13,edge=(q%2?1:-1)
+    const a=i*STREETS.x+(long?t:edge*(STREETS.x/2-9.6)),b=j*STREETS.z+(long?(q<6?1:-1)*(STREETS.z/2-9.6):t)
+    const x=-(300+a*STREETS.cos-b*STREETS.sin),z=-300+a*STREETS.sin+b*STREETS.cos
+    if(z<-1100 || terrain.sample(terrain.extra,0,x,z)<.9 || random(q,i,j)<.22 || terrain.height(x,z)<14)continue
+    if([[0,0],[22,0],[-22,0],[0,22],[0,-22]].some(([u,v])=>!free(x+u,z+v)))continue
+    scatter(x,z,2+(i*3+j*5&1),.55+random(q,i+99,j)*.35)
+  }
+
   // The urban ground mask excludes the freeway cutting. Plant broadleaves
   // explicitly on the two sidewalks, leaving the crossing decks clear.
   const streets:{x:number,z:number,size:number,turn:number}[]=[]
@@ -48,12 +79,17 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
     const trees:number[]=[],looks:number[]=[],widths:number[]=[],id=ci*7919+cj*104729
     let low=Infinity,high=0
     function add(x:number,y:number,z:number,species:number,size:number,turn:number,snow:number,tint:number){
-      const shape=shapes[species],scale=species===2?size*2.6:size
+      const shape=shapes[species],scale=size*GROWN[species]
       const height=shape.height*scale
-      trees.push(x,y-height*(species===2?.12:.255),z,height)
+      trees.push(x,y-height*(species>=2?.12:.255),z,height)
       widths.push(shape.half*scale*(1.035+tint*.24))
       looks.push(turn,species,snow,tint)
       low=Math.min(low,y);high=Math.max(high,y)
+    }
+    for(const [k,[x,z,species,size,bush]] of (extras.get(ci+','+cj)??[]).entries()){
+      if(blocked(x,z,bush?1:3))continue
+      const y=terrain.height(x,z)
+      add(x,y,z,species,size,random(k,ci,cj),terrain.sample(terrain.ground,0,x,z),random(k,cj,ci))
     }
     for(const k of order){
       const i=k%n,j=Math.floor(k/n)
@@ -71,11 +107,11 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
       const size=(leafy?.78+age*.68:.75+age*.84+grove*.4)*heightScale
       // On the headlands the treeline dips at the mouths of gullies.
       const gap=coastalOpening(x,y,z)
-      add(x,y-.62,z,leafy?2:random(k,id,7)<.61?0:1,size*(1-gap*.78),random(k,id,6),snow,random(k,id,8)*.76+grove*.24)
+      add(x,y-.62,z,leafy?2+Math.floor(random(k,id,9)*3):random(k,id,7)<.61?0:1,size*(1-gap*.78),random(k,id,6),snow,random(k,id,8)*.76+grove*.24)
     }
     for(const {x,z,size,turn} of streets){
       if(Math.floor(x/CHUNK)!==ci || Math.floor(z/CHUNK)!==cj)continue
-      add(x,20.1,z,2,size,turn,0,.4+turn*.6)
+      add(x,20.1,z,2+Math.floor(turn*3),size,turn,0,.4+turn*.6)
     }
     const patch=trees.length?plantPatch(trees,looks,widths,new T.Sphere(
       new T.Vector3((ci+.5)*CHUNK,(low+high)/2+12,(cj+.5)*CHUNK),Math.hypot(CHUNK*.71+15,(high-low)/2+24)),end):null
@@ -121,5 +157,5 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
     batch.select(camera,mirror,refresh)
     brush.select(camera,mirror,refresh)
   }
-  return {update,select,setSky(sky:Sky){canopy.setSky(sky);brush.setSky(sky)}}
+  return {update,select,setSky(sky:Sky,rain=0){canopy.setSky(sky,rain);brush.setSky(sky,rain)}}
 }

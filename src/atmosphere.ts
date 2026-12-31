@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {cameraPosition,exp,float,fog,mix,positionWorld,smoothstep,texture,uniform,vec3} from 'three/tsl'
+import {cameraPosition,exp,float,mix,output,positionWorld,smoothstep,texture,uniform,vec3,vec4} from 'three/tsl'
 import {sunMix} from './landscape.ts'
 import {SUNS,type Sky} from './suns.ts'
 
@@ -12,11 +12,14 @@ export function atmosphere(scene:T.Scene){
   const a=exp(cameraPosition.y.max(0).mul(-1/1450)),b=exp(positionWorld.y.max(0).mul(-1/1450))
   const layer=a.add(b).add(a.mul(b).sqrt().mul(4)).div(6)
   const path=range.mul(density).mul(layer.mul(.8).add(.2)).mul(smoothstep(0,430,range).mul(.77).add(.23))
-  const opacity=exp(path.negate()).oneMinus()
   const cosine=ray.dot(sun).div(range).clamp(0,1)
   const scattering=cosine.pow(6).mul(.45).add(cosine.pow(45).mul(.55))
-  scene.fogNode=fog(tint.add(forward.mul(scattering)),opacity)
-  return (sky:Sky)=>{
+  // Red light travels farther through the coastal mist than blue light.
+  const clear=exp(vec3(.82,1,1.23).mul(path).negate())
+  const air=tint.add(forward.mul(scattering))
+  scene.fogNode=vec4(output.rgb.mul(clear).add(air.mul(clear.oneMinus())),output.a)
+  const grey=new T.Color()
+  return (sky:Sky,rain=0)=>{
     sun.value.set(...SUNS[sky])
     if(sky==='day'){
       tint.value.set(.285,.431,.623)
@@ -31,6 +34,10 @@ export function atmosphere(scene:T.Scene){
       forward.value.set(.017,.019,.031)
       density.value=.000215
     }
+    grey.set({day:0x8e989f,sunset:0x6f6769,night:0x0b0f17}[sky])
+    tint.value.lerp(new T.Vector3(grey.r,grey.g,grey.b),rain)
+    forward.value.multiplyScalar(1-rain)
+    density.value*=1+3.6*rain+17*rain**6
   }
 }
 
