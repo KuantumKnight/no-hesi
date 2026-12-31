@@ -156,6 +156,7 @@ function drivetrain(car: Car, input: DriverInput) {
   p.rpm = approach(p.rpm, cut ? limit - 420 : Math.min(limit + 100, rpm), limit * match)
   const targetBoost = p.throttle * clamp((p.rpm - 1100) / 1300, 0, 1)
   car.boost += (targetBoost - car.boost) * (targetBoost > car.boost ? spool : 9) * DT
+  p.boost = turbo ? car.boost : 0
   const k = Math.floor(p.rpm / 1000)
   const full = torque[k] + (torque[k+1]-torque[k]) * (p.rpm/1000 - k)
   const output = full * (1 - turbo * (1 - car.boost))

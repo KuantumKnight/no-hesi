@@ -1,0 +1,27 @@
+{
+  "competition": {
+    "low": 40,
+    "high": 372
+  },
+  "wing": {
+    "low": 40,
+    "high": 390
+  },
+  "rx8": {
+    "low": 28,
+    "high": 306
+  },
+  "supra": {
+    "low": 40,
+    "high": 380
+  },
+  "911": {
+    "low": 36,
+    "high": 378
+  },
+  "layout": {
+    "cycle": 1600,
+    "keep": 8,
+    "rows": 34
+  }
+}

@@ -536,7 +536,7 @@ async function main() {
       if(playing || value<.75 || value>1 || !Number.isFinite(value))throw RangeError('Invalid test resolution')
       adapt(value)
     },
-    state:()=>({frame:current,mode,playing,audio:audio.state(),calls:view.renderer.info.render.drawCalls,triangles:view.renderer.info.render.triangles}),
+    state:()=>({frame:current,mode,playing,audio:audio.state(),engine:audio.engine(),calls:view.renderer.info.render.drawCalls,triangles:view.renderer.info.render.triangles}),
     clear(){ms.length=cpu.length=passes.length=view.gpu.length=0},
     prepareAudio:()=>audio.start(),
     queueTape(first:number,inputs:DriverInput[]){

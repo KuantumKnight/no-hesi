@@ -48,6 +48,7 @@ export interface Player extends CarPose {
   gear: number
   steer: number // front wheels, positive left
   throttle: number
+  boost?: number // turbo pressure, 0 to 1
   pitch: number // nose up
   roll: number // left side up
   slip: number
