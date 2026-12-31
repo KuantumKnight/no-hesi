@@ -45,6 +45,10 @@ try{
     await page.waitForTimeout(180)
     const bounds=await page.locator('#atlas').boundingBox()
     assert(bounds.width<=width && bounds.height<=height)
+    const list=await page.locator('#startList').boundingBox()
+    const selected=await page.locator('#startList [aria-pressed=true]').boundingBox()
+    assert(selected.y>=list.y && selected.y+selected.height<=list.y+list.height,
+      'Selected start is outside the list at '+width+' × '+height)
     await page.screenshot({path:out+'/map-'+width+'.jpg',quality:94})
   }
   await entries.filter({hasText:'Downtown Avenue'}).click()

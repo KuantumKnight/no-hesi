@@ -27,7 +27,7 @@ The default game uses the bundled audio. The [optional local exhaust preview](pr
 
 Select **Change car** to browse the five cars. Use the arrows below the car to switch models and the swatches to choose paint. Each car keeps its color until you reload or close the page. Cars and the overcast sky load on demand.
 
-Click the location in the bottom right or press **X** on the gamepad from the main menu. Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
+Click the location in the bottom right or press **X** on the gamepad to open the [destination panel](media/meridian-destinations.webp). Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
 
 Click the pause button in the top right, press **Esc**, or press **Start** on a gamepad. The camera follows a different curve from each driving view. In chase view it drops behind the rear wheels and swings along the side. From the cockpit it slips out through the side window. From the hood it sweeps past the front fender. All three settle low in front of the car in under a second.
 

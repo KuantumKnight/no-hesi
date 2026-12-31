@@ -77,6 +77,8 @@ A separate 1440 × 900 Chrome run at station 13665 measured the first 4.2 second
 
 Two runs with this change measured maximum intervals of 33.3 and 33.4 ms. The median was 12.5 ms in all three runs. The [map test](../scripts/drive-map.mjs) also checks that audio is suspended in the garage, runs while playing and suspends on pause. The startup numbers measure browser animation callbacks and include the camera switch. They exclude the time waiting for the garage to load.
 
+After integrating the drive menu from [PR #16](https://github.com/KuantumKnight/no-hesi/pull/16), two more [startup runs](../scripts/drive-start.mjs) on the same route measured 112.6 ms and 108.4 ms peaks. Each run had one interval above 33.34 ms within the first three frames. Median intervals were 16.6 ms and 12.6 ms. The cause of the remaining startup hitch is unconfirmed.
+
 ## Reproduce the checks
 
 Run from the repository root in PowerShell. The route test drives each branch from its parent through the merge using steering and pedals with traffic disabled. All five vehicles completed all 12 runs each with zero impact. The automated test suite passed 182 checks after the architecture and lighting changes.

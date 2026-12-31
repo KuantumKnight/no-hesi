@@ -184,11 +184,15 @@ export function createAtlas(terrain:Terrain,choose:(index:number)=>void,driver:(
   get('applyStart').onclick=()=>{dialog.close();choose(current)}
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
   new ResizeObserver(draw).observe(canvas)
+  // The destination list moves below the map on portrait screens.
+  new ResizeObserver(()=>{
+    if(dialog.open)buttons[current].scrollIntoView({block:'center'})
+  }).observe(list)
   open.disabled=false
   open.onclick=()=>{
     if(close)toggle()
     dialog.showModal()
-    select(destination(),true)
+    select(destination())
     get('closeMap').focus()
   }
   function gamepad(down:number){
