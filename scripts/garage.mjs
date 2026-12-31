@@ -27,6 +27,7 @@ try{
   await page.waitForTimeout(900)
   await shot('settings')
   await page.click('#config')
+  await page.click('#collection')
   assert.equal(await page.locator('#paints button').count(),5)
   assert.equal(await page.locator('#car').inputValue(),String(model))
   await page.locator('#paints button').nth(1).click()

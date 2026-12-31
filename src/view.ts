@@ -21,6 +21,7 @@ import {atmosphere,createRanges} from './atmosphere.ts'
 import {createCity} from './city.ts'
 import {SUNS,type Sky} from './suns.ts'
 import {distance,road} from './road.ts'
+import {showcaseShot,type CameraMount,type Showcase} from './showcase.ts'
 import type { Frame } from './types.ts'
 
 export async function createView(canvas:HTMLCanvasElement, test:boolean) {
@@ -204,6 +205,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   let pipeline='',shutter=0
   let previousTime=0, lastMode=-1, gaze=0, tilt=0, lean=0, surge=0
   let lastHeading=0, headingLag=0, lastS=0
+  let mount:CameraMount|undefined
+  const startRotation=new T.Quaternion(),source=new T.Quaternion()
   // Widen the lens gradually above 100 km/h for a stronger sense of speed.
   let motion=true
   // A brief push after a tight pass, decaying in about a third of a second.
@@ -260,14 +263,24 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     ranges(frustum)
     forest.select(eye,mirror)
   }
-  function render(frame:Frame,mode:number,now:number,fov:number,lookX=0,lookY=0,adaptive=false) {
+  function render(frame:Frame,mode:number,now:number,fov:number,lookX=0,lookY=0,adaptive=false,showcase?:Showcase) {
     const p=frame.player, t=frame.tick/120, intro=mode===-1
     // A single outstanding async query bounds probing overhead. Timestamp
     // profiling remains opt-in per frame, separate from ordinary driving.
     const probe=test || (adaptive && probeSupported && !pendingProbe && now-lastProbe>185)
     if(probe){timer.begin();lastProbe=now;pendingProbe=true}
     const {player,eye}=vehicles.drivers[p.model]
-    const instruments=vehicles.update(frame,mode,t)
+    // Capture before vehicles.update moves the car from its interpolated
+    // driving pose to the frozen physics pose. Stay in that car's local frame.
+    if(!showcase || showcase.progress>=1)mount=undefined
+    else if(!mount && lastMode>=0 && lastMode<=2){
+      const {x,y,z}=player.worldToLocal(camera.position.clone())
+      mount={x,y,z,fov:camera.fov}
+      startRotation.copy(player.quaternion).invert().multiply(camera.quaternion)
+    }
+    // Keep instruments, mirrors and clear glass until the lens is outside.
+    const inCabin=showcase?.from==='cockpit' && showcase.progress<.16 && !!mount
+    const instruments=vehicles.update(frame,inCabin?0:mode,t)
     player.updateWorldMatrix(false,true)
     highway.update(p,player.matrixWorld,player.position)
     // Load forests ahead of a jump or a menu, then a stand at a time.
@@ -301,8 +314,16 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const shake=p.impact*Math.sin(58*t)
     const rush=motion && !intro?6*T.MathUtils.smoothstep(Math.abs(p.speed),28,78)+kick*2.4:0
     kick=kick<.01?0:kick*Math.exp(-Math.min(100,Math.max(0,now-previousTime))/130)
-    const desiredFov=mode===3?59:(mode===0?fov:intro?37:mode===1?59:66)+rush
-    if(camera.fov!==desiredFov) {
+    const shot=intro && showcase?showcaseShot(p,camera.aspect,showcase,mount):null
+    const desiredFov=shot?shot.fov:mode===3?59:(mode===0?fov:intro?37:mode===1?59:66)+rush
+    if(shot){
+      camera.fov=desiredFov
+      const aspect=camera.aspect
+      camera.setViewOffset(aspect,1,shot.offsetX*aspect,shot.offsetY,aspect,1)
+    }else if(camera.view?.enabled){
+      camera.fov=desiredFov
+      camera.clearViewOffset()
+    }else if(camera.fov!==desiredFov) {
       camera.fov=desiredFov
       camera.updateProjectionMatrix()
     }
@@ -359,7 +380,10 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
         player.visible=true
       }
     } else {
-      if(intro) {
+      if(shot) {
+        local(camera.position,shot.x,shot.y,shot.z)
+        local(direction,shot.aimX,shot.aimY,shot.aimZ)
+      } else if(intro) {
         local(camera.position,3.08,1.36,-6.62)
         local(direction,.15,1.08,3.15)
       } else if(mode===3) {
@@ -379,16 +403,20 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       const correction=mode===1?p.roll*.68:0
       camera.up.set(Math.sin(correction),Math.cos(correction),0).applyQuaternion(player.quaternion)
       camera.lookAt(direction)
+      if(shot && shot.handoff<1){
+        source.multiplyQuaternions(player.quaternion,startRotation)
+        camera.quaternion.slerp(source,1-shot.handoff)
+      }
     }
     light.capture()
-    vehicles.prepare(frame,camera,mode,t,targetHeight)
+    vehicles.prepare(frame,camera,mode,t,targetHeight,false,!!shot)
     selectWorld(camera)
     water.update(camera.position,t)
     if(pipeline){
       const advanced=pipelines[pipeline]??=optics(renderer,scene,camera,pipeline)
       const continuous=mode===lastMode && mode>=0 && mode<3 && !jumped && dt>0 && dt<.1
       const amount=continuous?Math.min(.85,shutter/(dt*1000))*T.MathUtils.smoothstep(Math.abs(p.speed),2,14):0
-      advanced.render(amount,scale,mode,vehicles.wetGlass || lens.wet)
+      advanced.render(amount,scale,mode)
     }else renderer.render(scene,camera)
     if(!cinematic() && (mode===0?glassIsWet():lens.wet))keepFrame(renderer)
     lastMode=mode
@@ -408,5 +436,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.setWarming(on)
   }
   await changeSky('day')
-  return {idle:async()=>{await device?.queue.onSubmittedWorkDone()},scene,terrain,get rain(){return raining},get night(){return sky==='night'},render,resize,light,timing,dimensions,targets:()=>pipelines[pipeline]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
+  return {idle:async()=>{await device?.queue.onSubmittedWorkDone()},scene,terrain,get rain(){return raining},get night(){return sky==='night'},
+    get drivingMode(){return lastMode>=0 && lastMode<=2?lastMode:undefined},
+    render,resize,light,timing,dimensions,targets:()=>pipelines[pipeline]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}
 }

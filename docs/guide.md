@@ -25,7 +25,13 @@ The default game uses the bundled audio. The [optional local exhaust preview](pr
 
 ## Garage
 
-Use the arrows below the car to browse and the swatches to change paint. Each car keeps its color until you reload or close the page. Press **Esc** to change cars mid-drive. The sliders button also opens car selection, sky and graphics settings. Cars and the overcast sky load on demand.
+Select **Change car** to browse the five cars. Use the arrows below the car to switch models and the swatches to choose paint. Each car keeps its color until you reload or close the page. Cars and the overcast sky load on demand.
+
+Click the location in the bottom right, press **M** or use **X** on the gamepad from the main menu to open the map. Pick a destination and select **Travel here**. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
+
+Click the pause button in the top right, press **Esc**, or press **Start** on a gamepad. The camera follows a different curve from each driving view. In chase view it drops behind the rear wheels and swings along the side. From the cockpit it slips out through the side window. From the hood it sweeps past the front fender. All three settle low in front of the car in under a second.
+
+**Resume** restores your driving view. For a direct cut, select **Settings → Sound & view → Pause camera → Instant front**. This is the default if your system requests reduced motion.
 
 Hold **P** in the garage or pause menu with settings closed to inspect the rear plate. Release to return. The Winged M4 wears **SRVS 33** and the Supra wears **SRI 46**. [Compare the two custom plates](plates.png) or [see both traffic styles](traffic-plates.jpg).
 
@@ -53,11 +59,11 @@ Of the 480 drivers in traffic, 16 race Aventadors and E46s, eight on each carria
 
 ## Controls
 
-Open **Driving settings** and adjust **Lane change sensitivity** from 50% to 250%. The reset arrow restores the default of 175%. At the starting speed, try a 0.4-second key press for about one lane. Holding the key clears a lane in under a second. Higher settings need shorter taps. Your browser keeps your previous setting across all five cars when local storage is available.
+Open **Settings → Driving** and adjust **Lane change sensitivity** from 50% to 250%. Drag the meter or tap **−** and **+** for 5% steps. The reset arrow restores 175%. At the starting speed, try a 0.4-second key press for about one lane. Higher settings need shorter taps. Your browser keeps your previous setting across all five cars when local storage is available.
 
 **Brake power** goes from 1× to 2.5× and starts at 2×, which stops the cars in roughly half the distance of 1×. It is also saved in your browser.
 
-Choose **Start drive** once the cockpit is ready. The gearbox is automatic by default. For gentler steering, try 100% sensitivity. A held key or stick deflection keeps turning. Release early so the wheel has time to unwind. With steering assist on, the car settles toward the road heading without selecting a lane.
+Choose **Play** once the car is ready. The gearbox is automatic by default. For gentler steering, try 100% sensitivity. A held key or stick deflection keeps turning. Release early so the wheel has time to unwind. With steering assist on, the car settles toward the road heading without selecting a lane.
 
 | Action | Keyboard | Standard gamepad |
 | --- | --- | --- |
@@ -129,7 +135,7 @@ Turn on **Speed and road motion** to adjust **Motion blur**. Choose Off, Subtle,
 
 **Adaptive tessellation** adds detail to bends, banked roads and guardrails on every preset. Distant sections use simpler geometry. [See the road detail, blur and FPS measurements](measurement.md#road-tessellation-motion-blur-and-fps).
 
-When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
+When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. Open **Settings** for fullscreen, weather, graphics, volume, camera options and credits. Choose **Controls** or press **K** on the main menu for the key and gamepad bindings. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
 - **Ultra** renders at up to 125% of each physical viewport dimension with a 4.10 million pixel budget. It uses temporal upscaling, bloom and motion blur, with more detailed ambient occlusion and longer reflections. [Start at the forest on Rocha Summit](http://127.0.0.1:4173/?quality=ultra&car=911&start=6220&route=1).
 - **High** renders at the physical viewport resolution with 4× MSAA, higher-resolution mirrors, ambient occlusion and wet-road reflections. [Try High in the Winged M4](http://127.0.0.1:4173/?quality=high&car=wing) or [compare the previous and current High settings in motion](high-clarity.png).
@@ -159,6 +165,7 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations. Use `HIGH=1` or `QUALITY=ultra` with `SWAPS=1` to check buffer release when switching to Native |
 | `node scripts/motion.mjs` | Compare matched moving frames and verify FPS, settings persistence and rain against the production preview. Repeat with `DEFAULT_GPU=1` for Performance and Native |
 | `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
+| `node scripts/menu.mjs` | Verify the pause camera, driving adjustments, all five cars, rain and map travel on the production preview |
 | `node scripts/clusters.mjs` | Check all five cockpit displays against the dev server at idle, speed, shifts, limiter and reverse |
 | `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
 | `node scripts/lighting.mjs` | Compare sun on and off, check tunnel isolation and step through five scales. Set `HIGH=1` to verify full-resolution rendering, adaptive effects and switching to Native and back |

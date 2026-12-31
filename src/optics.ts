@@ -13,10 +13,10 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   const lit=base.getTextureNode('output'),depth=base.getTextureNode('depth')
   const previous=new T.Matrix4(),reproject=uniform(new T.Matrix4())
   const exposure=uniform(0),focus=uniform(0),size=uniform(new T.Vector2())
-  function prepare(amount:number,mode:number,refracting:boolean){
-    // Dry frames need the resolved image only. A wet windshield or lens
-    // copies the viewport mid-pass and must load the samples again after it.
-    base.renderTarget.storeMultisampledColorBuffer=refracting
+  function prepare(amount:number,mode:number){
+    // Keep Three's persistent color attachment for this shared pass. Even
+    // when dry, the RX-8 and Supra glass can copy the viewport mid-frame.
+    // Transient MSAA attachments cannot reload it after a car/camera swap.
     exposure.value=amount
     size.value.set(renderer.domElement.width,renderer.domElement.height)
     // Reject the cockpit, hood or chase car before doing any extra sampling.
@@ -63,7 +63,7 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   if(preset==='forward'){
     pipeline.outputNode=vec4(streaks(lit),lit.a)
     return {
-      render(amount:number,_resolution:number,mode:number,refracting:boolean){prepare(amount,mode,refracting);pipeline.render()},
+      render(amount:number,_resolution:number,mode:number){prepare(amount,mode);pipeline.render()},
       sizes:()=>({scene:[base.renderTarget.width,base.renderTarget.height],samples:base.renderTarget.samples}),
       release(){base.setSize(64,64)}
     }
@@ -98,8 +98,8 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   }
   if(!ultra){
     pipeline.outputNode=vec4(combined,lit.a)
-    function render(blur:number,resolution:number,mode:number,refracting:boolean){
-      prepare(blur,mode,refracting)
+    function render(blur:number,resolution:number,mode:number){
+      prepare(blur,mode)
       shade.resolutionScale=reflect.resolutionScale=.5*resolution
       pipeline.render()
     }
@@ -125,14 +125,14 @@ export function optics(renderer:T.WebGPURenderer,scene:T.Scene,camera:T.Perspect
   const glare=bloom(resolved,.125,.31,1.18).setResolutionScale(.25)
   pipeline.outputNode=vec4(streaks(resolved).add(glare.rgb),1)
   let lastScale=0
-  function render(blur:number,resolution:number,mode:number,refracting:boolean){
+  function render(blur:number,resolution:number,mode:number){
     if(resolution!==lastScale){
       base.setResolutionScale(resolution)
       beauty.setResolutionScale(resolution)
       shade.resolutionScale=reflect.resolutionScale=.65*resolution
       lastScale=resolution
     }
-    prepare(blur,mode,refracting)
+    prepare(blur,mode)
     pipeline.render()
   }
   function sizes(){

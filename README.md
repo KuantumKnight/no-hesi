@@ -32,7 +32,9 @@ npm run drive
 
 On Windows, you can skip the terminal and double-click **Play No Hesi.cmd**. Choose **Play No Hesi - Integrated.cmd** for integrated graphics. Both launchers install missing dependencies and open a separate Chrome window.
 
-Pick a car and paint, then select **Start drive**. For a rolling start on the bridge, choose **Driving settings → Start at → Rocha Strait Bridge**.
+Select **Play** to roll onto Rocha Strait Bridge in the yellow M4. Open **Change car** to pick a car and paint, or select the location in the bottom right to start somewhere else.
+
+Click **Ⅱ** or press **Esc** to pause. The camera curves down to the front of the car while your score and combo stay put. Press **C** while driving to try the pause move from each view. **Resume** returns you to the same driving view.
 
 <details>
 <summary><strong>Chase the 19,590 run from the same stretch of road</strong></summary>
