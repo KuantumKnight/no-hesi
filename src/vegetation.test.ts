@@ -2,15 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three/webgpu'
-import {plantBatches,plantPatch} from './foliage.ts'
+import {LEAD,plantBatches,plantPatch,visiblePlants} from './foliage.ts'
 import {EDGE,LENGTH,road,ROUTES,TUNNEL} from './road.ts'
-import {coastalOpening,roadExclusion} from './understory.ts'
+import {treeRange} from './forest.ts'
+import {brushRange,coastalOpening,roadExclusion} from './understory.ts'
 
 test('forest batches keep both camera views and nearby shadows separate without idle uploads',()=>{
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,1200)
   const batch=plantBatches(scene,new T.MeshBasicMaterial())
   for(const z of [-80,-300,80]){
-    const p=plantPatch([0,0,z,15],[.2,1,0,.5],[3],new T.Sphere(new T.Vector3(0,0,z),10))
+    const p=plantPatch([0,0,z,15],[.2,1,0,.5],[3],new T.Sphere(new T.Vector3(0,0,z),10),()=>900)
     p.casts=true
     batch.patches.push(p)
   }
@@ -32,6 +33,22 @@ test('forest batches keep both camera views and nearby shadows separate without 
   batch.select(camera,false,false)
   assert.equal(view(3).instanceCount,1)
   assert.equal(buffer().version,version+1)
+})
+
+test('a plant keeps its seeded photo and finishes fading before it leaves the batch',()=>{
+  for(const economy of [true,false])for(const {end,reach} of [treeRange(economy),brushRange(economy)]){
+    const n=512
+    const patch=plantPatch(Array(4*n).fill(0),Array(n).fill([.925,2,.8,.3]).flat(),Array(n).fill(1),new T.Sphere(),end)
+    for(let i=0;i<n;i++){
+      const cutoff=patch.data[9*i+4]
+      assert.equal(patch.data[9*i+5],23)
+      assert.ok(cutoff>110 && cutoff<=reach)
+      assert.ok(visiblePlants(patch,cutoff+LEAD-.01)>i)
+      assert.ok(visiblePlants(patch,cutoff+LEAD+.01)<=i)
+    }
+    assert.equal(visiblePlants(patch,0),n)
+    assert.equal(visiblePlants(patch,reach+LEAD),0)
+  }
 })
 
 test('roadside plants stay clear of both carriageways, branches and merges',()=>{

@@ -1,22 +1,31 @@
 import * as T from 'three/webgpu'
-import {foliage,plantPatch,plantBatches} from './foliage.ts'
+import {fadeLength,foliage,LEAD,plantPatch,plantBatches,plantView,visiblePlants} from './foliage.ts'
 import type {Terrain} from './landscape.ts'
 import type {Sky} from './suns.ts'
 import {coastalOpening,roadExclusion,understory} from './understory.ts'
 import shapes from './trees.json' with {type:'json'}
 import {CROSSINGS,road} from './road.ts'
 
-// Every tree is one upright card showing a photographed tree from the nearest
-// of eight sides. Chunks are planted as the player approaches.
+// Each tree keeps one of eight photographed silhouettes for the whole drive.
 const CHUNK=640
+
+// Invert the original thinning curve once at planting. Allow for the average
+// distance from a tile edge to its trees, then stagger the last skyline trees.
+export function treeRange(economy:boolean){
+  const reach=economy?1900:3400,full=(economy?125:235)+CHUNK*.5+fadeLength.tree/2
+  const spread=(economy?385:525)/1.5,skyline=economy?.043:.056
+  return {reach,end:(rank:number)=>rank<skyline?reach-180*rank/skyline:
+    Math.min(reach-180,full+spread*Math.sqrt(1/rank-1))}
+}
 const random=(a:number,b:number,c:number)=>{
   let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x632be5ab,0xc2b2ae35)^Math.imul(c+7,0x27d4eb2f)
   h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39)
   return ((h^h>>>15)>>>0)/4294967296
 }
 export async function createForest(scene:T.Object3D,terrain:Terrain,economy:boolean){
-  const blocked=roadExclusion()
-  const [canopy,brush]=await Promise.all([foliage(terrain,'tree',shapes.length),understory(scene,terrain,economy,blocked)])
+  const blocked=roadExclusion(),view=plantView(),previous=new T.Vector3(Infinity,0,0)
+  const {reach,end}=treeRange(economy)
+  const [canopy,brush]=await Promise.all([foliage(terrain,'tree',shapes.length,view),understory(scene,terrain,economy,blocked,view)])
   const batch=plantBatches(scene,canopy.mat)
   const chunks=new Map<number,ReturnType<typeof plant>>()
   // Reuse one Fisher-Yates permutation. Thinning any prefix keeps an even
@@ -69,43 +78,46 @@ export async function createForest(scene:T.Object3D,terrain:Terrain,economy:bool
       add(x,20.1,z,2,size,turn,0,.4+turn*.6)
     }
     const patch=trees.length?plantPatch(trees,looks,widths,new T.Sphere(
-      new T.Vector3((ci+.5)*CHUNK,(low+high)/2+12,(cj+.5)*CHUNK),Math.hypot(CHUNK*.71+15,(high-low)/2+24))):null
+      new T.Vector3((ci+.5)*CHUNK,(low+high)/2+12,(cj+.5)*CHUNK),Math.hypot(CHUNK*.71+15,(high-low)/2+24)),end):null
     return {patch,x:(ci+.5)*CHUNK,z:(cj+.5)*CHUNK}
   }
-  const reach=economy?1900:3400,full=economy?125:235
   let lastX=Infinity,lastZ=Infinity,refresh=false,pending=true
-  function update(x:number,z:number,budget=1){
+  function update(x:number,z:number,jump=false){
+    view.value.x=x;view.value.y=z
     refresh=false
     if(!pending && (x-lastX)**2+(z-lastZ)**2<9)return
     lastX=x;lastZ=z
-    const pendingBrush=brush.update(x,z,budget>1)
+    const pendingBrush=brush.update(x,z,jump)
     batch.patches.length=0
-    const ci=Math.floor(x/CHUNK),cj=Math.floor(z/CHUNK),span=Math.ceil(reach/CHUNK)
+    const ci=Math.floor(x/CHUNK),cj=Math.floor(z/CHUNK),span=Math.ceil((reach+LEAD)/CHUNK)
     const wanted:[number,number,number][]=[]
     for(let j=cj-span;j<=cj+span;j++)for(let i=ci-span;i<=ci+span;i++){
       if(chunks.has(i+j*1024))continue
       const d=Math.hypot((i+.5)*CHUNK-x,(j+.5)*CHUNK-z)
-      if(d<reach+CHUNK*.7)wanted.push([d,i,j])
+      if(d<reach+CHUNK*.71+LEAD)wanted.push([d,i,j])
     }
-    wanted.sort((a,b)=>a[0]-b[0])
-    for(const [,i,j] of wanted.slice(0,budget))chunks.set(i+j*1024,plant(i,j))
+    // Finish both layers on a location jump. During a drive only the leading edge streams.
+    if(!jump)wanted.sort((a,b)=>a[0]-b[0])
+    for(const [,i,j] of jump?wanted:wanted.slice(0,1))chunks.set(i+j*1024,plant(i,j))
     for(const [key,chunk] of chunks){
       const d=Math.hypot(Math.max(0,Math.abs(chunk.x-x)-CHUNK/2),Math.max(0,Math.abs(chunk.z-z)-CHUNK/2))
       if(d>reach+CHUNK*1.6){chunks.delete(key);continue}
       const patch=chunk.patch
-      if(!patch || d>=reach)continue
-      // Thin out distant stands. Trees are shuffled, so any prefix is even.
-      const falloff=Math.max(0,d-full)/(economy?385:525)
-      const share=Math.max(economy?.043:.056,1/(1+falloff*falloff*2.25))
-      patch.count=Math.ceil(patch.total*share)
+      if(!patch || d>=reach+LEAD)continue
+      patch.count=visiblePlants(patch,d)
       patch.casts=d<140
       batch.patches.push(patch)
     }
-    const streaming=wanted.length>budget || pendingBrush
-    refresh=(budget>1 && wanted.length>0) || (pending && !streaming)
+    const streaming=(!jump && wanted.length>1) || pendingBrush
+    refresh=jump || (pending && !streaming)
     pending=streaming
   }
   function select(camera:T.PerspectiveCamera,mirror=false){
+    if(!mirror){
+      if(previous.distanceToSquared(camera.position)>60*60)previous.copy(camera.position)
+      view.value.z=previous.x;view.value.w=previous.z
+      previous.copy(camera.position)
+    }
     batch.select(camera,mirror,refresh)
     brush.select(camera,mirror,refresh)
   }

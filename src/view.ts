@@ -223,7 +223,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.update(p,player.matrixWorld,player.position)
     // Load forests ahead of a jump or a menu, then a stand at a time.
     const jumped=Math.abs(distance(p.s,lastS))>60 || intro
-    forest.update(player.position.x,player.position.z,jumped?60:1)
+    forest.update(player.position.x,player.position.z,jumped)
     const sunlit=sky==='night'?1:terrain.sample(terrain.light,sky==='day'?1:2,player.position.x,player.position.z)
     shadeNow=jumped?sunlit:shadeNow+(sunlit-shadeNow)*.06
     light.update(frame,shadeNow)

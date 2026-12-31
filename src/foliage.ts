@@ -1,11 +1,18 @@
 import * as T from 'three/webgpu'
-import {atan,attribute,cameraPosition,floor,Fn,fract,int,mix,normalize,positionGeometry,positionPrevious,smoothstep,texture,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
+import {attribute,cameraPosition,cameraProjectionMatrix,floor,Fn,fract,int,mix,normalize,positionGeometry,positionPrevious,smoothstep,texture,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
 import {mapUV,quiet,type Terrain} from './landscape.ts'
 import {SUNS,type Sky} from './suns.ts'
 
+// The streaming list can lag the player by one 3 m update and a 10 m upload.
+export const LEAD=24,fadeLength={tree:110,understory:56}
+
+// Keep the car's range origin separate from the main camera's previous eye.
+// A mirror or shadow pass must not move the fade bands or advance history.
+export const plantView=()=>uniform(new T.Vector4())
+
 // Trees need two-sided, diffuse leaf lighting. Fetch the baked sky and
 // sunlight at the trunk once per vertex instead of per overlapping pixel.
-export async function foliage(terrain:Terrain,atlas:string,rows:number){
+export async function foliage(terrain:Terrain,atlas:keyof typeof fadeLength,rows:number,view:ReturnType<typeof plantView>){
   const loader=new T.TextureLoader()
   const [color,normal]=await Promise.all(['color','normal'].map(async channel=>{
     const map=await loader.loadAsync('/map/'+atlas+'-'+channel+'.webp')
@@ -16,21 +23,29 @@ export async function foliage(terrain:Terrain,atlas:string,rows:number){
   color.colorSpace=T.SRGBColorSpace
   const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide,alphaTest:.32})
   const tree=attribute('tree','vec4'),look=attribute('look','vec4'),width=attribute('halfWidth','float')
-  const base=tree.xyz,toCamera=normalize(cameraPosition.xz.sub(base.xz)).toVar()
-  const right=vec3(toCamera.y,0,toCamera.x.negate())
-  mat.positionNode=Fn(()=>{
-    const p=base.add(right.mul(positionGeometry.x.mul(width)))
-      .add(vec3(0,1,0).mul(positionGeometry.y.mul(tree.w))).toVar()
-    // A static tree reprojects from its planted position, never the unit quad.
-    positionPrevious.assign(p)
-    return p
-  })()
-  const frame=varying(floor(fract(atan(toCamera.x,toCamera.y).div(Math.PI*2).add(look.x)).mul(8)).add(.02))
-  const kind=varying(look)
-  const cell=vec2(floor(frame).add(positionGeometry.x.mul(.5).add(.5).mul(.98).add(.01)).div(8),
-    floor(kind.y.add(.5)).add(positionGeometry.y.oneMinus().mul(.985).add(.008)).div(rows))
-  const leaf=texture(color,cell),facing=texture(normal,cell).rgb.mul(2).sub(1)
   const sun=uniform(new T.Vector3()),direct=uniform(new T.Vector3()),ambient=uniform(new T.Vector3())
+  const base=tree.xyz
+  // Directional shadows have parallel rays. Turning cards toward the moving
+  // shadow camera would swing shadows across the road as the car passes.
+  const orthographic=cameraProjectionMatrix.mul(vec4(0,0,0,1)).w.greaterThan(.5)
+  const toCamera=normalize(orthographic.select(sun.xz,cameraPosition.xz.sub(base.xz))).toVar()
+  const right=vec3(toCamera.y,0,toCamera.x.negate())
+  const distance=base.xz.distance(view.xy)
+  const cover=smoothstep(0,fadeLength[atlas],look.x.sub(distance))
+  mat.positionNode=Fn(()=>{
+    // Fully faded cards may still be in the cached batch. Collapse them before rasterization.
+    const offset=positionGeometry.x.mul(width).mul(cover.greaterThan(0).select(1,0))
+    const stem=base.add(vec3(0,1,0).mul(positionGeometry.y.mul(tree.w)))
+    const prior=normalize(view.zw.sub(base.xz))
+    positionPrevious.assign(stem.add(vec3(prior.y,0,prior.x.negate()).mul(offset)))
+    return stem.add(right.mul(offset))
+  })()
+  // The atlas tile belongs to the plant, so passing it never changes its branches.
+  const row=floor(look.y.div(8)),column=look.y.sub(row.mul(8))
+  const kind=varying(vec4(cover,row,look.z,look.w))
+  const cell=varying(vec2(column.add(positionGeometry.x.mul(.49).add(.5)).div(8),
+    row.add(positionGeometry.y.oneMinus().mul(.985).add(.008)).div(rows)))
+  const leaf=texture(color,cell),facing=texture(normal,cell).rgb.mul(2).sub(1)
   const channel=uniform(new T.Vector3())
   const light=texture(terrain.maps.light,mapUV(base.xz)).level(int(0))
   const exposed=varying(light.rgb.dot(channel)),sky=varying(light.r)
@@ -50,9 +65,11 @@ export async function foliage(terrain:Terrain,atlas:string,rows:number){
   const sunlit=dot.max(0).mul(1.54).add(dot.negate().max(0).mul(.32)).add(.075)
   const lighting=ambient.mul(sky.mul(.65).add(.35)).add(direct.mul(exposed.mul(sunlit)))
   const albedo=mix(leaf.rgb.mul(tint),vec3(.78,.84,.94),snow)
-  // Include alpha in the color itself. The shadow pass reads colorNode.a,
-  // and would otherwise cast an opaque rectangle for every tree.
-  mat.colorNode=vec4(albedo.mul(depth).mul(lighting),leaf.a)
+  // Stagger the cutout in plant space. A solid crown would otherwise vanish
+  // all at once when its opacity crosses the depth-writing alpha threshold.
+  const spot=floor(positionGeometry.xy.mul(vec2(24,96)))
+  const gate=fract(fract(spot.dot(vec2(.06711056,.00583715))).mul(52.982)).mul(.8)
+  mat.colorNode=vec4(albedo.mul(depth).mul(lighting),leaf.a.mul(smoothstep(gate,gate.add(.2),kind.x)))
   mat.mrtNode=quiet
   function setSky(s:Sky){
     sun.value.set(...SUNS[s])
@@ -74,16 +91,31 @@ export async function foliage(terrain:Terrain,atlas:string,rows:number){
 
 const quad=new Float32Array([-1,0,0, 1,0,0, 1,1,0, -1,1,0])
 
-export function plantPatch(trees:number[],looks:number[],widths:number[],bounds:T.Sphere){
+export function plantPatch(trees:number[],looks:number[],widths:number[],bounds:T.Sphere,range:(rank:number)=>number){
   const data=new Float32Array(widths.length*9)
   for(let i=0,j=0;i<widths.length;i++){
     for(let k=0;k<4;k++)data[j++]=trees[i*4+k]
-    for(let k=0;k<4;k++)data[j++]=looks[i*4+k]
+    data[j++]=range((i+.5)/widths.length)
+    data[j++]=looks[i*4+1]*8+Math.floor(looks[i*4]*8)
+    data[j++]=looks[i*4+2]
+    data[j++]=looks[i*4+3]
     data[j++]=widths[i]
   }
   return {data,bounds,total:widths.length,count:widths.length,casts:false}
 }
 type Patch=ReturnType<typeof plantPatch>
+
+// Ranges decrease with rank. Include every plant that can become visible
+// before the next upload, even if the driver reverses or turns around.
+export function visiblePlants(patch:Patch,nearest:number){
+  let lo=0,hi=patch.total
+  while(lo<hi){
+    const mid=(lo+hi)>>>1
+    if(patch.data[mid*9+4]>nearest-LEAD)lo=mid+1
+    else hi=mid
+  }
+  return lo
+}
 
 // Keep tiles as CPU data. One resident buffer per view avoids resubmitting
 // dozens of independent meshes and materials every frame.

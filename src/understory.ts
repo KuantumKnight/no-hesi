@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {foliage,plantPatch,plantBatches} from './foliage.ts'
+import {fadeLength,foliage,LEAD,plantPatch,plantBatches,type plantView,visiblePlants} from './foliage.ts'
 import shapes from './understory.json' with {type:'json'}
 import type {Terrain} from './landscape.ts'
 import {LENGTH,road,ROUTES,TUNNEL} from './road.ts'
@@ -37,12 +37,19 @@ export function roadExclusion(){
   }
 }
 
+const span=144
+export function brushRange(economy:boolean){
+  const margin=span*.71+fadeLength.understory/2,near=42+margin,reach=(economy?210:325)+margin
+  // Inverse smoothstep distributes the individual fades like the old patch counts.
+  return {reach,end:(rank:number)=>near+(reach-near)*(.5-Math.sin(Math.asin(2*rank-1)/3))}
+}
+
 // Stream small patches independently of the mature forest. The tree layer
 // reaches the skyline, but no individual blades are drawn a kilometre away.
-export async function understory(scene:T.Object3D,terrain:Terrain,economy:boolean,blocked:ReturnType<typeof roadExclusion>){
-  const {mat,setSky}=await foliage(terrain,'understory',shapes.length)
+export async function understory(scene:T.Object3D,terrain:Terrain,economy:boolean,blocked:ReturnType<typeof roadExclusion>,view:ReturnType<typeof plantView>){
+  const {mat,setSky}=await foliage(terrain,'understory',shapes.length,view)
   const batch=plantBatches(scene,mat)
-  const span=144,reach=economy?210:325
+  const {reach,end}=brushRange(economy)
   function plant(i:number,j:number){
     let seed=(Math.imul(i,78197)^Math.imul(j,26183)^12379)>>>0
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -94,30 +101,30 @@ export async function understory(scene:T.Object3D,terrain:Terrain,economy:boolea
     }
     if(!trees.length)return null
     const bounds=new T.Sphere(new T.Vector3((i+.5)*span,(low+high)/2+12,(j+.5)*span),Math.hypot(span*.72+11,(high-low)/2+22))
-    return plantPatch(trees,looks,widths,bounds)
+    return plantPatch(trees,looks,widths,bounds,end)
   }
   const patches=new Map<number,ReturnType<typeof plant>>()
   function update(x:number,z:number,jump:boolean){
     batch.patches.length=0
-    const a=Math.floor(x/span),b=Math.floor(z/span),limit=Math.ceil(reach/span)+1
+    const a=Math.floor(x/span),b=Math.floor(z/span),limit=Math.ceil((reach+LEAD)/span)+1
     const wanted:number[][]=[]
     for(let i=a-limit;i<=a+limit;i++)for(let j=b-limit;j<=b+limit;j++){
       const d=Math.hypot((i+.5)*span-x,(j+.5)*span-z)
-      if(d<reach+span*.71 && !patches.has(i+j*1024))wanted.push([i,j,d])
+      if(d<reach+span*.71+LEAD && !patches.has(i+j*1024))wanted.push([i,j,d])
     }
-    wanted.sort((u,v)=>u[2]-v[2])
-    for(const [i,j] of wanted.slice(0,jump?32:1))patches.set(i+j*1024,plant(i,j))
+    if(!jump)wanted.sort((u,v)=>u[2]-v[2])
+    for(const [i,j] of jump?wanted:wanted.slice(0,1))patches.set(i+j*1024,plant(i,j))
     for(const [key,patch] of patches){
       const j=Math.round(key/1024),i=key-1024*j
       const d=Math.hypot((i+.5)*span-x,(j+.5)*span-z)-span*.71
       if(d>reach+span)patches.delete(key)
-      else if(patch && d<reach){
+      else if(patch && d<reach+LEAD){
         patch.casts=d<115
-        patch.count=Math.ceil(patch.total*(1-T.MathUtils.smoothstep(d,42,reach)))
+        patch.count=visiblePlants(patch,d)
         batch.patches.push(patch)
       }
     }
-    return wanted.length>(jump?32:1)
+    return !jump && wanted.length>1
   }
   return {update,setSky,select:batch.select}
 }
