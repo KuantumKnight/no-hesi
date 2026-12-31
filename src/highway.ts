@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {materialColor,smoothstep,texture,uv} from 'three/tsl'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {bakeParts} from './mergeParts.ts'
 import {BRIDGES,CROSSINGS,distance,fork,LANES,LENGTH,noses,road,ROUTES,station,TUNNEL} from './road.ts'
@@ -31,7 +32,12 @@ function board(title:string, sub:string, lane:string,exit='') {
     c.lineTo(x-69,372);c.lineTo(x-69,350);c.lineTo(x-16,372);c.fill()
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
-  return new T.MeshBasicMaterial({map,color:0xb2c6c0})
+  const sign=new T.MeshBasicNodeMaterial({color:0xb2c6c0})
+  // Bias toward the finer mip while letters are legible. Revert to the full
+  // pixel footprint as the board shrinks below 64 pixels to prevent shimmer.
+  const bias=smoothstep(1/160,1/64,uv().x.fwidth()).oneMinus().mul(-.45)
+  sign.colorNode=texture(map,uv()).bias(bias).rgb.mul(materialColor)
+  return sign
 }
 
 function warningSign(kind:'rock'|'left'|'right'){
@@ -274,6 +280,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   net.anisotropy=4
   const meshWire=new T.MeshStandardMaterial({color:0x667273,map:net,side:T.DoubleSide,
     transparent:true,depthWrite:false,roughness:.75})
+  meshWire.forceSinglePass=true
   const posts:T.Matrix4[]=[]
   for(const [start,end,side] of [[-480,3180,-1],[22500,25500,1]]){
     for(let s=start;s<end;s+=60){
@@ -523,7 +530,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   batch(unit,cable,hangers,3000)
 
   // Overhead signs. Each branch is announced twice before its exit.
-  function gantry(s:number,mat:T.Material,d=7.45,width=11.95){
+  function gantry(s:number,mat:T.MeshBasicNodeMaterial,d=7.45,width=11.95){
     for(const at of [0,16.4]){
       for(const offset of [-.45,.45])box(steel,s+offset,at,4.8,.24,9.7,.24)
       box(steel,s,at,1.26,.74,.54,1.42)
@@ -534,9 +541,9 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
     pose(s-.64,d,7.9).decompose(sign.position,sign.quaternion,sign.scale)
     sign.rotateY(Math.PI)
     sign.castShadow=true
-    ;(sign.material as T.MeshBasicMaterial).shadowSide=T.DoubleSide
+    mat.shadowSide=T.DoubleSide
     scene.add(sign)
-    surface.signs.push(mat as T.MeshBasicMaterial)
+    surface.signs.push(mat)
   }
   const exits=[['Rocha Summit','Lighthouse  ·  Scenic Route'],['Harbor Front','Port  ·  Container Terminal'],['Alpine Pass','Route 9  ·  Snow Zone']]
   for(const [i,alt] of ROUTES.entries()){
@@ -570,6 +577,7 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   }
   const card=new T.PlaneGeometry(),mirrored=card.clone(),flip=mirrored.getAttribute('uv')
   for(let i=0;i<flip.count;i++)flip.setX(i,1-flip.getX(i))
+  const firstWarning=pieces.length
   // Keep the signs outside the shoulder, attached to the top of the kerb.
   for(const [kind,stations] of [['left',[98,22980]],['right',[2790,24660]],['rock',[22230,23790]]] as const){
     const faces:T.Matrix4[]=[]
@@ -583,7 +591,9 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   const firstMarker=pieces.length
   batch(mirrored,marker,left,700)
   batch(card,marker,right,700)
-  const bend=pieces[firstMarker],bendReach=bend?.reach
+  // Warning signs have cut-out silhouettes. The solid chevrons alone won't
+  // compile their depth shader before the sun camera reaches the first bend.
+  const warmSigns=[pieces[firstWarning],pieces[firstMarker]].filter(Boolean).map(piece=>({piece,reach:piece.reach}))
   for(const [mat,items] of lines)batch(unit,mat,items,mat===amber?700:mat===steel?1100:mat===cable || mat===paintedSteel || mat===surface.barrier || mat===surface.bridgeMaterial?3200:1500)
 
   // Reuse exactly three local lights for masts and crossings after dark.
@@ -591,10 +601,10 @@ export async function createHighway(scene:T.Object3D,terrain:Terrain,compressed:
   scene.add(...lights)
   const last=new T.Vector3(Infinity,0,0)
   return {pavement:surface.mat,setWarming(on:boolean){
-    // One batch compiles the shared chevron shader for both directions.
-    if(!bend)return
-    bend.reach=on?Infinity:bendReach
-    bend.group.children[0].frustumCulled=!on
+    for(const {piece,reach} of warmSigns){
+      piece.reach=on?Infinity:reach
+      piece.group.children[0].frustumCulled=!on
+    }
     last.x=Infinity
   },setNight(power:number,wet:number){
     surface.setNight(power,wet)

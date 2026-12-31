@@ -1,5 +1,5 @@
 import {specs} from './dynamics.ts'
-import {distance} from './road.ts'
+import {apart,distance} from './road.ts'
 import {trafficModels} from './sim.ts'
 import type {Frame} from './types.ts'
 
@@ -13,6 +13,10 @@ export const RAZOR=.55
 // The camera only jolts for those, harder the closer it was. Everything else
 // is told by sound and score.
 export const jolt=(gap:number)=>gap<RAZOR?.7+.6*(1-Math.max(0,gap)/RAZOR):0
+
+// A car in the next lane, for slipping between two. Wide enough that the
+// middle of the gap counts whatever you drive.
+const BESIDE=2.3
 
 export interface PassEvent {kind:'pass'|'close'|'razor'|'thread'|'rival',points:number,combo:number,side:number,gap:number}
 export interface RunEnd {score:number,combo:number,close:number}
@@ -47,19 +51,26 @@ export function createStyle(){
       if(a.d<0)continue
       const ds=distance(a.s,p.s)
       const old=seen.get(a.id)
-      if(Math.abs(ds)>60){if(old && t-old.scored>REARM)seen.delete(a.id);continue}
+      // Stations also match on roads that run far apart, such as an exit and
+      // the loop beside it. Only cars on this pavement can be passed. Forget
+      // where the others were, so rejoining never looks like a crossing.
+      const across=apart(p.s,p,a)
+      if(Math.abs(ds)>60 || !Number.isFinite(across)){
+        if(old){old.ds=NaN;if(t-old.scored>REARM)seen.delete(a.id)}
+        continue
+      }
       if(!old){seen.set(a.id,{ds,scored:-REARM});continue}
       const crossed=old.ds>0 && ds<=0
       if(a.highSpeed && old.ds<0 && ds>=0 && p.speed>MIN_SPEED)lost=true
       old.ds=ds
       if(!crossed || hit || p.impact>.05 || p.speed<MIN_SPEED || p.speed-a.speed<(a.highSpeed?.5:MIN_CLOSING) || t-old.scored<REARM)continue
       old.scored=t
-      const side=Math.sign(a.d-p.d)
-      const gap=Math.abs(a.d-p.d)-specs[p.model].halfWidth-trafficModels[a.model].width*.5
+      const side=Math.sign(across)
+      const gap=Math.abs(across)-specs[p.model].halfWidth-trafficModels[a.model].width*.5
       if(gap>3 && !a.highSpeed)continue
-      const threaded=gap<1.9 && lastSide===-side && t-lastClose<.7
+      const threaded=gap<BESIDE && lastSide===-side && t-lastClose<.7
       const kind=a.highSpeed?'rival':threaded?'thread':gap<RAZOR?'razor':gap<1.25?'close':'pass'
-      if(gap<1.9){lastSide=side;lastClose=t}
+      if(gap<BESIDE){lastSide=side;lastClose=t}
       if(kind!=='pass'){
         combo=Math.min(MAX_COMBO,combo+1)
         close++

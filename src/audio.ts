@@ -1,6 +1,6 @@
 import type {Frame} from './types.ts'
 import {specs,tireScreech} from './dynamics.ts'
-import {distance,TUNNEL} from './road.ts'
+import {apart,distance,TUNNEL} from './road.ts'
 import {RecordingPreview} from './recordings.ts'
 import {ambience,type Surroundings} from './ambience.ts'
 
@@ -190,7 +190,7 @@ async function mixer(ctx:AudioContext) {
     for(const car of frame.traffic){
       const z=distance(car.s,p.s)
       if(Math.abs(z)>=39)continue
-      const x=car.d-p.d, squared=x*x+z*z
+      const x=apart(p.s,p,car), squared=x*x+z*z // endless on another road
       if(squared>=39*39)continue
       const v=p.speed-car.speed*Math.cos(car.yaw)
       const gain=(car.highSpeed ? .073 : .05)*bound(Math.abs(v)/22)/(1+squared/36)

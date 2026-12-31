@@ -49,6 +49,48 @@ const PRESS=1.4
 export const BUBBLE = 8600
 const WAVE = 80
 
+// Ahead of a quick player, commuters drift into a rhythm: two cars abreast with
+// the middle open, then one in the middle with both sides open. The pattern
+// rolls along at RHYTHM m/s, so it depends on nothing but the tick.
+const BARS = +(globalThis.process?.env.BARS??270), BAR = LENGTH / BARS, RHYTHM = +(globalThis.process?.env.RH??26)
+const SORT = 170
+const FORM = [-70, +(globalThis.process?.env.FAR??560)] // metres ahead of the player
+// Where a lane's car belongs in one bar. Bars vary a little, and so do drivers.
+export function beat(bar: number, lane: number) {
+  const n = ((bar % BARS) + BARS) % BARS
+  return (bar + (lane === 1 ? .5 : 0) + (chance(n, 7) - .5)*.16) * BAR + (chance(n*3 + lane, 11) - .5)*5
+}
+// How far each commuter ahead is from its place, front bumper to the horizon.
+function rhythm(cars: Traffic[], p: Player, tick: number) {
+  const places = new Map<Traffic, {off: number, to: number}>()
+  const taken = LANES.map(() => new Set<number>()), spare: {a: Traffic, bar: number}[] = []
+  if (p.speed*Math.cos(p.yaw) < 24) return places
+  const origin = RHYTHM*tick*DT
+  for (let lane = 0; lane < 3; lane++) {
+    const line = cars.filter(a => a.dir > 0 && a.lane === lane && !a.highSpeed && (a.route ?? 0) === (p.route ?? 0))
+      .map(a => ({a, ahead: distance(a.s, p.s)})).filter(({ahead}) => ahead > FORM[0] && ahead < FORM[1]).sort((a, b) => a.ahead - b.ahead)
+    let last = -Infinity
+    for (const {a, ahead} of line) {
+      const at = p.s + ahead - origin
+      // One car to a place. The next driver back takes the next one along.
+      const bar = Math.max(last + 1, Math.round(at/BAR - (lane === 1 ? .5 : 0)))
+      last = bar
+      taken[lane].add(bar)
+      places.set(a, {off: beat(bar, lane) - at, to: lane})
+      // Crowded out of the nearest place, and far enough off to sort it out.
+      if (beat(bar, lane) - at > BAR*.6 && ahead > SORT) spare.push({a, bar: Math.round(at/BAR)})
+    }
+  }
+  // Spare drivers fill a hole in the next lane instead of queueing.
+  for (const {a, bar} of spare) for (const lane of [a.lane - 1, a.lane + 1]) {
+    if (!taken[lane] || taken[lane].has(bar) || (!lane && !temperaments[a.model].farLeft)) continue
+    taken[lane].add(bar)
+    places.get(a)!.to = lane
+    break
+  }
+  return places
+}
+
 interface Traffic extends TrafficPose {
   dir: number
   lane: number
@@ -78,7 +120,7 @@ function populate(seed: number) {
     // draw its pace in every pack to keep the rest of the seeded fleet stable.
     let racePack=0
     for (let lane = 0; lane < 3; lane++) {
-      const count = [70, 80, 90][lane]
+      const count = (dir > 0 ? (globalThis.process?.env.CT??'90,80,70').split(',').map(Number) : [70, 80, 90])[lane]
       const gap = BUBBLE / count
       let fastSlot = 0
       for (let i = 0; i < count; i++) {
@@ -96,7 +138,7 @@ function populate(seed: number) {
         // Bunch each lane at a different point, so a thick patch in one lane
         // sits beside an opening in another and there is a line to find.
         s += WAVE * Math.sin(Math.PI*2*(s/BUBBLE*5 + lane/3))
-        let speed = [34, 27, 22][lane] + 7 * (random() - .5)
+        let speed = (dir > 0 ? (globalThis.process?.env.SP??'30,27,25').split(',').map(Number) : [34, 27, 22])[lane] + 7 * (random() - .5)
         if (dir > 0) {
           if (!i) {
             s = [46, 82, 20][lane]
@@ -161,6 +203,7 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
   // The two closest racers take the player on. The rest have their own race.
   const duel = pace>28 ? cars.filter(a=>a.highSpeed && a.dir>0 && (a.route??0)===(player.route??0) && Math.abs(distance(a.s,player.s))<DUEL)
     .sort((a,b)=>Math.abs(distance(a.s,player.s))-Math.abs(distance(b.s,player.s))).slice(0,2) : []
+  const places = rhythm(cars, player, tick)
   const gap = [0,0,0], lead = [0,0,0], flank = [false,false,false], racing = [false,false,false], clear = [true,true,true], tight = [true,true,true]
   for (const a of cars) {
     // Reserve both lanes until the lane change is complete.
@@ -243,6 +286,9 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
       a.pressure = -5
       if (chance(a.id, tick) < .1 + .5*mood.obey) a.aside = LOOKING
     }
+    const place = split ? undefined : places.get(a)
+    // Racers near the player have to weave as well. Nobody parts for them.
+    if (place) yielding = behindRacer = false
     if (asked) yielding=courtesy=true
     // Commuters change lanes for a reason: a slower car close ahead, or
     // somebody faster behind. Otherwise they stay where they are.
@@ -258,13 +304,17 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
     const blocking = lane===steady && ahead>0 && ahead<240
     const goal = !rival ? a.cruise : ahead<0 ? clamp(pace+(attack || ahead<-160 ? 11 : 1), a.cruise*.8, DUEL_TOP)
       : clamp(pace + (attack || blocking ? (ahead<120 ? 6 : 1) : ahead<60 ? 0 : -5), blocking ? a.cruise : a.cruise*.86, DUEL_TOP)
-    if (rival) a.wait = Math.min(a.wait, .5)
+    if (rival) a.wait = Math.min(a.wait, +(globalThis.process?.env.RW??.5))
     const closing = gap[lane] < a.speed * mood.look && lead[lane] < goal - mood.urge
     // Hold still for a player closing in from behind, so the gap they picked stays put.
-    const committed = !fast && !yielding && lane===steady && pace>a.speed+3 && ahead>0 && ahead<Math.max(60,(pace-a.speed)*5)
+    const swap = place && !asked && place.to !== lane && clear[place.to]
+    const committed = !fast && !yielding && !swap && (!!place ||
+      lane===steady && pace>a.speed+3 && ahead>0 && ahead<Math.max(60,(pace-a.speed)*5))
     if (!committed && (a.wait <= 0 || (yielding && a.wait < 15)) && !a.signal && Math.abs(a.d * a.dir - LANES[lane]) < .2 && !split) {
       if(asked && (tight[lane+1] || tight[lane-1])){
         a.lane+=tight[lane+1]?1:-1
+      }else if(swap){
+        a.lane=place.to
       }else if(fast && closing){
         // Compare the room ahead four seconds from now. A faster moving
         // queue can be a better overtaking line than a longer, slower gap.
@@ -298,11 +348,12 @@ function plan(cars: Traffic[], player: Player, rain = 0, tick = 0) {
     // Three abreast is a wall. Ahead of the player the left lane pulls on and
     // the right lane eases off until there is a way through.
     let target = goal * (1 - .1*rain)
-    if (!fast && ahead>12 && ahead<450 && flank[(lane+1)%3] && flank[(lane+2)%3])
+    if (place && !asked) target = (RHYTHM + clamp(place.off*+(globalThis.process?.env.KP??.16), -5, +(globalThis.process?.env.UP??6))) * (a.route ? road(a.s, 0, a.route).scale : 1)
+    else if (!fast && ahead>12 && ahead<450 && flank[(lane+1)%3] && flank[(lane+2)%3])
       target *= [1.34,1.08,.8][lane]
     else if (!fast && courtesy && !a.signal) target = Math.max(target,Math.min(pace,a.cruise*(asked?1.32:1.22)))
     // Drivers who will not move still feel the car behind and press on.
-    if (!fast && !asked && lane===steady && ahead>0 && ahead<110 && pace>a.speed)
+    if (!fast && !asked && lane===steady && ahead>0 && (place ? a.pressure>.8 && ahead<CLOSE+8 : ahead<110) && pace>a.speed)
       target = Math.max(target, Math.min(pace, a.cruise*PRESS))
     if (merging) target = Math.min(target,pace-2)
     // Slow for a bend before reaching it. Racers carry more speed through.

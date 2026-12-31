@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {addRun,createStyle,MAX_COMBO,readRecords,jolt,RAZOR} from './style.ts'
 import {newCar} from './dynamics.ts'
-import {LENGTH} from './road.ts'
+import {fork,LENGTH,ROUTES} from './road.ts'
 import type {Frame,TrafficPose} from './types.ts'
 
 const other=(id:number,s:number,d:number,speed=25):TrafficPose=>({id,s,d,speed,model:0,yaw:0,brake:0,highSpeed:false,signal:0,signalTicks:0})
@@ -36,6 +36,29 @@ test('slipping between two cars counts as threading',()=>{
   style.update(frame(10,995,cars))
   style.update(frame(22,1001,cars))
   assert.equal(style.update(frame(34,1006,cars)).events[0].kind,'thread')
+})
+
+test('cars on another road are never passed, even when the roads meet again',()=>{
+  const {from,to}=ROUTES[0],apartAt=(from+to)/2
+  for(const [mine,theirs] of [[0,1],[1,0]])for(const highSpeed of [false,true]){
+    const style=createStyle()
+    const at=(tick:number,s:number,ds:number)=>{
+      const f=frame(tick,s,[{...other(1,s+ds,7.3),route:theirs,highSpeed}])
+      f.player.route=mine
+      return style.update(f)
+    }
+    at(10,apartAt,3)
+    assert.equal(at(22,apartAt+5,-2).events.length,0)
+    assert.equal(at(34,apartAt+5,3).lost,false)
+    // Ahead before the merge and behind once back together: nobody was passed.
+    assert.equal(at(46,to-30,-2).events.length,0)
+  }
+  // On shared pavement the real sideways distance counts across both roads.
+  const style=createStyle(),s=from+Array.from({length:400},(_,i)=>i).find(i=>fork(from+i)!.offset>3)!
+  const beside={...other(2,s,7.3),route:1}
+  style.update(frame(10,s-3,[beside]))
+  const [event]=style.update(frame(22,s+2,[beside])).events
+  assert(event.gap>1 && event.side===1)
 })
 
 test('no points for slow driving, oncoming cars, repeat passes or being overtaken',()=>{

@@ -133,6 +133,9 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
         if(!mesh.isMesh || mesh.material.transparent)return
         mesh.renderOrder=-3
         const mat=mesh.material
+        // Marine haze begins outside the cabin. Keep the atmospheric
+        // integration off the dashboard and other sheltered surfaces.
+        if(mat.userData.interior)mat.fog=false
         mesh.receiveShadow=!!mat.isMeshStandardMaterial && !mat.userData.window &&
           !/light|lamp|mirror|lens|reflector/i.test(mat.name) && (mat.userData.interior || mat.emissive.getHex()===0)
       })
@@ -258,7 +261,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   }
   const spin=[0,0,0,0]
   const still={heave:0,pitch:0}
-  let last = 0, motion = true, warming = false
+  let last = 0, motion = true, warming = false, wetGlass = false
   const nothing=new THREE.Matrix4().makeScale(0,0,0)
   const feel=createRoadFeel()
   function update(frame:Frame, mode:number,time:number) {
@@ -304,7 +307,8 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     const [left,right]=lit(p.signal,p.signalTicks)
     drivers[p.model].signals(left,right,!cockpit,warming)
     for(const glass of windows)glass.visible=!cockpit
-    drivers[p.model].drops(cockpit && (glassIsWet() || warming))
+    wetGlass=cockpit && (glassIsWet() || warming)
+    drivers[p.model].drops(wetGlass)
     screens.show(cockpit)
     drivers[p.model].plate.visible=mode!==0 && mode!==2
     drivers[p.model].mirror.visible=cockpit
@@ -319,7 +323,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
     const p=frame.player
     for(const {mesh} of batches)mesh.count=0
     spray.clear()
-    plates.begin()
+    plates.begin(warming)
     camera.updateMatrixWorld()
     if(!rear)drivers[p.model].visibility(camera,mode===0)
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
@@ -386,7 +390,7 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
       body.setMatrixAt(body.count++,transform.matrix)
     }
     spray.flush()
-    plates.flush()
+    plates.flush(warming)
     // Loading frames also draw every empty batch once at zero size, so its
     // shader exists before a brake light, signal or new model first appears.
     if(warming)for(const {mesh,shared} of batches)if(!shared && !mesh.count)mesh.setMatrixAt(mesh.count++,nothing)
@@ -408,6 +412,10 @@ export async function createVehicles(scene: THREE.Scene,compressed:boolean,refin
   }
   function setPaint(hex:string){active!.shade.setPaint(hex)}
   function setMotion(on:boolean){motion=on}
-  function setWarming(on:boolean){warming=on}
-  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming, horizon, everyday:[0,1,2,3,5,6,7,8,10] }
+  function setWarming(on:boolean,racers?:readonly {id:number,model:number}[]){
+    warming=on
+    if(on && racers)for(const {id,model} of racers)plates.fit(id,model)
+  }
+  return { drivers, update, prepare, prepareShadows, loadDriver, setPaint, setMotion, setWarming, horizon,
+    get wetGlass(){return wetGlass}, everyday:[0,1,2,3,5,6,7,8,10] }
 }

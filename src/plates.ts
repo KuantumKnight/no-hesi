@@ -83,22 +83,36 @@ export function createPlates(scene:T.Scene) {
   const map=new T.CanvasTexture(atlas)
   map.colorSpace=T.SRGBColorSpace
   const batch=createPlateBatch(scene,map)
-  // Racers are rare. Keep one fitted plate per encountered driver, independent
-  // of which instance slot they occupy in the main or rear camera.
+  // Stamping a single plate involves several extrusions, canvas shadows
+  // and a texture upload. Fit the small roster before driving starts.
   const racers=new Map<number,ReturnType<typeof mountedPlate>>()
+  function fit(id:number,model:number){
+    const key=id*mounts.length+model
+    let mesh=racers.get(key)
+    if(!mesh){
+      mesh=mountedPlate(id,model)
+      mesh.matrixAutoUpdate=mesh.visible=false
+      racers.set(key,mesh)
+      scene.add(mesh)
+    }
+    return mesh
+  }
   return {
-    begin(){for(const mesh of racers.values())mesh.visible=false},
+    fit,
+    begin(warming=false){
+      for(const mesh of racers.values()){
+        mesh.visible=warming
+        mesh.frustumCulled=!warming
+        if(warming){
+          // Trigger both camera variants without displaying parked plates.
+          mesh.matrix.makeScale(0,0,0)
+          mesh.matrixWorldNeedsUpdate=true
+        }
+      }
+    },
     add(car:TrafficPose,matrix:T.Matrix4,gain:number){
       if(!car.highSpeed)return batch.add(car,matrix,gain)
-      // Replays can reuse a driver ID with another body and plate recess.
-      const key=car.id*mounts.length+car.model
-      let mesh=racers.get(key)
-      if(!mesh){
-        mesh=mountedPlate(car.id,car.model)
-        mesh.matrixAutoUpdate=false
-        racers.set(key,mesh)
-        scene.add(mesh)
-      }
+      const mesh=fit(car.id,car.model)
       mesh.visible=true
       mesh.material.color.setScalar(gain)
       mesh.matrix.compose(mesh.position,mesh.quaternion,mesh.scale).premultiply(matrix)
@@ -197,7 +211,13 @@ export function createPlateBatch(scene:T.Scene,map:T.Texture){
       // One gain for every quad belonging to this car, including truck stickers.
       tones.fill(gain,first*12,count*12)
     },
-    flush(){
+    flush(warming=false){
+      // Compile the empty batch with a degenerate quad. A zero-index draw
+      // produces a WebGPU warning and may skip the pipeline on some backends.
+      if(warming && !count){
+        vertex.array.fill(0,0,12)
+        count=1
+      }
       geometry.setDrawRange(0,count*6)
       plates.visible=count>0
       if(count)for(const attr of [vertex,uv,color]){

@@ -26,7 +26,8 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     prepare:(frame:Frame,reach:number,refined:boolean)=>void,quality:ShadowQuality='auto') {
   const sun=new T.DirectionalLight(0xffc08d,1)
   const sky=new T.HemisphereLight(0xbcd7ff,0x644938,.4)
-  sun.position.copy(towardSun).multiplyScalar(132)
+  const sunDistance=132
+  sun.position.copy(towardSun).multiplyScalar(sunDistance)
   scene.add(sun,sun.target,sky)
   const shadow=sun.shadow, camera=shadow.camera
   const {device,gl}=renderer.backend as {device?:GPUDevice,gl?:WebGL2RenderingContext}
@@ -43,7 +44,7 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
   // Share one visibility lookup between sunlight and the wet sky reflection.
   const visibility=shadow.shadowNode=shadowNode(sun)
   camera.layers.set(2)
-  Object.assign(camera,{left:-spanX/2,right:spanX/2,top:spanY/2,bottom:-spanY/2,near:1,far:264})
+  Object.assign(camera,{left:-spanX/2,right:spanX/2,top:spanY/2,bottom:-spanY/2,near:1,far:sunDistance*2})
   camera.updateProjectionMatrix()
   // r188's TSL filter accepts one record. Its type declarations still show
   // positional parameters. Keep the filter identity constant across frames.
@@ -61,6 +62,9 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     return mix(sample({depthTexture:inputs.depthTexture,shadowCoord:c,shadow,depthLayer:inputs.depthLayer}) as T.Node<'float'>,float(1),fade)
   }
   const anchor=sun.target.position
+  // Enclose the orthographic frustum in any sun direction, including the
+  // grazing sunset. The sphere follows the texel-snapped shadow anchor.
+  const volume=new T.Sphere(anchor,Math.hypot(sunDistance,spanX/2,spanY/2)+.01)
   let captured=-1, lastS=-1,lastD=0, lastModel=-1, enabled=true, passes=0
   // Count real depth renders, including any work initiated by the renderer.
   scene.onBeforeRender=(_renderer,_scene,view)=>{if(view===camera)passes++}
@@ -104,7 +108,7 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     const x=anchor.dot(across),y=anchor.dot(up)
     anchor.addScaledVector(across,Math.round(x/stepX)*stepX-x)
     anchor.addScaledVector(up,Math.round(y/stepY)*stepY-y)
-    sun.position.copy(anchor).addScaledVector(towardSun,132)
+    sun.position.copy(anchor).addScaledVector(towardSun,sunDistance)
     prepare(frame,economy?93:126,profile.refined)
     pending=true
     captured=frame.tick
@@ -113,5 +117,5 @@ export function daylight(renderer:T.WebGPURenderer,scene:T.Scene,economy:boolean
     lastModel=model
   }
   // size is the historical scalar diagnostic (map width); profile includes both axes.
-  return {visibility,update,capture,invalidate,setEnabled,setSky,get passes(){return passes},size:profile.width,profile,filter}
+  return {visibility,volume,update,capture,invalidate,setEnabled,setSky,get passes(){return passes},size:profile.width,profile,filter}
 }

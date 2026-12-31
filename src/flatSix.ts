@@ -23,7 +23,7 @@ export function flatSix(player:T.Group,economy=false){
   let glass!:T.MeshStandardMaterial,paint!:T.MeshStandardMaterial
   let side!:T.MeshStandardMaterial,center!:T.MeshStandardMaterial
   player.traverse(child=>{
-    const mesh=child as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial|T.MeshBasicMaterial>
+    const mesh=child as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial|T.MeshBasicMaterial|T.MeshBasicNodeMaterial>
     if(!mesh.isMesh)return
     const mat=mesh.material as T.MeshStandardMaterial
     const g=mesh.geometry

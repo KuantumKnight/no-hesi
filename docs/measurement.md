@@ -1,5 +1,7 @@
 # Measurement record
 
+[Frame pacing, distant clarity and integrated GPU results](frame-pacing.md) covers the traffic update, matched production runs, camera comparisons and remaining limits.
+
 The current build uses MSAA on High and temporal upscaling on Ultra. Older entries describe their respective branches at the time of measurement.
 
 ## Road tessellation, motion blur and FPS
