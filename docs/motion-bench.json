@@ -1,0 +1,1340 @@
+[
+  {
+    "file": "motion-baseline-high.json",
+    "version": "0df8ac7",
+    "pass": 1,
+    "captured": "2026-12-31T07:37:23.137Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "high",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      2560,
+      1400
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 1103,
+      "mean": 10.873,
+      "p50": 8.4,
+      "p95": 16.7,
+      "p99": 20.9,
+      "max": 133.2
+    },
+    "averageFps": 91.972,
+    "cpuSubmitMs": {
+      "n": 1103,
+      "mean": 9.842,
+      "p50": 9.2,
+      "p95": 15,
+      "p99": 19,
+      "max": 45.2
+    },
+    "gpuMs": null,
+    "over20ms": 25,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-baseline-low.json",
+    "version": "0df8ac7",
+    "pass": 1,
+    "captured": "2026-12-31T07:37:54.602Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "low",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      960,
+      600
+    ],
+    "minScale": 0.75,
+    "maxScale": 0.75,
+    "endScale": 0.75,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 829,
+      "mean": 14.482,
+      "p50": 12.5,
+      "p95": 29.1,
+      "p99": 41.7,
+      "max": 62.4
+    },
+    "averageFps": 69.053,
+    "cpuSubmitMs": {
+      "n": 829,
+      "mean": 8.356,
+      "p50": 7.5,
+      "p95": 13,
+      "p99": 17.4,
+      "max": 46.6
+    },
+    "gpuMs": null,
+    "over20ms": 151,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-baseline-native.json",
+    "version": "0df8ac7",
+    "pass": 1,
+    "captured": "2026-12-31T07:38:25.196Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "native",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1920,
+      1200
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 535,
+      "mean": 22.424,
+      "p50": 20.9,
+      "p95": 37.5,
+      "p99": 41.7,
+      "max": 91.6
+    },
+    "averageFps": 44.595,
+    "cpuSubmitMs": {
+      "n": 535,
+      "mean": 9.871,
+      "p50": 9.3,
+      "p95": 14.4,
+      "p99": 18.1,
+      "max": 52.4
+    },
+    "gpuMs": null,
+    "over20ms": 428,
+    "impactCount": 0,
+    "ticks": 1438,
+    "errors": []
+  },
+  {
+    "file": "motion-baseline-ultra.json",
+    "version": "0df8ac7",
+    "pass": 1,
+    "captured": "2026-12-31T07:39:00.684Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "legacy",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 973,
+      "mean": 12.326,
+      "p50": 12.5,
+      "p95": 16.7,
+      "p99": 25,
+      "max": 87.4
+    },
+    "averageFps": 81.132,
+    "cpuSubmitMs": {
+      "n": 973,
+      "mean": 11.142,
+      "p50": 10.6,
+      "p95": 15.7,
+      "p99": 19.9,
+      "max": 55
+    },
+    "gpuMs": null,
+    "over20ms": 35,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-base-gpu-native.json",
+    "version": "0df8ac7",
+    "pass": 1,
+    "captured": "2026-12-31T07:40:16.719Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "native",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": true,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1920,
+      1200
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 568,
+      "mean": 21.099,
+      "p50": 20.8,
+      "p95": 33.4,
+      "p99": 41.6,
+      "max": 83.4
+    },
+    "averageFps": 47.395,
+    "cpuSubmitMs": {
+      "n": 568,
+      "mean": 8.978,
+      "p50": 8.3,
+      "p95": 13.4,
+      "p99": 16.8,
+      "max": 47.9
+    },
+    "gpuMs": {
+      "n": 568,
+      "mean": 20.205,
+      "p50": 19.268,
+      "p95": 26.345,
+      "p99": 30.802,
+      "max": 32.571
+    },
+    "over20ms": 388,
+    "impactCount": 0,
+    "ticks": 1438,
+    "errors": []
+  },
+  {
+    "file": "motion-base-gpu-high.json",
+    "version": "0df8ac7",
+    "pass": 1,
+    "captured": "2026-12-31T07:40:53.972Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "high",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": true,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      2560,
+      1400
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 1407,
+      "mean": 8.524,
+      "p50": 8.3,
+      "p95": 12.5,
+      "p99": 16.7,
+      "max": 87.4
+    },
+    "averageFps": 117.321,
+    "cpuSubmitMs": {
+      "n": 1407,
+      "mean": 7.606,
+      "p50": 6.9,
+      "p95": 11.9,
+      "p99": 14.4,
+      "max": 38.8
+    },
+    "gpuMs": {
+      "n": 1406,
+      "mean": 7.931,
+      "p50": 7.602,
+      "p95": 11.403,
+      "p99": 14.549,
+      "max": 18.35
+    },
+    "over20ms": 9,
+    "impactCount": 0,
+    "ticks": 1439,
+    "errors": []
+  },
+  {
+    "file": "motion-latest-native.json",
+    "version": "updated",
+    "pass": 1,
+    "captured": "2026-12-31T07:50:10.566Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "native",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1920,
+      1200
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 597,
+      "mean": 20.096,
+      "p50": 20.8,
+      "p95": 33.4,
+      "p99": 37.6,
+      "max": 87.5
+    },
+    "averageFps": 49.761,
+    "cpuSubmitMs": {
+      "n": 597,
+      "mean": 8.491,
+      "p50": 7.9,
+      "p95": 12.5,
+      "p99": 14.8,
+      "max": 50.6
+    },
+    "gpuMs": null,
+    "over20ms": 366,
+    "impactCount": 0,
+    "ticks": 1438,
+    "errors": []
+  },
+  {
+    "file": "motion-latest-low.json",
+    "version": "updated",
+    "pass": 1,
+    "captured": "2026-12-31T07:50:41.194Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "low",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1200,
+      750
+    ],
+    "minScale": 0.938,
+    "maxScale": 1,
+    "endScale": 0.938,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 871,
+      "mean": 13.783,
+      "p50": 12.5,
+      "p95": 25,
+      "p99": 29.2,
+      "max": 49.9
+    },
+    "averageFps": 72.551,
+    "cpuSubmitMs": {
+      "n": 871,
+      "mean": 7.849,
+      "p50": 7.3,
+      "p95": 12.3,
+      "p99": 16.1,
+      "max": 45.9
+    },
+    "gpuMs": null,
+    "over20ms": 109,
+    "impactCount": 0,
+    "ticks": 1441,
+    "errors": []
+  },
+  {
+    "file": "motion-latest-high.json",
+    "version": "updated",
+    "pass": 1,
+    "captured": "2026-12-31T07:52:51.659Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "high",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "subtle",
+    "output": [
+      2560,
+      1400
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 1258,
+      "mean": 9.533,
+      "p50": 8.4,
+      "p95": 12.6,
+      "p99": 17,
+      "max": 79.1
+    },
+    "averageFps": 104.896,
+    "cpuSubmitMs": {
+      "n": 1258,
+      "mean": 8.605,
+      "p50": 8,
+      "p95": 13.3,
+      "p99": 16.4,
+      "max": 34.3
+    },
+    "gpuMs": null,
+    "over20ms": 13,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-latest-ultra.json",
+    "version": "updated",
+    "pass": 1,
+    "captured": "2026-12-31T07:53:27.108Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "natural",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 877,
+      "mean": 13.67,
+      "p50": 12.5,
+      "p95": 20.8,
+      "p99": 25,
+      "max": 75
+    },
+    "averageFps": 73.152,
+    "cpuSubmitMs": {
+      "n": 877,
+      "mean": 12.08,
+      "p50": 11.4,
+      "p95": 17.5,
+      "p99": 21.4,
+      "max": 49.8
+    },
+    "gpuMs": null,
+    "over20ms": 57,
+    "impactCount": 0,
+    "ticks": 1439,
+    "errors": []
+  },
+  {
+    "file": "motion-latest-gpu-native.json",
+    "version": "updated",
+    "pass": 1,
+    "captured": "2026-12-31T07:53:58.190Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "native",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": true,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1920,
+      1200
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 559,
+      "mean": 21.454,
+      "p50": 20.8,
+      "p95": 37.5,
+      "p99": 45.9,
+      "max": 87.3
+    },
+    "averageFps": 46.611,
+    "cpuSubmitMs": {
+      "n": 559,
+      "mean": 9.694,
+      "p50": 9.2,
+      "p95": 14.2,
+      "p99": 17.5,
+      "max": 58.7
+    },
+    "gpuMs": {
+      "n": 558,
+      "mean": 19.796,
+      "p50": 19.53,
+      "p95": 24.773,
+      "p99": 26.673,
+      "max": 30.474
+    },
+    "over20ms": 410,
+    "impactCount": 0,
+    "ticks": 1438,
+    "errors": []
+  },
+  {
+    "file": "motion-latest-gpu-high.json",
+    "version": "updated",
+    "pass": 1,
+    "captured": "2026-12-31T07:54:33.710Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "high",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": true,
+    "fixed": false,
+    "blur": "subtle",
+    "output": [
+      2560,
+      1400
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 1304,
+      "mean": 9.2,
+      "p50": 8.3,
+      "p95": 12.6,
+      "p99": 20.8,
+      "max": 79.1
+    },
+    "averageFps": 108.694,
+    "cpuSubmitMs": {
+      "n": 1304,
+      "mean": 8.244,
+      "p50": 7.5,
+      "p95": 13.1,
+      "p99": 17.1,
+      "max": 46.3
+    },
+    "gpuMs": {
+      "n": 1305,
+      "mean": 8.623,
+      "p50": 8.389,
+      "p95": 12.452,
+      "p99": 15.532,
+      "max": 52.822
+    },
+    "over20ms": 18,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-final-ultra.json",
+    "version": "updated",
+    "pass": 2,
+    "captured": "2026-12-31T08:00:14.698Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "natural",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 937,
+      "mean": 12.799,
+      "p50": 12.5,
+      "p95": 16.7,
+      "p99": 24.9,
+      "max": 74.9
+    },
+    "averageFps": 78.132,
+    "cpuSubmitMs": {
+      "n": 937,
+      "mean": 11.553,
+      "p50": 11.1,
+      "p95": 15.9,
+      "p99": 20,
+      "max": 50.8
+    },
+    "gpuMs": null,
+    "over20ms": 29,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-repeat-ultra.json",
+    "version": "0df8ac7",
+    "pass": 2,
+    "captured": "2026-12-31T08:00:50.523Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "legacy",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 967,
+      "mean": 12.389,
+      "p50": 12.5,
+      "p95": 16.7,
+      "p99": 20.9,
+      "max": 66.7
+    },
+    "averageFps": 80.715,
+    "cpuSubmitMs": {
+      "n": 967,
+      "mean": 11.178,
+      "p50": 10.7,
+      "p95": 15.6,
+      "p99": 20.7,
+      "max": 50.5
+    },
+    "gpuMs": null,
+    "over20ms": 28,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-final-high.json",
+    "version": "updated",
+    "pass": 2,
+    "captured": "2026-12-31T08:01:25.672Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "high",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "subtle",
+    "output": [
+      2560,
+      1400
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 1305,
+      "mean": 9.193,
+      "p50": 8.3,
+      "p95": 13.4,
+      "p99": 20.8,
+      "max": 50
+    },
+    "averageFps": 108.779,
+    "cpuSubmitMs": {
+      "n": 1305,
+      "mean": 8.305,
+      "p50": 7.7,
+      "p95": 13.1,
+      "p99": 17.3,
+      "max": 45.1
+    },
+    "gpuMs": null,
+    "over20ms": 18,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-repeat-high.json",
+    "version": "0df8ac7",
+    "pass": 2,
+    "captured": "2026-12-31T08:01:59.776Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "high",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      2560,
+      1400
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 1336,
+      "mean": 8.98,
+      "p50": 8.3,
+      "p95": 12.6,
+      "p99": 16.7,
+      "max": 75
+    },
+    "averageFps": 111.361,
+    "cpuSubmitMs": {
+      "n": 1336,
+      "mean": 8.088,
+      "p50": 7.4,
+      "p95": 12.4,
+      "p99": 15.3,
+      "max": 46
+    },
+    "gpuMs": null,
+    "over20ms": 10,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-final-native.json",
+    "version": "updated",
+    "pass": 2,
+    "captured": "2026-12-31T08:02:31.733Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "native",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1920,
+      1200
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 605,
+      "mean": 19.836,
+      "p50": 20.8,
+      "p95": 33.4,
+      "p99": 41.7,
+      "max": 87.5
+    },
+    "averageFps": 50.412,
+    "cpuSubmitMs": {
+      "n": 605,
+      "mean": 8.645,
+      "p50": 7.8,
+      "p95": 13.2,
+      "p99": 16.1,
+      "max": 48.6
+    },
+    "gpuMs": null,
+    "over20ms": 338,
+    "impactCount": 0,
+    "ticks": 1439,
+    "errors": []
+  },
+  {
+    "file": "motion-repeat-native.json",
+    "version": "0df8ac7",
+    "pass": 2,
+    "captured": "2026-12-31T08:03:03.461Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "native",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1920,
+      1200
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 607,
+      "mean": 19.765,
+      "p50": 20.8,
+      "p95": 33.3,
+      "p99": 37.5,
+      "max": 79.1
+    },
+    "averageFps": 50.596,
+    "cpuSubmitMs": {
+      "n": 607,
+      "mean": 8.561,
+      "p50": 8.1,
+      "p95": 13,
+      "p99": 15.5,
+      "max": 40.6
+    },
+    "gpuMs": null,
+    "over20ms": 363,
+    "impactCount": 0,
+    "ticks": 1438,
+    "errors": []
+  },
+  {
+    "file": "motion-final-low.json",
+    "version": "updated",
+    "pass": 2,
+    "captured": "2026-12-31T08:03:35.530Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "low",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1280,
+      800
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 919,
+      "mean": 13.05,
+      "p50": 12.5,
+      "p95": 20.9,
+      "p99": 29.1,
+      "max": 41.6
+    },
+    "averageFps": 76.629,
+    "cpuSubmitMs": {
+      "n": 919,
+      "mean": 7.162,
+      "p50": 6.6,
+      "p95": 11.3,
+      "p99": 13.8,
+      "max": 44.3
+    },
+    "gpuMs": null,
+    "over20ms": 84,
+    "impactCount": 0,
+    "ticks": 1439,
+    "errors": []
+  },
+  {
+    "file": "motion-repeat-low.json",
+    "version": "0df8ac7",
+    "pass": 2,
+    "captured": "2026-12-31T08:04:06.342Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "intel",
+      "architecture": "xe-lpg",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      1920,
+      1200
+    ],
+    "profile": "low",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "off",
+    "output": [
+      1280,
+      800
+    ],
+    "minScale": 0.938,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 1024,
+    "frameMs": {
+      "n": 899,
+      "mean": 13.326,
+      "p50": 12.5,
+      "p95": 20.8,
+      "p99": 29.1,
+      "max": 50.1
+    },
+    "averageFps": 75.039,
+    "cpuSubmitMs": {
+      "n": 899,
+      "mean": 7.397,
+      "p50": 6.8,
+      "p95": 11.4,
+      "p99": 14.1,
+      "max": 48.7
+    },
+    "gpuMs": null,
+    "over20ms": 66,
+    "impactCount": 0,
+    "ticks": 1437,
+    "errors": []
+  },
+  {
+    "file": "motion-control-ultra.json",
+    "version": "0df8ac7",
+    "pass": 3,
+    "captured": "2026-12-31T08:07:46.688Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "legacy",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 894,
+      "mean": 13.41,
+      "p50": 12.5,
+      "p95": 20.8,
+      "p99": 24.9,
+      "max": 54.2
+    },
+    "averageFps": 74.57,
+    "cpuSubmitMs": {
+      "n": 894,
+      "mean": 12.146,
+      "p50": 11.6,
+      "p95": 17.6,
+      "p99": 21.4,
+      "max": 49.9
+    },
+    "gpuMs": null,
+    "over20ms": 58,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-lean-ultra.json",
+    "version": "updated",
+    "pass": 3,
+    "captured": "2026-12-31T08:08:21.787Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": false,
+    "fixed": false,
+    "blur": "natural",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 926,
+      "mean": 12.947,
+      "p50": 12.5,
+      "p95": 16.7,
+      "p99": 24.9,
+      "max": 79
+    },
+    "averageFps": 77.24,
+    "cpuSubmitMs": {
+      "n": 926,
+      "mean": 11.663,
+      "p50": 11.1,
+      "p95": 16.1,
+      "p99": 21.7,
+      "max": 49.6
+    },
+    "gpuMs": null,
+    "over20ms": 29,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-blur-off-ultra.json",
+    "version": "updated",
+    "pass": 4,
+    "captured": "2026-12-31T08:09:09.159Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": true,
+    "fixed": true,
+    "blur": "off",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 893,
+      "mean": 13.439,
+      "p50": 12.5,
+      "p95": 16.8,
+      "p99": 25,
+      "max": 70.8
+    },
+    "averageFps": 74.409,
+    "cpuSubmitMs": {
+      "n": 893,
+      "mean": 12.063,
+      "p50": 11.6,
+      "p95": 16.9,
+      "p99": 21.1,
+      "max": 49.4
+    },
+    "gpuMs": {
+      "n": 892,
+      "mean": 13.007,
+      "p50": 12.648,
+      "p95": 17.957,
+      "p99": 21.561,
+      "max": 57.672
+    },
+    "over20ms": 35,
+    "impactCount": 0,
+    "ticks": 1440,
+    "errors": []
+  },
+  {
+    "file": "motion-blur-natural-ultra.json",
+    "version": "updated",
+    "pass": 4,
+    "captured": "2026-12-31T08:09:44.292Z",
+    "browser": "159.0.8154.113",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "fallback": false
+    },
+    "backend": "WebGPU",
+    "viewport": [
+      2560,
+      1400
+    ],
+    "profile": "ultra",
+    "seconds": 12,
+    "tape": true,
+    "headless": true,
+    "timestampQueries": true,
+    "fixed": true,
+    "blur": "natural",
+    "output": [
+      2737,
+      1497
+    ],
+    "minScale": 1,
+    "maxScale": 1,
+    "endScale": 1,
+    "shadowMap": 2048,
+    "frameMs": {
+      "n": 892,
+      "mean": 13.445,
+      "p50": 12.5,
+      "p95": 16.8,
+      "p99": 25,
+      "max": 83.4
+    },
+    "averageFps": 74.378,
+    "cpuSubmitMs": {
+      "n": 892,
+      "mean": 12.071,
+      "p50": 11.5,
+      "p95": 17,
+      "p99": 23.3,
+      "max": 53.4
+    },
+    "gpuMs": {
+      "n": 892,
+      "mean": 12.982,
+      "p50": 12.452,
+      "p95": 18.153,
+      "p99": 21.43,
+      "max": 61.669
+    },
+    "over20ms": 41,
+    "impactCount": 0,
+    "ticks": 1439,
+    "errors": []
+  }
+]

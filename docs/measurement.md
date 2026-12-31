@@ -1,6 +1,35 @@
 # Measurement record
 
-These results describe the individual branches before integration. The combined build uses MSAA on High and temporal upscaling on Ultra.
+The current build uses MSAA on High and temporal upscaling on Ultra. Older entries describe their respective branches at the time of measurement.
+
+## Road tessellation, motion blur and FPS
+
+Tests ran on 2026-12-31 using headless Chrome 159, WebGPU, the Winged M4 and a 12-second cockpit replay. Two runs per version used the same tick-indexed inputs, reversing the order on the second pass. Ultra also had a third pair after the memory change below. FPS is the mean across each set of runs. Each p95 frame interval is in milliseconds. The baseline is `0df8ac7`. The updated version used Auto blur. Each test finished without impacts or browser errors. [Individual runs and GPU timing samples](motion-bench.json) include the resolution range during measurement.
+
+| GPU and preset | Output | FPS before → after | p95 before → after |
+| --- | ---: | ---: | ---: |
+| RTX 5070 Laptop High | 2560 × 1400 | 101.7 → 106.8 | 16.7, 12.6 → 12.6, 13.4 |
+| RTX 5070 Laptop Ultra | 2737 × 1497 | 78.8 → 76.2 | 16.7, 16.7, 20.8 → 20.8, 16.7, 16.7 |
+| Intel Xe-LPG Performance | Adaptive | 72.0 → 74.6 | 29.1, 20.8 → 25.0, 20.9 |
+| Intel Xe-LPG Native | 1920 × 1200 | 47.6 → 50.1 | 37.5, 33.3 → 33.4, 33.4 |
+
+High, Native and Ultra stayed at full scale during the measured windows. Performance used the existing controller at a 1920 × 1200 viewport. The old build rendered between 960 × 600 and 1280 × 800 across the runs. The updated build rendered between 1200 × 750 and 1280 × 800. This makes Performance a check of the adaptive experience. Only the other rows match pixel counts.
+
+The small differences between versions overlap the variation between runs on High and Native. A separate pair of instrumented runs measured mean GPU time of 7.93 → 8.62 ms on High and 20.21 → 19.80 ms on Native. High now applies Subtle blur by default. Ultra lost FPS in the first two pairs and gained in the third (74.6 → 77.2 FPS). These observations are too short to promise a stable frame rate or attribute the differences to any one change.
+
+### Geometry and image checks
+
+Across the generated road, divider, rail and snowbank meshes, triangle totals went from 937,630 to 665,730 with every section near, or 384,916 with every section distant. Actual drives mix both levels. Vertex and index arrays went from 33.13 to 18.96 MiB including both index ranges. The counts exclude tunnel liners, retaining walls, props and the rest of the world. Grass vertex slots fell from 558,800 to 448,256 on the dedicated GPU and from 28,800 to 23,808 on Intel. The new static coordinates consume about 367 and 23 KiB respectively. Only cells outside the full fade circle were removed.
+
+Seven matched High views covered stations 32, 5290, 6220, 17810, 21940, 25600 and 29065. Inspection caught an uneven rail at 29065. The road tests now check its grade and every fork join. The [198 km/h comparison](motion-comparison.jpg) shows Off above Strong. At 1600 × 900 on High, over 16,000 roadside pixels changed by more than 12 summed RGB levels in a 310 × 130 crop. None crossed that threshold in the 248 × 98 instrument crop. Ultra has temporal jitter, with mean absolute instrument differences under 1.5 levels per channel. The FPS display matched the independently collected browser frame intervals on both adapters. The checks also cover pause, saved settings, disabling speed effects and rain.
+
+### Ultra memory and reproduction
+
+After the first two runs, removing the unused depth attachment from the HDR color composite reduced requested GPU resources from 1015.35 to 999.72 MiB at fixed resolution. The only changed allocation was one 2737 × 1497 depth32float texture, 15.63 MiB. Three Native → Ultra cycles returned to 935.88 → 999.84 MiB every time. This counts resource requests minus explicit disposals. Driver overhead and physical VRAM residency are outside the measurement.
+
+On the final build, two separate instrumented Ultra replays at 2737 × 1497 with fixed resolution both averaged 74.4 FPS. Mean GPU time was 13.01 ms with blur Off and 12.98 ms with Natural. Both p95 frame intervals were 16.8 ms. This pair did not resolve a measurable difference between the settings. Repeat with `FIXED=1`, `TIMESTAMPS=1` and `BLUR=off` or `BLUR=natural`.
+
+Run `node scripts/bench.mjs` against a production preview with `CAR=wing`, `TAPE=1`, `TIMESTAMPS=0`, `WIDTH=2560`, `HEIGHT=1400` and `QUALITY=high` or `ultra`. For Intel set `DEFAULT_GPU=1`, `WIDTH=1920`, `HEIGHT=1200` and `QUALITY=low` or `native`. For GPU timing use `TIMESTAMPS=1` separately. For memory run `node scripts/memory.mjs ultra` with `QUALITY=ultra`, `FLAGS=&resolution=fixed` and `SWAPS=1`. Run `node scripts/motion.mjs` once per GPU to repeat the image and settings checks.
 
 ## Meridian Coast rendering, 2026-12-31
 

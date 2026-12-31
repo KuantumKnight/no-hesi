@@ -172,7 +172,6 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   geometry.setAttribute('position',new T.Float32BufferAttribute(grid,3))
   geometry.setIndex(index)
   const nodes=new T.InstancedBufferAttribute(new Float32Array(512*3),3)
-  nodes.setUsage(T.DynamicDrawUsage)
   geometry.setAttribute('node',nodes)
   geometry.instanceCount=0
 
@@ -296,7 +295,7 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.Box3(),eye=new T.Vector3()
   let detail=0
-  let count=0
+  let count=0,firstChanged=0
   function visit(level:number,i:number,j:number,limit:number){
     const n=GRID/PATCH>>level,size=PATCH<<level,k=(j*n+i)*2,m=size*CELL
     const west=(i*size-GRID/2+.5)*CELL+EAST,south=(j*size-GRID/2+.5)*CELL+NORTH
@@ -306,10 +305,16 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     const range=box.distanceToPoint(eye)
     if(range>limit || !frustum.intersectsBox(box))return
     if(level && range<m*detail){
-      for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]])visit(level-1,i*2+x,j*2+y,limit)
+      for(let y=0;y<2;y++)for(let x=0;x<2;x++)visit(level-1,i*2+x,j*2+y,limit)
       return
     }
-    if(count<nodes.count)nodes.setXYZ(count++,i*size,j*size,1<<level)
+    if(count===nodes.count)return
+    const x=i*size,y=j*size,step=1<<level
+    if(nodes.getX(count)!==x || nodes.getY(count)!==y || nodes.getZ(count)!==step){
+      firstChanged=Math.min(firstChanged,count)
+      nodes.setXYZ(count,x,y,step)
+    }
+    count++
   }
   function select(camera:T.PerspectiveCamera,mirror=false){
     // vehicles.prepare has already updated this camera for the current pass.
@@ -319,12 +324,16 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(matrix,camera.coordinateSystem,camera.reversedDepth)
     count=0
+    firstChanged=nodes.count
     visit(LEVELS-1,0,0,camera.far)
     geometry.instanceCount=count
     mesh.visible=count>0
-    nodes.clearUpdateRanges()
-    nodes.addUpdateRange(0,count*3)
-    nodes.needsUpdate=true
+    if(firstChanged<count){
+      nodes.clearUpdateRanges()
+      nodes.addUpdateRange(firstChanged*3,(count-firstChanged)*3)
+      nodes.needsUpdate=true
+    }
+    return frustum
   }
   return {select,mesh,setNight(power:number){lamps.value=power*4.2},colors,details,get patches(){return count}}
 }

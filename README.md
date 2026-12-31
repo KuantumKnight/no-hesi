@@ -106,6 +106,12 @@ Traffic drivers have their own habits. The Prius saves fuel, the 190 E and truck
 
 **Speed and road motion** moves the body over bumps and expansion joints and widens the view by up to 6° above 100 km/h. It starts off if your system asks for reduced motion.
 
+**Adaptive tessellation** adds detail to bends, banked sections and guardrails on every preset. It switches to simpler geometry in the distance. [See the rendering and performance checks](docs/measurement.md#road-tessellation-motion-blur-and-fps).
+
+**Motion blur** in Driving settings offers Off, Subtle, Natural and Strong on every preset. Auto picks Subtle for High, Natural for Ultra and Off for Performance, Balanced and Native. Turn on **Speed and road motion** to enable the control. The effect fades near the center of the view and protects the dashboard. [Compare High at 198 km/h with blur Off (top) and Strong (bottom)](docs/motion-comparison.jpg).
+
+**Show FPS** puts a small frame counter in the top right while driving. It starts after half a second and hides when you pause. Both the counter and motion blur preferences persist on this browser.
+
 When reversing, use the accelerator to stop and shift forward. The game pauses on focus loss. The top-right button toggles fullscreen. The settings button opens car selection, sky, graphics, volume, cockpit field of view and credits. The settings panel also shows the renderer and any GPU information exposed by the browser.
 
 - **Ultra** renders at up to 125% of each physical viewport dimension with a 4.10 million pixel budget. It uses temporal upscaling, bloom and motion blur, with more detailed ambient occlusion and longer reflections. [Start at the forest on Rocha Summit](http://127.0.0.1:4173/?quality=ultra&car=911&start=6220&route=1).
@@ -131,14 +137,15 @@ Run the following from the repository root. `npm test` uses Node's built-in Type
 | `node scripts/play.mjs --check` | Start a separate production preview and check the NVIDIA launch path, audio and throttle in headless Chrome |
 | `node scripts/play.mjs --integrated --check` | Check Intel WebGPU, starting graphics preset, throttle and sound on the test laptop |
 | `node scripts/intel-views.mjs after before` | Compare ten deterministic Intel views with an existing `before` set |
-| `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations. Use `HIGH=1` with `SWAPS=1` to check High and Native buffer release |
+| `node scripts/memory.mjs after` | Count Intel 911 GPU allocations. Set `SWAPS=1` to cycle the garage and `UPLOADS=1` to count vertex uploads at three locations. Use `HIGH=1` or `QUALITY=ultra` with `SWAPS=1` to check buffer release when switching to Native |
+| `node scripts/motion.mjs` | Compare matched moving frames and verify FPS, settings persistence and rain against the production preview. Repeat with `DEFAULT_GPU=1` for Performance and Native |
 | `node scripts/check.mjs` | Start, drive, capture three cameras, pause and resume against the dev server |
 | `node scripts/clusters.mjs` | Check all five cockpit displays against the dev server at idle, speed, shifts, limiter and reverse |
 | `node scripts/garage.mjs` | Test paint, switching, three cameras, reset and resume. Set `CAR` to wing, competition, rx8, supra or 911 |
 | `node scripts/lighting.mjs` | Compare sun on and off, check tunnel isolation and step through five scales. Set `HIGH=1` to verify full-resolution rendering, adaptive effects and switching to Native and back |
 | `node scripts/lights.mjs` | Capture all sixteen cars before and during braking. Set `HIGH=1` and `STATION=26150` to cover transmissive glass and lamps on High in the tunnel |
 | `node scripts/plates.mjs` | Check the garage shortcut, all five player cars, all 11 traffic models and tunnel lighting on the production preview. Set `DEFAULT_GPU=1` for Performance |
-| `npm run bench` | Timed driving on the production preview. Set `CAR=911` and `TAPE=1` for repeatable controls, or `FIXED=1` to lock resolution |
+| `npm run bench` | Timed driving on the production preview. Set `CAR=911` and `TAPE=1` for repeatable controls, `FIXED=1` to lock resolution or `BLUR=off` to isolate the shutter cost |
 | `node scripts/lap.mjs` | Run an entire loop with a headless test driver. Set `MODEL` to 0 through 4 in garage order |
 | `node scripts/handling.mjs` | Test keyboard and simulated stick reversals in Chrome and capture a passing racer |
 | `node scripts/steering.mjs` | Measure keyboard pulses and sustained half-stick steering in all five cars |

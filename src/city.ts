@@ -461,30 +461,46 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
       const mesh=new T.InstancedMesh(g,material,spots.length)
       mesh.count=0
       mesh.castShadow=i===0
+      mesh.frustumCulled=false
       mesh.receiveShadow=true
       mesh.renderOrder=1
       scene.add(mesh)
       return mesh
     })
     const matrices=spots.map(s=>transform(s).clone())
-    return (eye:T.Vector3)=>{
-      for(const mesh of levels)mesh.count=0
+    const bounds=matrices.map(m=>geometry.boundingSphere!.clone().applyMatrix4(m))
+    const groups=levels.map(mesh=>({mesh,candidates:[] as number[],slots:new Int32Array(spots.length).fill(-1)}))
+    function update(eye:T.Vector3){
+      for(const group of groups)group.candidates.length=0
       for(let i=0;i<spots.length;i++){
         const [x,y,z,,size=1]=spots[i],r=radius*size
         const d2=(x-eye.x)**2+(y-eye.y)**2+(z-eye.z)**2
         if(d2>(r*670)**2)continue
-        const m=levels[d2<Math.max(196,r*34)**2?0:d2<(r*125)**2?1:2]
-        m.setMatrixAt(m.count++,matrices[i])
+        groups[d2<Math.max(196,r*34)**2?0:d2<(r*125)**2?1:2].candidates.push(i)
       }
-      for(const mesh of levels){
-        mesh.visible=mesh.count>0
-        if(!mesh.visible)continue
-        mesh.computeBoundingSphere()
+    }
+    function select(frustum:T.Frustum){
+      for(const {mesh,candidates,slots} of groups){
+        // Keep every shadow caster. The main camera and mirrors need different distant rocks.
+        let count=0,first=slots.length
+        for(const i of candidates){
+          if(!mesh.castShadow && !frustum.intersectsSphere(bounds[i]))continue
+          if(slots[count]!==i){
+            if(count<first)first=count
+            mesh.setMatrixAt(count,matrices[i])
+            slots[count]=i
+          }
+          count++
+        }
+        mesh.count=count
+        mesh.visible=count>0
+        if(first===slots.length)continue
         mesh.instanceMatrix.clearUpdateRanges()
-        mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+        mesh.instanceMatrix.addUpdateRange(first*16,(count-first)*16)
         mesh.instanceMatrix.needsUpdate=true
       }
     }
+    return {update,select}
   })
   const rockEye=new T.Vector3(Infinity,0,0)
 
@@ -586,13 +602,14 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   const routes=Array.from({length:BOATS},(_,i)=>({e:[-2300,-3000,1200,-6300,2800,-600][i%6]+rand()*700,n:[-1150,-900,-3300,-600,-3000,-3400][i%6]-rand()*500,r:180+rand()*260,v:(4+rand()*7)*(i%2?1:-1),p:rand()*6}))
   return {
     park,clearance,
+    select(frustum:T.Frustum){for(const batch of rockBatches)batch.select(frustum)},
     setNight(power:number){night.value=power},
     // Compile both the main and mirror variants before the first city sightline.
     setWarming(on:boolean){walls.frustumCulled=roofs.frustumCulled=boxMesh.frustumCulled=sheds.frustumCulled=chimneys.frustumCulled=!on},
     update(t:number,eye:T.Vector3){
       if(rockEye.distanceToSquared(eye)>12*12){
         rockEye.copy(eye)
-        for(const select of rockBatches)select(eye)
+        for(const batch of rockBatches)batch.update(eye)
       }
       clock.value=t%3600
       for(const [mesh,reach] of nearby){
