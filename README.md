@@ -89,11 +89,11 @@ Set **Sky** and **Weather** separately. Rain costs you grip and brings the wiper
 | <img src="docs/media/competition.webp" alt="2021 BMW M4 Competition in Isle Green" width="240"> | **2021 BMW M4 Competition** · 8-speed RWD<br>Read speed on the left. The rev needle sweeps counterclockwise on the right. |
 | <img src="docs/media/rx8.webp" alt="Pandem Mazda RX-8 in Carmine" width="240"> | **Pandem Mazda RX-8** · 6-speed RWD<br>Right-hand drive, with a 9,000 RPM rotary. [Look inside on Rocha Summit.](docs/media/rotary.webp) |
 | <img src="docs/media/supra.webp" alt="VeilSide GR Supra in Ember" width="240"> | **VeilSide GR Supra** · 8-speed RWD<br>The rev arc wraps around the gear display and runs all the way to 7,400 RPM. |
-| <img src="docs/media/911.webp" alt="Porsche 911 in Glacier Silver" width="240"> | **Porsche 911** · 8-speed AWD<br>The blue tach sits between live estimates of acceleration and power. |
+| <img src="docs/media/911.webp" alt="Porsche 911 in Glacier Silver" width="240"> | **Porsche 911** · 8-speed AWD<br>The central tachometer shows speed and gear. Check the right dial for boost and oil temperature. |
 
 Hold <kbd>P</kbd> in the garage with settings closed. Look for **SRVS 33** on the Winged M4 and **SRI 46** on the Supra.
 
-[All five cockpits](docs/garage.jpg) · [Plate close-ups](docs/plates.png) · [Graphics presets](docs/guide.md#graphics-and-motion)
+[All five cockpits](docs/garage.jpg) · [Dashboard close-ups](docs/guide.md#cockpit-instruments) · [Plate close-ups](docs/plates.png) · [Graphics presets](docs/guide.md#graphics-and-motion)
 
 ## Under the hood
 

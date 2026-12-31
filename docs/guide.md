@@ -41,17 +41,15 @@ Of the 480 drivers in traffic, 16 race Aventadors and E46s, eight on each carria
 
 ## Cockpit instruments
 
-The digital speedometer reads road speed in km/h, including in reverse. Each tachometer follows engine RPM through downshifts and wheel slip. The automatic gearbox shows its current gear and switches to **R** in reverse.
+[Compare the five cockpit views on Meridian Coast](garage.jpg). Each close-up below comes from the corresponding driver's view. Speed is in km/h, and **R** indicates reverse.
 
-| Car | Where to look |
+| Instrument cluster | Where to look |
 | --- | --- |
-| M4 Winged | Twin analog dials, digital speed and a yellow gear number below the shift lights. The lights fill from both ends as revs climb. |
-| M4 Competition | Speed on the left, gear on the right and a counterclockwise rev scale. The navigation screen also shows RPM. |
-| RX-8 | Digital speed inside the 10,000 RPM dial, gear in the right pod and a red RPM display above the vents. |
-| GR Supra | Speed to the left of the rev arc and gear in the middle. The red sector continues beyond 7,000 to accommodate the game's 7,400 RPM tune. |
-| 911 | Speed and gear inside the blue tachometer. The side screens estimate acceleration from chassis motion and power from the torque curve and throttle. |
-
-The displays are drawn in code to fit the existing 3D models. The race trim, metric scales and shift cues follow the game tunes and reference interiors. The RX-8's fuel and temperature needles remain part of its original artwork.
+| <img src="media/wing-dash.webp" width="320" alt="Winged M4 in third gear at 89 km/h"> | **BMW M4 Winged** · Rocha Strait Bridge<br>The large number between the two rev scales is the gear. Speed sits below it. The shift lights fill from both ends as revs climb. |
+| <img src="media/competition-dash.webp" width="320" alt="M4 Competition showing 85 km/h to the left of the map"> | **2021 BMW M4 Competition** · Downtown<br>The map sits between the speedometer on the left and the counterclockwise rev scale on the right. Check the lower right for the gear. |
+| <img src="media/rx8-dash.webp" width="320" alt="RX-8 tachometer showing third gear and 115 km/h"> | **Pandem Mazda RX-8** · Rocha Summit<br>The center dial shows RPM, gear and digital speed. The outer needles show coolant temperature on the left and fuel on the right. |
+| <img src="media/supra-dash.webp" width="320" alt="GR Supra in fourth gear at 138 km/h with 1.6 bar of boost"> | **VeilSide GR Supra** · Harbor Front<br>The rev arc wraps around the gear number. Speed is on the left. Range, trip distance and boost are on the right. |
+| <img src="media/911-dash.webp" width="320" alt="911 tachometer showing 147 km/h and fourth gear"> | **Porsche 911** · Alpine Pass<br>Read speed and gear at the bottom of the central tachometer. The right dial shows boost and oil temperature. |
 
 ## Controls
 
