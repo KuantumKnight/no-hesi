@@ -340,6 +340,7 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
     roofMap.add(b.x,b.z,b.w,b.l,b.turn,b.y+b.h*.5,b.tint)
   const material=facades(terrain,night,skins,relief,economy,roofMap),unit=new T.BoxGeometry()
   const occluded=buildingOcclusion(boxes)
+  const facadesInView:T.InstancedMesh[]=[]
   const parking:ReturnType<typeof parkedCars>[]=[]
   function field(list:Box[],casts:boolean){
     const cells=new Map<string,Box[]>()
@@ -363,6 +364,12 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
       mesh.receiveShadow=true
       mesh.renderOrder=1
       mesh.computeBoundingSphere()
+      // Casters have separate depth batches. Off-camera buildings do not
+      // need to be submitted to either of the two colour passes.
+      if(economy){
+        mesh.computeBoundingBox()
+        facadesInView.push(mesh)
+      }
       scene.add(mesh)
     }
   }
@@ -755,6 +762,7 @@ export async function createCity(scene:T.Object3D,terrain:Terrain,economy:boolea
   return {
     park,clearance,roofs:roofMap,plantings,
     select(frustum:T.Frustum,volume:T.Sphere,temporal:boolean,eye:T.Vector3){
+      for(const mesh of facadesInView)mesh.visible=frustum.intersectsBox(mesh.boundingBox!)
       for(const batch of rockBatches)batch.select(frustum)
       for(const select of parking)select(frustum,volume,temporal,eye)
     },

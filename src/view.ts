@@ -21,6 +21,7 @@ import {atmosphere,cityGlow,createRanges} from './atmosphere.ts'
 import {createCoast} from './coast.ts'
 import {createCity} from './city.ts'
 import {cityShadows} from './cityVisibility.ts'
+import {routeWarmup} from './routeWarmup.ts'
 import {bakeStreets} from './streetLight.ts'
 import {SUNS,type Sky} from './suns.ts'
 import {distance,road} from './road.ts'
@@ -62,7 +63,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   }
   const [vehicles,highway,landscape,water,forest,city,hdr,ranges,coast,clouds]=await Promise.all([
     createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined,!!economy),
-    createHighway(world,terrain,compressed,casters),ground,createWater(world,terrain,!!economy),
+    createHighway(world,terrain,compressed,casters,!!economy),ground,createWater(world,terrain,!!economy),
     createForest(world,terrain,!!economy),createCity(world,terrain,!!economy,casters),new HDRLoader().loadAsync('/map/sky-day.hdr'),
     createRanges(world,ground.then(g=>g.colors)),createCoast(world,terrain,!!economy),panorama('day')
   ])
@@ -89,6 +90,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   // view and shadow pass, leaving the moving lights on the dynamic scene.
   for(const lamp of movingLights)scene.add(lamp)
   world.updateMatrixWorld=()=>{}
+  const warmRoutes=economy && device?routeWarmup(world):null
+  let warming=false
   // Turn each panorama until its own sun stands where the key light comes from.
   function facing(map:T.DataTexture,sky:Sky){
     const {data,width,height}=map.image as unknown as {data:Uint16Array,width:number,height:number}
@@ -290,9 +293,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   }
   function selectWorld(eye:T.PerspectiveCamera,mirror=false){
     const frustum=landscape.select(eye,mirror)
+    if(economy && !warming)highway.select(frustum,light.volume,mirror)
     city.select(frustum,light.volume,quality==='ultra',eye.position)
     ranges(frustum)
     forest.select(eye,mirror)
+    if(warming)warmRoutes?.(true)
   }
   function render(frame:Frame,mode:number,now:number,fov:number,lookX=0,lookY=0,adaptive=false,showcase?:Showcase) {
     const p=frame.player, t=frame.tick/120, intro=mode===-1
@@ -457,6 +462,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       advanced.render(amount,scale,mode)
     }else renderer.render(scene,camera)
     if(!cinematic() && (mode===0?glassIsWet():lens.wet))keepFrame(renderer)
+    if(warming)warmRoutes?.(false)
     lastMode=mode
     previousTime=now
     if(probe)timer.end().then(r=>{
@@ -469,6 +475,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     return (now===lastMirror?1:0) | (instruments?2:0)
   }
   function setWarming(on:boolean,racers?:readonly {id:number,model:number}[]){
+    warming=on
     vehicles.setWarming(on,racers)
     city.setWarming(on)
     highway.setWarming(on)

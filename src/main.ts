@@ -179,7 +179,7 @@ async function main() {
     blur.options[0].textContent='Auto · '+automatic
     blur.disabled=!motion.checked
     view.resize(quality.value,!motion.checked || setting==='off'?0:setting==='strong'?6:setting==='natural'?3.5:1.8)
-    controller.reset()
+    controller.reset(!!view.economy && quality.value==='low')
     applied=1
     last=cpuMs=0
     resolution.disabled=quality.value==='native'
@@ -581,7 +581,12 @@ async function main() {
     }
     orbitStart=!active && view.drivingMode!==undefined && orbit.value==='sweep' && !document.hidden?performance.now():undefined
     menu.classList.toggle('sweeping',orbitStart!==undefined)
-    if(active)waitForRelease=!!activePad()?.buttons[0]?.pressed
+    if(active){
+      waitForRelease=!!activePad()?.buttons[0]?.pressed
+      // The pause menu renders at full quality. Restore the last driving
+      // budget before the first frame back on the road.
+      if(resolution.value==='auto' && !resolution.disabled)adapt(controller.scale)
+    }
     if(active)void audio.start().catch(e=>{console.error(e);status.textContent="Sound unavailable. Reload to retry."})
     else {
       audio.pause()

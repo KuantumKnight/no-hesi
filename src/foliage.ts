@@ -168,6 +168,10 @@ export function visiblePlants(patch:Patch,nearest:number){
   return lo
 }
 
+function closeCaster(data:Float32Array,k:number,eye:T.Vector3){
+  return (data[k]-eye.x)**2+(data[k+2]-eye.z)**2<200*200
+}
+
 // Keep tiles as CPU data. One resident buffer per view avoids resubmitting
 // dozens of independent meshes and materials every frame.
 function stream(scene:T.Object3D,mat:T.Material,layer:number){
@@ -180,7 +184,12 @@ function stream(scene:T.Object3D,mat:T.Material,layer:number){
   let buffer:T.InstancedInterleavedBuffer
   return (patches:Patch[],eye:T.Vector3)=>{
     let total=0
-    for(const p of patches)total+=p.count
+    // The directional light needs a tiny part of the streamed forest.
+    // Size the allocation for the actual caster set, not the entire tile.
+    for(const {data,count} of patches){
+      if(layer!==2){total+=count;continue}
+      for(let k=0;k<count*9;k+=9)if(closeCaster(data,k,eye))total++
+    }
     mesh.visible=total>0
     if(!total)return
     if(!buffer || total>buffer.count){
@@ -188,7 +197,8 @@ function stream(scene:T.Object3D,mat:T.Material,layer:number){
       const g=mesh.geometry=new T.InstancedBufferGeometry()
       // Static usage only uploads on version changes. Dynamic would resend
       // every tree for every frame, even when this view has not changed.
-      buffer=new T.InstancedInterleavedBuffer(new Float32Array(T.MathUtils.ceilPowerOfTwo(total)*9),9)
+      const capacity=T.MathUtils.ceilPowerOfTwo(layer===2?Math.max(512,total):total)
+      buffer=new T.InstancedInterleavedBuffer(new Float32Array(capacity*9),9)
       g.setAttribute('position',new T.BufferAttribute(quad,3))
       g.setAttribute('normal',new T.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1,0,0,1]),3))
       g.setIndex([0,1,2,0,2,3])
@@ -200,7 +210,7 @@ function stream(scene:T.Object3D,mat:T.Material,layer:number){
     for(const {data,count} of patches){
       if(layer===2){
         // The light camera covers only the immediate surroundings of the car.
-        for(let k=0;k<count*9;k+=9)if((data[k]-eye.x)**2+(data[k+2]-eye.z)**2<200*200){
+        for(let k=0;k<count*9;k+=9)if(closeCaster(data,k,eye)){
           for(let j=0;j<9;j++)buffer.array[used++]=data[k+j]
         }
       }else{

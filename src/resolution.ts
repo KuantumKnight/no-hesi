@@ -3,6 +3,7 @@ const budget=1000/60
 const full=16, minimum=12, windowMs=500
 
 export function createResolution(){
+  let responsive=false
   let level=full, settle=0, overloaded=0, healthy=0
   let probeAge=Infinity, probeDelay=0, failedLevel=0
   let frames=0, elapsed=0, worst=0, late=0, busy=0
@@ -17,7 +18,8 @@ export function createResolution(){
     overloaded=healthy=gpu=gpuSamples=gpuAge=0
   }
 
-  function reset(){
+  function reset(performancePreset=false){
+    responsive=performancePreset
     level=full
     settle=0
     probeAge=Infinity
@@ -60,6 +62,15 @@ export function createResolution(){
     worst=Math.max(worst,dt)
     if(dt>budget+1)late++
     if(cpuMs>budget*.9)busy++
+    // On integrated graphics a new stretch of forest can fill the GPU
+    // almost immediately. Check a short window for repeated misses before
+    // the normal half-second sample. Never react to a single shader hitch.
+    if(responsive && level>minimum && elapsed>=175 && frames>=7 && late>=4 &&
+      busy<frames/2 && (elapsed-worst)/(frames-1)>budget &&
+      (!gpuSamples || gpu>budget*.8)){
+      resize(Math.max(minimum,level-2))
+      return level/full
+    }
     if(elapsed<windowMs)return level/full
 
     // Ignore the worst hitch in every window. Count persistent misses as well
@@ -68,13 +79,14 @@ export function createResolution(){
     const misses=Math.max(0,late-1)/(frames-1)
     const timed=gpuSamples>=2
     const cpuBound=busy>=frames/2 && (!timed || gpu<budget)
-    const pressure=mean>budget+.6 || (misses>=.15 && mean>budget*.8)
+    const pressure=mean>budget+.6 || (misses>=.15 && mean>budget*.8) ||
+      (responsive && misses>=.1 && mean>budget*.75)
     // A new low device time warrants waiting for the next sample before
     // compromising image quality, even on a sparse timing stream.
     const slow=pressure && !cpuBound && !(gpuSamples>0 && gpu<budget*.7)
     overloaded=slow?overloaded+1:0
     probeAge+=elapsed
-    if(level>minimum && slow && (overloaded>=2 || mean>budget*1.3)){
+    if(level>minimum && slow && (responsive || overloaded>=2 || mean>budget*1.3)){
       // Pixel cost grows with area. Bound each cut to two steps so a short
       // spike in traffic cannot take a full-resolution scene to the floor.
       const estimate=Math.round(level*Math.sqrt(budget*.96/mean))

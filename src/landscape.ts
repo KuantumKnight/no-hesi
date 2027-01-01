@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {Fn,attribute,cameraPosition,exp,float,int,max,mix,mrt,normalize,positionPrevious,positionWorld,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
+import {Fn,If,attribute,cameraPosition,dFdx,dFdy,exp,float,int,max,mix,mrt,normalize,positionPrevious,positionWorld,smoothstep,step,texture,transformNormalToView,uniform,varying,vec2,vec3,vec4} from 'three/tsl'
 import {SUNS,type Sky} from './suns.ts'
 import {bayWidth,localStops,LENGTH,road,ROUTES,TUNNEL} from './road.ts'
 import {rainfall} from './weather.ts'
@@ -30,7 +30,10 @@ async function pixels(url:string){
   const c=new OffscreenCanvas(bitmap.width,bitmap.height).getContext('2d',{willReadFrequently:true})!
   c.drawImage(bitmap,0,0)
   bitmap.close()
-  return c.getImageData(0,0,c.canvas.width,c.canvas.height)
+  const image=c.getImageData(0,0,c.canvas.width,c.canvas.height)
+  // Free the staging surface before other map layers finish decoding.
+  c.canvas.width=0
+  return image
 }
 function plain(image:ImageData){
   const map=new T.DataTexture(new Uint8Array(image.data.buffer),image.width,image.height)
@@ -180,8 +183,8 @@ export async function layers(url:string,color:boolean){
 
 // The downtown street grid, shared with the buildings: block size and turn.
 export const STREETS={x:98,z:78,cos:Math.cos(.14),sin:Math.sin(.14)}
-// Quadtree over the height map. One 32 by 32 patch is drawn once per node, and
-// its vertices read their height on the GPU, so the whole map is a single draw.
+// Quadtree over the height map. A single instanced draw per pass reads
+// heights on the GPU for the 32 by 32 patch at each visible node.
 const PATCH=32
 export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:boolean){
   const [colors,details]=await Promise.all([layers('/map/ground-color.webp',true),layers('/map/ground-detail.webp',false)])
@@ -209,7 +212,8 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     return along.lessThan(-1).or(along.greaterThan(36))
       .or(lateral.greaterThan(16.6)).or(positionWorld.y.greaterThan(p.y+10))
   }
-  material.maskNode=outsidePortal(TUNNEL[0],1).and(outsidePortal(TUNNEL[1],-1))
+  const portalMask=outsidePortal(TUNNEL[0],1).and(outsidePortal(TUNNEL[1],-1))
+  if(!economy)material.maskNode=portalMask
   const node=attribute('node','vec3'),cell=node.xy.add(attribute('position','vec3').xy.mul(node.z)).min(GRID-1)
   const lift=texture(terrain.maps.height,cell.add(.5).div(GRID)).level(int(0)).r
   const skirt=attribute('position','vec3').z.mul(node.z).mul(5)
@@ -228,15 +232,39 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   const far=smoothstep(60,420,range)
   // Each layer mixes a close and a wide tiling, which hides the repetition.
   const pick=(map:T.DataArrayTexture,uv:T.Node<'vec2'>,layer:number)=>texture(map,uv).depth(int(layer))
-  const both=(map:T.DataArrayTexture,layer:number,near:number,wide:number)=>
-    mix(pick(map,vec2(world.div(near)),layer),pick(map,vec2(world.yx.div(wide)),layer),far.mul(.7).add(.18))
+  // Most fragments lie outside the snow, sand or exposed rock bands. Skip
+  // the entire pair of anisotropic lookups when its blend weight is zero.
+  // Compute UV gradients before branching so edge pixels keep their mip.
+  const both=(map:T.DataArrayTexture,layer:number,near:number,wide:number,weight?:T.Node<'float'>)=>{
+    const a=vec2(world.div(near)),b=vec2(world.yx.div(wide)),blend=far.mul(.7).add(.18)
+    if(!economy || !weight)return mix(pick(map,a,layer),pick(map,b,layer),blend)
+    return Fn(()=>{
+      const ax=dFdx(a).toVar(),ay=dFdy(a).toVar(),bx=dFdx(b).toVar(),by=dFdy(b).toVar()
+      const result=vec4(0).toVar()
+      If(weight.greaterThan(0),()=>{
+        result.assign(mix(pick(map,a,layer).grad(ax,ay),pick(map,b,layer).grad(bx,by),blend))
+      })
+      return result
+    })()
+  }
   const rockUV=(size:number)=>{
     // Project onto the steeper side so strata run level across a cliff.
     const side=smoothstep(.35,.65,slope.x.abs().div(slope.x.abs().add(slope.y.abs()).add(.001)))
     return {a:vec2(positionWorld.x.div(size),positionWorld.y.div(size)),b:vec2(positionWorld.z.div(size),positionWorld.y.div(size)),side}
   }
-  const cliff=(map:T.DataArrayTexture)=>{
+  const cliff=(map:T.DataArrayTexture,weight:T.Node<'float'>)=>{
     const n=rockUV(9),w=rockUV(47)
+    if(economy)return Fn(()=>{
+      const ax=dFdx(n.a).toVar(),ay=dFdy(n.a).toVar(),bx=dFdx(n.b).toVar(),by=dFdy(n.b).toVar()
+      const result=vec4(0).toVar()
+      If(weight.greaterThan(0),()=>{
+        const scale=9/47
+        const close=mix(pick(map,n.a,2).grad(ax,ay),pick(map,n.b,2).grad(bx,by),n.side)
+        const wide=mix(pick(map,w.a,2).grad(ax.mul(scale),ay.mul(scale)),pick(map,w.b,2).grad(bx.mul(scale),by.mul(scale)),w.side)
+        result.assign(mix(close,wide,far.mul(.65).add(.2)))
+      })
+      return result
+    })()
     const close=mix(pick(map,n.a,2),pick(map,n.b,2),n.side)
     return mix(close,mix(pick(map,w.a,2),pick(map,w.b,2),w.side),far.mul(.65).add(.2))
   }
@@ -244,16 +272,18 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   // Meadows drift between fresh green and sun-dried straw.
   const dry=smoothstep(.35,.75,pick(details,vec2(world.yx.div(610)),1).b.add(broad.sub(.5).mul(.6)))
   const grass=both(colors,0,5,61).rgb.mul(mix(vec3(.42,.84,.24),vec3(.8,.98,.4),dry)).mul(broad.mul(.6).add(.75))
-  const floor=both(colors,1,4,37).rgb.mul(vec3(.72,.82,.6))
-  const scree=both(colors,3,8,66).rgb.mul(.92)
-  const sand=both(colors,5,5,40).rgb
+  const floor=both(colors,1,4,37,classes.g).rgb.mul(vec3(.72,.82,.6))
+  const sand=both(colors,5,5,40,extra.b).rgb
   const steep=smoothstep(.86,.62,up),bare=max(classes.b,steep)
   // Pull the scanned sandstone towards the grey granite of this coast.
-  const scanned=mix(scree,cliff(colors).rgb,smoothstep(.9,.7,up))
+  const rock=smoothstep(.25,.72,bare.add(broad.sub(.5).mul(.5)))
+  const granite=smoothstep(.9,.7,up)
+  const scree=both(colors,3,8,66,max(rock,extra.r)).rgb.mul(.92)
+  const scanned=mix(scree,cliff(colors,granite).rgb,granite)
   const stone=mix(vec3(scanned.dot(vec3(.3,.55,.15))),scanned,.3).mul(vec3(1.22,1.2,1.2))
   const canopy=smoothstep(.14,.89,classes.g)
   let ground=mix(grass,floor,classes.g.mul(.86)).mul(mix(vec3(1),vec3(.34,.44,.33),canopy))
-  ground=mix(ground,stone,smoothstep(.25,.72,bare.add(broad.sub(.5).mul(.5))))
+  ground=mix(ground,stone,rock)
   ground=mix(ground,sand,extra.b)
   // City ground: the street grid, with lanes, kerb lines and crossings.
   const e=world.x.negate().sub(300),n=world.y.add(300)
@@ -291,12 +321,14 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   const lamps=uniform(0),pools=spot(da,db,19).add(spot(db,da,25)).mul(district).mul(bank.oneMinus()).mul(classes.a)
   material.emissiveNode=paved.add(.02).mul(vec3(1,.7,.42)).mul(pools).mul(lamps)
   // Snow settles in the hollows first and slides off steep faces.
-  const relief=both(details,4,6,44),hollow=pick(details,vec2(world.div(11)),2).b
+  const hollow=pick(details,vec2(world.div(11)),2).b
   const snow=smoothstep(.32,.62,classes.r.add(hollow.sub(.55).mul(.55)).sub(steep.mul(.5)))
-  const white=both(colors,4,6,44).rgb.mul(1.25).min(1).mul(vec3(.93,.965,1.02))
+  const relief=both(details,4,6,44,snow)
+  const white=both(colors,4,6,44,snow).rgb.mul(1.25).min(1).mul(vec3(.93,.965,1.02))
   const wet=extra.g.mul(.55).max(rainfall.mul(mix(float(.3),float(.62),extra.r)).mul(snow.oneMinus()))
   material.colorNode=mix(ground.mul(wet.oneMinus()),white,snow)
-  const bump=mix(mix(both(details,0,7,58),cliff(details),smoothstep(.35,.7,bare)),relief,snow)
+  const crags=smoothstep(.35,.7,bare)
+  const bump=mix(mix(both(details,0,7,58),cliff(details,crags),crags),relief,snow)
   material.roughnessNode=mix(bump.b.mul(.35).add(.62),float(.52),snow).sub(wet.mul(.5)).clamp(.2,1)
   const tilt=bump.rg.mul(2).sub(1).mul(economy?.6:mix(float(1),float(.55),far))
   // Rotate the detail into the slope well enough for a height field.
@@ -312,6 +344,23 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
   mesh.renderOrder=1
   mesh.matrixAutoUpdate=false
   scene.add(mesh)
+
+  // On integrated graphics the material can shade several mountain slopes
+  // behind the nearest one. Resolve visibility with the same patch vertices
+  // and portal cuts first, before sampling the ground and cliff textures.
+  const depth=economy?new T.Mesh(geometry,new T.MeshBasicNodeMaterial({
+    colorWrite:false,fog:false
+  })):null
+  if(depth){
+    depth.material.positionNode=material.positionNode
+    depth.material.maskNode=portalMask
+    depth.material.colorNode=vec4(0,0,0,1)
+    depth.frustumCulled=depth.matrixAutoUpdate=false
+    depth.renderOrder=0
+    scene.add(depth)
+    material.depthFunc=T.EqualDepth
+    material.depthWrite=false
+  }
 
   // Height bounds per node, from the finest patches up.
   const LEVELS=Math.log2(GRID/PATCH)+1
@@ -342,7 +391,11 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     const range=box.distanceToPoint(eye)
     if(range>limit || !frustum.intersectsBox(box))return
     if(level && range<m*detail){
-      for(let y=0;y<2;y++)for(let x=0;x<2;x++)visit(level-1,i*2+x,j*2+y,limit)
+      // Visit the nearest quadrant first so early depth tests also work
+      // within the instanced draw. Keep the original order on dedicated GPUs.
+      const nearX=economy && eye.x<-west-m*.5?1:0
+      const nearY=economy && eye.z>south+m*.5?1:0
+      for(let y=0;y<2;y++)for(let x=0;x<2;x++)visit(level-1,i*2+(x^nearX),j*2+(y^nearY),limit)
       return
     }
     if(count===nodes.count)return
@@ -366,6 +419,7 @@ export async function createLandscape(scene:T.Object3D,terrain:Terrain,economy:b
     const grew=count>geometry.instanceCount
     geometry.instanceCount=count
     mesh.visible=count>0
+    if(depth)depth.visible=mesh.visible
     if(count && (changed || grew)){
       // A mirror, cockpit and garage can all select tiles before the GPU
       // consumes an update. The CPU's unchanged prefix can still contain
