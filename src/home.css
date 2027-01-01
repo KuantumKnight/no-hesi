@@ -91,7 +91,7 @@
 @keyframes reveal-right {from {translate:var(--right-slide) 0}}
 @media(prefers-reduced-motion:no-preference) {
   #menu.sweeping[data-panel=home] {
-    --left-slide:32.1vw;--right-slide:24.6vw;--reveal:220ms cubic-bezier(.16,.78,.2,1);
+    --left-slide:32.1vw;--right-slide:24.6vw;--reveal:var(--reveal-ms,220ms) cubic-bezier(.16,.78,.2,1);
   }
   #menu.sweeping[data-panel=home]::before,
   #menu.sweeping[data-panel=home] :is(.brand,#mode,#board,#quickDrive) {
@@ -127,4 +127,67 @@
   #quickDrive,#world {font-size:calc(var(--u) * 1.7);bottom:max(3vh,env(safe-area-inset-bottom));min-height:44px}
   #quickDrive {left:var(--inset)}
   #world {max-width:49vw}
+}
+
+/* Match the three actions printed behind the car. The half-frame is
+   960 × 1080, centred vertically and inset on panoramic displays. */
+@media (aspect-ratio > 1/1) {
+  #menu[data-panel=home]:not([data-livery=classic]) {
+    --u:min(1vw,1.77777778vh);
+    --outer:calc(2.5 * var(--u));
+    --ink:#031b15;--accent:#ff610b;--left-slide:50vw;
+    &[data-livery=rally] {--ink:#fff;--accent:#ffda04}
+    &[data-livery=time] {--ink:#090a0b;--accent:#ff321c}
+    &::before,&::after {content:none}
+    & :is(#mode,#snapshot) {position:absolute;opacity:0;pointer-events:none}
+    & .brand {
+      left:var(--outer);top:4vh;width:calc(14 * var(--u));aspect-ratio:370/105;
+      background:url('./hesi.svg') center/contain no-repeat;
+      font-size:0;transform:none;pointer-events:none;
+    }
+    & .brand img {display:none}
+    &[data-paused] #scoreTitle {position:absolute;opacity:0}
+    &:not([data-paused]) #scoreTitle {position:absolute;top:100%;right:0;font-size:calc(1.7 * var(--u));white-space:nowrap}
+    & #board {
+      left:calc((100vw - 100 * var(--u)) * .28);top:50%;
+      width:calc(50 * var(--u));height:calc(56.25 * var(--u));transform:translateY(-50%);
+      pointer-events:none;animation:none;
+    }
+    & #board .tile {
+      position:absolute;left:0;width:32%;
+      pointer-events:auto;opacity:0;cursor:pointer;
+    }
+    & #board #drive {top:21%;height:25%;width:74%;clip-path:polygon(0 18%,100% 0,100% 82%,0 100%)}
+    &:not([data-paused]) #board #drive {width:49%}
+    & #board #collection {top:42%;height:18%;width:64%;clip-path:polygon(0 22%,100% 0,100% 78%,0 100%)}
+    & #board #config {top:57%;height:16%;width:52%;clip-path:polygon(0 20%,100% 0,100% 80%,0 100%)}
+    & #board #drive:disabled {opacity:1;clip-path:none;top:82%;height:9%;font-size:calc(2.5 * var(--u))}
+    & #board #drive:disabled::before,& #board #drive:disabled::after {display:none}
+    & #board #drive:disabled span {left:2vw;transform:none;background:#090a0b;color:white;padding:.2em .4em}
+    & #run {
+      right:var(--outer);top:3.6vh;flex-direction:row;
+      font-family:Anton,Impact,sans-serif;gap:calc(.55 * var(--u));filter:drop-shadow(-.055em .075em 0 #050710);
+    }
+    & :is(#scoreValue,#scoreCombo,#scoreTitle) {
+      font-size:calc(26 * var(--u) / var(--digits,6));letter-spacing:0;
+      transform:skewX(-10deg);-webkit-text-stroke:calc(.45 * var(--u)) #050710;paint-order:stroke fill;
+    }
+    & #scoreCombo {font-size:calc(3.55 * var(--u));color:var(--accent);margin:0}
+    &:not([data-paused]) #scoreTitle {margin-top:.3em;font-family:Title,Impact,sans-serif;-webkit-text-stroke:calc(.38 * var(--u)) #050710}
+    & #world {
+      left:var(--outer);right:auto;bottom:3.8vh;gap:.6em;text-align:left;transform:none;
+      color:#fff;background:#090a0b;padding:.38em .72em .38em .42em;
+      text-transform:uppercase;font:max(14px,calc(1.4 * var(--u)))/1 Title,Impact,sans-serif;letter-spacing:.035em;
+    }
+    & #world::before {content:'M';padding:.14em .27em;color:#090a0b;background:white;font-family:Barlow,sans-serif}
+    & #world:hover b {text-decoration:underline;text-underline-offset:.2em}
+    & #quickDrive {
+      left:auto;right:var(--outer);bottom:3.8vh;padding:.38em .72em .38em .42em;
+      background:#090a0b;color:white;text-transform:uppercase;font:max(14px,calc(1.4 * var(--u)))/1 Title,Impact,sans-serif;letter-spacing:.035em;
+    }
+    & #quickDrive kbd {font:1em/1 Barlow,sans-serif;color:#090a0b;background:white;padding:.14em .27em;border:0;border-radius:0}
+    & #quickDrive:hover {color:white;text-decoration:underline;text-underline-offset:.25em}
+    &.sweeping #world {animation:reveal-left var(--reveal)}
+    &.sweeping #quickDrive {animation:reveal-right var(--reveal)}
+  }
 }

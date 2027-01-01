@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 800">
+  <defs>
+    <!-- Slab lettering for the loading sweep. -->
+    <path id="word" fill-rule="evenodd" stroke-linejoin="round" paint-order="stroke" stroke-width="2.1"
+      d="M0 0H6V3H5V13H7V10H10V16H0V13H1V3H0Z
+         M11 2L13 0H19L21 2V14L19 16H13L11 14ZM14.7 3.1V12.9H17.3V3.1Z
+         M22 16V13H22.8L25 0H29L31.3 13H32V16H27.7V13H28.1L27.9 11.5H26.1L25.9 13H26.4V16ZM26.2 8.8H27.8L27 3.9Z
+         M33 0H41L43 2V14L41 16H33V13H33.7V3H33ZM37.4 3.1V12.9H39.4V3.1Z
+         M44 0H50V3H48.8V13H50V16H44V13H45.2V3H44Z
+         M51 0H54.8L57.8 8V3H57V0H61V3H60.6V16H57L54.3 8V13H55V16H51V13H51.4V3H51Z
+         M62 2L64 0H70L72 2V5H68.5V3.2H65.6V12.8H68.5V10H67V7.1H72V14L70 16H64L62 14Z"/>
+    <radialGradient id="ceramic">
+      <stop offset=".6" stop-color="#3d4144"/><stop offset=".68" stop-color="#767b80"/>
+      <stop offset=".7" stop-color="#929598"/><stop offset=".84" stop-color="#686f73"/>
+      <stop offset=".96" stop-color="#9ca2a5"/><stop offset="1" stop-color="#626468"/>
+    </radialGradient>
+    <linearGradient id="steel" x2=".8" y2=".9">
+      <stop stop-color="#fff"/><stop offset=".29" stop-color="#c5ccd3"/>
+      <stop offset=".3" stop-color="#47484a"/><stop offset=".55" stop-color="#171819"/>
+      <stop offset=".81" stop-color="#b6bec7"/><stop offset="1" stop-color="#54575e"/>
+    </linearGradient>
+    <linearGradient id="lacquer" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ff967b"/><stop offset=".12" stop-color="#ff290e"/>
+      <stop offset=".6" stop-color="#ed1d05"/><stop offset=".83" stop-color="#bf1200"/>
+      <stop offset="1" stop-color="#5c0c03"/>
+    </linearGradient>
+    <g id="drill" stroke-linecap="round">
+      <path d="M0-347Q9-314 39-276" stroke="#d8dde1" stroke-width="8" fill="none"/>
+      <path d="M-1-348Q7-316 37-278" stroke="#202223" stroke-width="8" fill="none"/>
+      <path d="M24-349h.1M35-326h.1M48-304h.1M64-281h.1M76-340h.1M85-318h.1M98-298h.1M109-277h.1"
+        stroke-width="12" stroke="#bdc0c2"/>
+      <path d="M24-351h.1M35-328h.1M48-306h.1M64-283h.1M76-342h.1M85-320h.1M98-300h.1M109-279h.1"
+        stroke-width="11" stroke="#131517"/>
+    </g>
+    <g id="sector">
+      <use xlink:href="#drill"/>
+      <use xlink:href="#drill" transform="rotate(22.5)"/>
+      <use xlink:href="#drill" transform="rotate(45)"/>
+      <use xlink:href="#drill" transform="rotate(67.5)"/>
+    </g>
+    <g id="bolt">
+      <circle r="17" fill="#060607" stroke="#373a40" stroke-width="2"/>
+      <circle r="13" fill="url(#steel)" stroke="#111" stroke-width="2"/>
+      <path d="M-8 0-4-7H4L8 0 4 7H-4Z" fill="#141519" stroke="#9a9da1" stroke-width="1.5"/>
+    </g>
+    <g id="lug">
+      <path d="M-47-177-38-219-19-251H19L38-219 47-177Z" fill="#1c1e21" stroke="#090a0b" stroke-width="5"/>
+      <path d="M-30-193-29-213-15-242H15L29-213 30-193Z" fill="#303235"/>
+      <use xlink:href="#bolt" y="-228"/>
+      <path d="M-37-229Q-61-228-86-214L-77-200-44-211Z" fill="#030404"/>
+    </g>
+    <g id="pair"><use xlink:href="#lug"/><use xlink:href="#lug" transform="rotate(36)"/></g>
+  </defs>
+  <g id="disc" transform="translate(400 400)" stroke="none">
+    <circle r="383" fill="#090a0b"/>
+    <circle r="374" fill="#2e3033" stroke="#a1a5a9" stroke-width="3"/>
+    <circle r="367" fill="none" stroke="#060608" stroke-width="9" stroke-dasharray="14 6"/>
+    <circle r="360" fill="url(#ceramic)" stroke="#d4d7da" stroke-width="2"/>
+    <g fill="none" stroke="#151618" opacity=".37">
+      <circle r="357" stroke-width="2"/><circle r="349"/><circle r="344"/>
+      <circle r="336"/><circle r="330" stroke-width="3"/><circle r="323"/>
+      <circle r="308"/><circle r="293"/><circle r="289"/><circle r="282" stroke-width="3"/>
+      <circle r="278"/><circle r="264"/><circle r="261" stroke-width="4"/>
+    </g>
+    <use xlink:href="#sector"/><use xlink:href="#sector" transform="rotate(90)"/>
+    <use xlink:href="#sector" transform="rotate(180)"/><use xlink:href="#sector" transform="rotate(270)"/>
+    <circle r="251" fill="#1b1c1f" stroke="#0a0a0c" stroke-width="8"/>
+    <circle r="240" fill="#101113" stroke="#62646a" stroke-width="2"/>
+    <use xlink:href="#pair"/><use xlink:href="#pair" transform="rotate(72)"/>
+    <use xlink:href="#pair" transform="rotate(144)"/><use xlink:href="#pair" transform="rotate(216)"/>
+    <use xlink:href="#pair" transform="rotate(288)"/>
+    <circle r="201" fill="#0e0f11" stroke="#070707" stroke-width="4"/>
+    <circle r="191" fill="none" stroke="#797d82" stroke-width="12" stroke-dasharray="1 7"/>
+    <circle r="178" fill="#222326" stroke="#4e5256" stroke-width="2"/>
+    <circle r="166" fill="#090a0b" stroke="#09090a" stroke-width="5"/>
+  </g>
+  <g id="caliper" transform="translate(400 400)">
+    <!-- The reflections and caliper stay fixed as the disc turns. -->
+    <path d="M-306-184A357 357 0 0 1-139-329L-99-235A256 256 0 0 0-219-131Z
+             M306 184A357 357 0 0 1 139 329L99 235A256 256 0 0 0 219 131Z" fill="#fff" opacity=".24" stroke="none"/>
+    <path d="M103-342A357 357 0 0 1 319-160L228-114A256 256 0 0 0 74-245Z" fill="#08090a" opacity=".25" stroke="none"/>
+    <circle r="157" fill="#090a0b" stroke="#fc2007" stroke-width="4"/>
+    <g transform="rotate(-116)" stroke-linejoin="round">
+      <path d="M-196-286-188-307Q0-420 187-327L205-282 166-205 142-200 114-190H-116L-172-213Z"
+        fill="#070809" stroke="#060607" stroke-width="12" opacity=".85"/>
+      <path d="M-193-315-175-341-102-367-82-363H82L102-367 175-341 193-315 182-254
+               146-216 102-216 79-202H-79L-102-216H-146L-182-254Z"
+        stroke="#140907" fill="#670d04" stroke-width="10"/>
+      <path d="M-189-316-171-335-121-359-91-357-70-371H70L91-357 121-359 171-335 189-316
+               171-265 145-243 109-241 82-220H-82L-109-241-145-243-171-265Z"
+        stroke="#ff3b19" fill="url(#lacquer)" stroke-width="3"/>
+      <path d="M-115-356-90-346-71-356H71L90-346 115-356 91-310 75-302H-75L-91-310Z"
+        fill="#9c0d00" stroke="#590904" stroke-width="4"/>
+      <path d="M-74-351H74L63-321H-63Z" fill="#180e0b" stroke="#ff4024" stroke-width="3"/>
+      <path d="M-62-336H62" stroke="url(#steel)" stroke-width="10"/>
+      <path d="M-32-350V-319M32-350V-319" stroke="#54575c" stroke-width="10"/>
+      <path d="M-34-350V-320M30-350V-320" stroke="#cfd0cb" stroke-width="3"/>
+      <path d="M-145-263-132-296-95-308-71-299H71L95-308 132-296 145-263 120-221 89-227 70-215H-70L-89-227-120-221Z"
+        fill="#fc2007" stroke="#b61704" stroke-width="3"/>
+      <path d="M-138-266-128-291-98-302-70-293H70L95-302 127-291 140-263 122-285 98-295 64-289H-64L-98-295-122-285Z"
+        fill="#ff9b71" stroke="none"/>
+      <path d="M-53-238-33-277H-17L-37-238ZM-27-238-7-277H9L-11-238ZM-1-238 19-277H50L14-238Z"
+        fill="white" stroke="none"/>
+      <use xlink:href="#bolt" x="-151" y="-316"/><use xlink:href="#bolt" x="151" y="-316"/>
+      <use xlink:href="#bolt" transform="translate(-96 -258) scale(.7)"/>
+      <use xlink:href="#bolt" transform="translate(96 -258) scale(.7)"/>
+    </g>
+  </g>
+</svg>

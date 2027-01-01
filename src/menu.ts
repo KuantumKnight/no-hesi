@@ -55,6 +55,7 @@ interface Actions {
   cycleView:()=>void
   travelTo:(index:number)=>void
   redraw:()=>void
+  highlight:()=>void
   location:()=>{s:number,route?:number}
 }
 
@@ -127,7 +128,9 @@ export function createMenu(actions:Actions) {
   }
 
   function mark(selected:HTMLElement){
+    if(selected.hasAttribute('data-active'))return
     for(const item of home)item.toggleAttribute('data-active',selected===item)
+    actions.highlight()
   }
   for(const tile of home){
     tile.addEventListener('pointerenter',()=>{if(panel==='home')mark(tile)})
@@ -289,5 +292,6 @@ export function createMenu(actions:Actions) {
     return nearestStart(s,route)
   }
   return {close,reset:()=>setPanel('home'),car,camera,weather,gamepad,navigation,destination,
+    get selection(){return home.findIndex(tile=>tile.hasAttribute('data-active'))},
     get panel(){return panel}}
 }

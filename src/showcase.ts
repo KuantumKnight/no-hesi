@@ -1,13 +1,13 @@
 import {specs} from './dynamics.ts'
-import {EDGE,LANES} from './road.ts'
+import {LANES} from './road.ts'
 import type {Player} from './types.ts'
 
 // Same order as the Driving camera selector. Capture the choice on pause so
 // changing the next driving view in Settings can't redirect a move in flight.
 export const PAUSE_MOVES=[
-  {from:'cockpit',duration:900},
-  {from:'chase',duration:850},
-  {from:'hood',duration:800}
+  {from:'cockpit',duration:900,reveal:220},
+  {from:'chase',duration:850,reveal:220},
+  {from:'hood',duration:800,reveal:220}
 ] as const
 
 export interface Showcase {
@@ -17,6 +17,7 @@ export interface Showcase {
   portrait: boolean
   detail: boolean
   settings?: boolean
+  poster?: {livery:string,selection:number,reveal:number,view:Showcase['from']|'launch'}
 }
 export interface CameraMount {
   x:number
@@ -48,13 +49,15 @@ export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showc
   const {portrait,front,detail,settings,from}=shot
   const t=front && mount?shot.progress:1
   const side=p.d>=LANES[1]-.15?1:-1
-  const reach=front||detail?l*2.78:7.6
-  // The hood move crosses the grille only if there's space on the far side.
-  const cross=p.d>EDGE[0]+2.5 && p.d<EDGE[1]-2.5
-  const quarter=from==='hood' && cross ? -.22 : from==='cockpit' ? .4 : .32
-  const finish=side*(front?Math.PI-(detail?.62:quarter):detail?.56:0)
+  const sidePanels=settings || detail
+  const poster=shot.poster && !sidePanels && !portrait
+  const reach=front||detail||poster?l*2.78:7.6
+  // Each front view stops on the side with room to swing out. The bonnet
+  // stops earliest, with the near headlight and flank still in view.
+  const quarter={hood:.48,cockpit:.4,chase:.32}[from]
+  const finish=side*(front?Math.PI-(detail?.62:quarter):detail?.56:poster?.44:0)
   const restingHeight={chase:.8,cockpit:.68,hood:.6}
-  const low=front ? (detail?1.07:restingHeight[from]) : (detail?1.32:2.68)
+  const low=front ? (detail?1.07:restingHeight[from]) : (detail?1.32:poster?1.02:2.68)
 
   let angle=finish,radius=reach,y=low,aimY=.77
   let x=reach*Math.sin(finish),z=-reach*Math.cos(finish)
@@ -86,8 +89,7 @@ export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showc
       radius=Math.hypot(x,focus-z)
       handoff=ease(0,.21,t)
     }else{
-      // Fan out over the front wheel instead of going back to the tail.
-      // The lens follows the hood seam, then sweeps across the nose.
+      // Follow the hood seam out over the wheel and settle on this fender.
       const out=ease(0,.49,t)
       const bearing=mix(side*Math.PI/2,finish,arc.turn)
       const arm=mix(4.15,reach,ease(.24,.86,t))
@@ -115,12 +117,13 @@ export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showc
   const end=bounds(finish,reach)
   // Settings and Change Car share the same opening between the panels.
   // Move the car into it with the lens, preserving each view's angle.
-  const sidePanels=settings || detail
-  const width=sidePanels
+  const facesLeft=front && Math.sin(finish)>0
+  const width=poster ? Math.min(facesLeft ? .69 : .614, (facesLeft ? 1.23 : 1.09)/aspect) : sidePanels
     ? (portrait ? Math.min(.73,(front ? .36 : .31)/aspect) : Math.min(.30,.53/aspect))
     : (portrait ? Math.min(.88,.54/aspect) : Math.min(.36,.62/aspect))
   const startLens=Math.tan((mount?.fov??59)*Math.PI/360)
-  const target=!detail && !portrait && !front && !settings?Math.tan(59*Math.PI/360):Math.max(detail?.255:.37,end.span/width)
+  const minLens=poster ? .213 : detail ? .255 : .37
+  const target=!poster && !detail && !portrait && !front && !settings?Math.tan(59*Math.PI/360):Math.max(minLens,end.span/width)
   // Anticipate the extra width of the side view on tall screens. Fitting
   // individual corners every frame causes an abrupt lens change mid-turn.
   const sideDistance=from==='chase'?(7.2+reach)*.5-1.38:from==='cockpit'?5.25:5.05
@@ -130,8 +133,11 @@ export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showc
   const tangent=t===1?target:mix(mix(startLens,sideLens,open),target,zoom)
   const framed=from==='chase'?ease(0,.16,t):ease(.38,.58,t)
   const current=t>=1?end:bounds(angle,Math.max(4.15,radius))
-  const centerX=portrait ? .5 : sidePanels ? .405 : .517
-  const centerY=sidePanels ? (portrait ? .192 : .57) : (portrait ? .371 : front ? .626 : .65)
+  // Let the nose cross the racing stripes while leaving the actions at left clear.
+  const panelAxis=.5-.095*Math.min(1,(16/9)/aspect)
+  const centerX=poster ? (facesLeft ? .608 : .65) : portrait ? .5 : sidePanels ? panelAxis : .517
+  // With the nose facing right the roof is next to the E in RESUME.
+  const centerY=poster ? (front ? .586 : .549) : sidePanels ? (portrait ? .192 : .57) : (portrait ? .371 : front ? .626 : .65)
   const offsetX=(.5-centerX)*zoom+current.center/tangent*framed*(portrait?1:zoom)
   const offsetY=(.5-centerY)*(from==='chase'?drop:ease(.32,.95,t))
   return {x,y,z,aimX:x-radius*Math.sin(angle),aimY,aimZ:z+radius*Math.cos(angle),

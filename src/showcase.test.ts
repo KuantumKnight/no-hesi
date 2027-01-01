@@ -17,8 +17,9 @@ const frame=(from:View,progress:number,mount=mounts[from])=>
   showcaseShot(car,16/9,{...home,from,progress},mount)
 
 test('all three moves leave the live mount and descend without any upward excursion',()=>{
-  for(const {from,duration} of PAUSE_MOVES){
-    assert(duration>=750 && duration<=950)
+  for(const {from,duration,reveal} of PAUSE_MOVES){
+    assert.equal(duration,{cockpit:900,chase:850,hood:800}[from])
+    assert(reveal>0 && reveal<=.3*duration)
     const mount=mounts[from],start=frame(from,0),end=frame(from,1)
     for(const key of ['x','y','z','fov'] as const)close(start[key],mount[key])
     close(start.handoff,0)
@@ -66,12 +67,26 @@ test('cockpit clears the door, hood tracks the fender, chase stays behind the ta
   assert(cockpit.x>1 && cockpit.z<.1)
   assert(hood.x>1 && hood.z>1)
   assert(chase.z<-6)
-  assert(frame('hood',1).x<0 && frame('cockpit',1).x>0)
+  assert(frame('hood',1).x>0 && frame('cockpit',1).x>0)
   for(const d of [EDGE[0]+1,EDGE[1]-1]){
     for(const {from} of PAUSE_MOVES){
       const c=showcaseShot({...car,d},16/9,{...home,from,progress:1})
       assert(d-c.x>EDGE[0] && d-c.x<EDGE[1])
     }
+  }
+})
+
+test('bonnet camera stays on the exit side of the car all the way to the front quarter',()=>{
+  for(const model of specs.keys())for(const d of [EDGE[0]+1,...LANES,EDGE[1]-1]){
+    const at=(progress:number)=>showcaseShot({model,d},16/9,{...home,from:'hood',progress},mounts.hood)
+    const side=Math.sign(at(.25).x)
+    for(let i=30;i<=120;i++){
+      const {x,z}=at(i/120)
+      assert(x*side>specs[model].halfWidth && z>0)
+      assert(d-x>EDGE[0] && d-x<EDGE[1])
+    }
+    const end=at(1)
+    assert(side*end.x>specs[model].halfWidth*2 && end.z>specs[model].halfLength)
   }
 })
 
@@ -110,6 +125,30 @@ test('all cars fit between the wider panels in Settings and Change Car',()=>{
         const u=.5-offsetX+(dx*z-dz*x)/(r*r-dx*x-dz*z)/(2*halfPlane)
         assert(portrait?u>.12 && u<.88:u>.25 && u<.56)
       }
+    }
+  }
+})
+
+test('the racing poster keeps the car in frame and clears the left controls from both sides',()=>{
+  const poster={livery:'time',selection:0,reveal:1,view:'cockpit' as const}
+  for(const model of specs.keys())for(const d of LANES)for(const {from} of PAUSE_MOVES){
+    const {halfWidth:w,halfLength:l}=specs[model]
+    for(const aspect of [1.05,4/3,16/9,21/9,32/9]){
+      const car={model,d},shot={...home,from,poster,progress:1}
+      const result=showcaseShot(car,aspect,shot)
+      assert.deepEqual(result,showcaseShot(car,aspect,shot,mounts[from]))
+      const {x,z,offsetX,fov}=result
+      const r=Math.hypot(x,z),halfPlane=Math.tan(fov*Math.PI/360)*aspect
+      const corners=[]
+      for(const dx of [-w,w])for(const dz of [-l,l]){
+        corners.push(.5-offsetX+(dx*z-dz*x)/(r*r-dx*x-dz*z)/(2*halfPlane))
+      }
+      assert(Math.max(...corners)<.99)
+      assert(Math.min(...corners)>(x>0?.18:.33))
+      const start=showcaseShot(car,aspect,{...shot,progress:0},mounts[from])
+      close(start.offsetX,0)
+      close(start.offsetY,0)
+      close(start.fov,mounts[from].fov)
     }
   }
 })

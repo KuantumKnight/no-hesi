@@ -1,0 +1,383 @@
+/* Each side is measured against a 16:9 frame. Additional width opens up
+   the road between them. The car and paint controls share the same axis. */
+@media (aspect-ratio>1/1) {
+#menu:not([data-panel=home]),#atlas {
+  --ink:#090a0b;
+  --red:#fc2007;
+  --paper:#f7f7f3;
+  --snap:cubic-bezier(.17,.86,.24,1.13);
+  --rule:1px solid #ffffff36;
+  --dash:Title,Impact,sans-serif;
+}
+#menu:not([data-panel=home]) {
+  --navy:var(--ink);
+  --mint:var(--red);
+  --u:min(1vw,1.77777778vh);
+  --inset:max(calc(2.5 * var(--u)),env(safe-area-inset-left));
+  --outer:max(calc(2.5 * var(--u)),env(safe-area-inset-right));
+  --dock:max(3.5vh,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent 78%,#07070891);
+}
+#menu:not([data-panel=home])::before {
+  width:calc(32 * var(--u));
+  clip-path:polygon(0 0,100% 0,54% 100%,0 100%);
+  background:
+    linear-gradient(30deg,transparent 84%,var(--red) 84% 89%,transparent 89% 90.5%,var(--ink) 90.5% 92%,transparent 92%) top right / 100% 78% no-repeat,
+    linear-gradient(#f7f7f3e0,#f7f7f3f2 55%,#f7f7f3cb),
+    url('/menu/city.webp') center 65%/cover,var(--paper);
+  background-blend-mode:normal,normal,luminosity,normal;
+}
+#menu:not([data-panel=home])::after {
+  width:calc(43 * var(--u));
+  clip-path:polygon(10% 0,100% 0,100% 100%,0 100%);
+  background:
+    linear-gradient(160deg,transparent 80%,var(--red) 80% 95%,var(--ink) 95%) bottom right / 100% 38% no-repeat,
+    linear-gradient(#090a0bd4,#090a0bf4 50%,#090a0bbf),
+    url('/menu/motorway.webp') 55% center/cover,var(--ink);
+  background-blend-mode:normal,normal,luminosity,normal;
+}
+#menu:not([data-panel=home]) .brand {
+  left:var(--inset);top:4vh;
+  background:url('./hesi.svg') center/contain no-repeat;
+  width:calc(14 * var(--u));aspect-ratio:370/105;
+  font-size:0;transform:none;
+}
+#menu:not([data-panel=home]) .brand img {display:none}
+#menu:not([data-panel=home]) .utilities {gap:.54em}
+#menu:not([data-panel=home]) :is(.utilities,#garage)>button {
+  position:relative;isolation:isolate;
+  min-height:min(44px,10vh);min-width:44px;
+  transition:translate .15s var(--snap);
+}
+#menu:not([data-panel=home]) :is(.utilities,#garage)>button::before {
+  content:'';position:absolute;z-index:-1;inset:4% 1%;background:#29292a;transform:skew(-14deg)
+}
+#menu:not([data-panel=home]) :is(.utilities,#garage)>button:is(:hover,:focus-visible) {
+  color:white;translate:0 -2px;
+}
+#menu:not([data-panel=home]) :is(.utilities,#garage)>button:is(:hover,:focus-visible)::before,
+#menu:not([data-panel=home]) #mute[aria-pressed=true]::before {background:var(--red)}
+#menu:not([data-panel=home]) #climate {padding:0 1em;border:0;gap:.52em}
+#menu:not([data-panel=home]) #climate svg {color:inherit}
+#menu:not([data-panel=home]) #climate:not(:hover,:focus-visible)::before {background:var(--paper)}
+#menu:not([data-panel=home]) #climate:not(:hover,:focus-visible) {color:var(--ink)}
+
+/* A hard black keyline and a displaced red face carry the selection
+   out past the white wing. Keyboard focus can move ahead of the car. */
+#menu:not([data-panel=home]) .sections {top:18.2%;width:calc(26 * var(--u));color:var(--ink)}
+#menu :is(#settingsTitle,#collectionTitle) {
+  width:max-content;margin:0 0 2.4vh;gap:0;
+  padding:.18em 1.1em .22em var(--inset);
+  font-size:calc(2.62 * var(--u));letter-spacing:.02em;
+  transform-origin:left;transform:rotate(-3deg);color:white;
+  background:linear-gradient(112deg,var(--ink) calc(100% - .85em),transparent 0 calc(100% - .75em),
+    var(--red) 0 calc(100% - .48em),transparent 0 calc(100% - .38em),var(--red) 0);
+  clip-path:polygon(0 0,100% 0,calc(100% - .58em) 100%,0 100%);
+}
+#menu :is(#settingsTitle,#collectionTitle)::before {content:none}
+#menu :is(#categories,#lineup) button:not(#bindings) {
+  width:100%;height:min(10.65vh,6.4vw);
+  color:var(--ink);
+  font:calc(2.85 * var(--u))/1.1 Anton,Impact,sans-serif;
+  letter-spacing:0;outline:0;
+}
+#menu :is(#categories,#lineup) button:not(#bindings) span {
+  transform:rotate(-4deg) skewX(-10deg);
+  transition:transform .16s var(--snap),color .09s;
+  -webkit-text-stroke:.1em var(--paper);paint-order:stroke fill;
+}
+#menu :is(#categories,#lineup) button:not(#bindings):is(:hover,:focus-visible) span {
+  color:var(--red);text-decoration:none;
+  transform:translateX(.18em) rotate(-4deg) skewX(-10deg);
+}
+#menu :is(#categories,#lineup) button:is([aria-pressed=true],[aria-selected=true]):not(#bindings) span {
+  color:white;
+  -webkit-text-stroke:.15em var(--ink);
+  transform:translateX(1.05em) rotate(-4deg) skewX(-10deg);
+}
+#menu :is(#categories,#lineup) button:is([aria-pressed=true],[aria-selected=true]):not(#bindings) {
+  filter:drop-shadow(-.035em .045em var(--ink)) drop-shadow(-.065em .09em var(--red));
+}
+#menu :is(#categories,#lineup) button:not(#bindings)::before,
+#menu :is(#categories,#lineup) button:not(#bindings)::after {
+  content:'';position:absolute;inset:auto;left:var(--inset);z-index:1;
+  width:.96em;aspect-ratio:1;height:auto;
+  background:var(--ink);box-shadow:none;
+  clip-path:polygon(0 1%,100% 50%,0 99%);
+  transform:rotate(-4deg);transform-origin:center;opacity:0;
+}
+#menu :is(#categories,#lineup) button:not(#bindings)::after {
+  background:radial-gradient(circle at 32% 50%,var(--ink) 17%,var(--red) 19%);
+  scale:.73;translate:-.044em 0;
+}
+#menu :is(#categories,#lineup) :is([aria-pressed=true],[aria-selected=true]):not(#bindings)::before,
+#menu :is(#categories,#lineup) :is([aria-pressed=true],[aria-selected=true]):not(#bindings)::after {opacity:1}
+#menu #categories #bindings {
+  color:var(--ink);padding:.38em .72em;margin:3vh 0 0 var(--inset);
+  font-size:var(--control);letter-spacing:.025em;text-decoration:none;
+  transform:rotate(-4deg);background:var(--paper);
+}
+#menu #categories #bindings:is([aria-selected=true],:hover,:focus-visible) {
+  background:var(--ink);color:white;box-shadow:-.25em .25em var(--red)
+}
+
+/* Paint chips, Back and the primary action stay docked, even when the
+   controls need to scroll on a small display. */
+#menu:not([data-panel=home]) #garage {left:calc(50% - 9.5 * var(--u));gap:.65em;text-shadow:none}
+#menu:not([data-panel=home]) #garage>button::before {background:var(--ink)}
+#menu:not([data-panel=home]) #paintName {
+  transform:rotate(-2deg);letter-spacing:.015em;
+  -webkit-text-stroke:.18em var(--ink);paint-order:stroke fill;
+}
+#menu:not([data-panel=home]) #paints {gap:0;margin-top:.25em}
+#menu:not([data-panel=home]) #paints button {width:2.18em;height:1.72em}
+#menu:not([data-panel=home]) #paints button::before {
+  height:70%;width:82%;transition:transform .16s var(--snap);
+  box-shadow:0 0 0 3px var(--ink),inset 0 0 0 1px #ffffff4d;
+}
+#menu:not([data-panel=home]) #paints button:is(:hover,:focus-visible)::before {
+  transform:skewX(-17deg) translateY(-12%);box-shadow:0 0 0 2px white;
+}
+#menu:not([data-panel=home]) #paints button[aria-pressed=true]::before {
+  outline:2px solid white;outline-offset:0;
+  box-shadow:0 0 0 4px var(--ink),-3px 4px 0 4px var(--red);
+  transform:skewX(-17deg) scaleY(1.13) translateY(-5%);z-index:1;
+}
+#menu:not([data-panel=home]) :is(#config,#back) {
+  color:var(--ink);text-transform:uppercase;font:max(16px,calc(1.64 * var(--u))) var(--dash);
+  letter-spacing:.06em;
+}
+#menu:not([data-panel=home]) :is(#config,#back) kbd,#menu #hints kbd {
+  color:inherit;background:none;font:.88em Barlow,sans-serif;
+  border:.14em solid;border-radius:.2em;letter-spacing:0;
+}
+#menu:not([data-panel=home]) :is(#config,#back):focus-visible {outline-color:var(--ink)}
+#menu:not([data-panel=home]) #drive {
+  font-size:clamp(23px,calc(3.7 * var(--u)),110px);color:white;
+  transform:rotate(-4deg);gap:.22em;transform-origin:right;
+  filter:drop-shadow(-.08em .08em var(--ink));transition:transform .15s var(--snap);
+}
+#menu:not([data-panel=home]) #drive:is(:hover,:focus-visible) {color:white;transform:rotate(-4deg) scale(1.09)}
+#menu:not([data-panel=home]) #drive span {
+  -webkit-text-stroke:.14em var(--ink);paint-order:stroke fill;transform:none;
+}
+#menu:not([data-panel=home]) #drive::before {color:white}
+
+/* The current car, destination or view is cut into the leading strip. */
+#menu :is(#settings,#collectionPanel) .scroll {
+  /* Keep labels on the dark panel even when a short ultrawide window
+     switches the base layout back to a viewport-width rule. */
+  max-width:calc(37 * var(--u));
+  padding-left:var(--u);
+  overscroll-behavior:contain;
+  overflow-x:hidden;scrollbar-width:thin;
+}
+#menu #vehicle,#menu #settings section>.headline {
+  isolation:isolate;position:relative;
+  color:var(--ink);border:0;
+}
+#menu #vehicle::before,#menu #settings section>.headline::before {
+  content:'';position:absolute;inset:0;z-index:-1;
+  inset-inline:.45em;
+  transform:skewX(-10deg);
+  background:linear-gradient(90deg,var(--red) .36em,transparent .36em .52em,
+    var(--red) .52em .91em,transparent .91em 1.07em,var(--paper) 1.07em);
+  font-size:var(--control);
+}
+#menu #vehicle {
+  margin:0 0 .32em;padding:.23em .65em .29em .75em;
+  transform:none;line-height:1;letter-spacing:-.02em;
+}
+#menu #vehicle[data-long] {font-size:1.96em}
+#menu #settings section {container-type:inline-size}
+#menu #settings section>.headline {padding:.35em 1.55em .4em 2.15em;gap:0;margin-bottom:.35em}
+#menu #settings section>.headline::after {right:1.65em;bottom:1.32em;border-color:var(--ink)}
+#menu #settings .headline select {
+  color:inherit;background:none;
+  padding-block:.03em .08em;letter-spacing:-.015em;
+  padding-inline:0 .96em;transform:none;
+}
+#menu #settings #destination {font-size:min(2em,8.35cqi)}
+#menu #settings #car {font-size:min(2.3em,9.8cqi)}
+#menu #settings #car[data-long] {font-size:min(1.82em,7.52cqi)}
+#menu #settings .headline:has(select:enabled:hover)::after {border-color:var(--red)}
+#menu #settings .headline select:focus-visible {outline-color:var(--ink)}
+#menu #settings section>label:not(.headline) {padding-inline:.38em}
+#menu #settings select:is(:hover,:focus-visible):not(.headline *) {
+  color:white;background:#303032;
+}
+#menu #settings section>label:not(.headline):has(:focus-visible),#menu #settings .tuning:focus-within {
+  background:#ffffff0d;
+}
+#menu #settings input[type=checkbox]:not(:checked) {background:#434345}
+#menu #settings input[type=checkbox]:checked::after {background:var(--ink)}
+#menu #settings .tuning button {color:var(--paper)}
+#menu #settings .tuning>button:is(:hover,:focus-visible) {color:var(--red)}
+#menu #settings .slider button::before {background:#343435}
+#menu #settings .slider button:is(:hover,:focus-visible)::before {background:var(--red)}
+#menu .track::before {background:linear-gradient(90deg,var(--red) var(--fill),#454545 var(--fill))}
+#menu .track::after {box-shadow:-2px 2px 0 var(--ink)}
+#menu #settings .limits span,#menu #graphics,#menu .rpm,#menu #records {color:#cdcdce}
+#menu #settings #credits {color:var(--paper);text-decoration:underline var(--red);text-underline-offset:.34em}
+#menu #settings #credits:hover {text-decoration-thickness:3px}
+#menu #settings th {color:var(--paper);background:#303032}
+#menu #settings td:not(:first-child) {color:#dfdede}
+#menu #settings #controlsPanel tr:hover td {background:#ffffff10}
+#menu #overview canvas {filter:grayscale(1) contrast(1.12)}
+#menu #overview i {background:none;border:2px solid white;box-shadow:0 0 0 1px var(--ink)}
+#menu #overview button::after {background:var(--ink)}
+#menu #overview button:is([aria-pressed=true],:hover)::after {
+  background:var(--red);box-shadow:0 0 0 3px #fc200775;
+}
+#menu #openMap:is(:hover,:focus-visible) {color:var(--paper);text-decoration:underline var(--red) 3px;text-underline-offset:.25em}
+#menu #travel {font-size:1.28em;white-space:nowrap;color:white}
+#menu #travel:hover {color:var(--ink)}
+#menu #travel:focus-visible {outline-color:white}
+#menu #carDetails dl {border:none}
+#menu #carDetails dd,#menu #peakTorque {transform:none}
+#menu #torqueCurve {
+  background:repeating-linear-gradient(0deg,#ffffff25 0 1px,transparent 1px 25%);
+}
+#menu #torqueCurve::before {background:linear-gradient(103deg,var(--red) 87.5%,white 87.5%)}
+
+@media (max-width:960px) and (aspect-ratio>1/1) {
+  #menu:not([data-panel=home]) {--dock:max(2vh,env(safe-area-inset-bottom))}
+  #menu:not([data-panel=home])::after {width:45.5vw;clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
+  #menu:not([data-panel=home]) #garage {gap:.3em}
+  #menu:not([data-panel=home]) #paints button {width:clamp(18px,3vw,30px);height:1.46em}
+  #menu #vehicle,#menu #vehicle[data-long] {font-size:3.5vw;padding:.32em .8em .32em 1.32em}
+  #menu #vehicle[data-long] {font-size:2.94vw}
+  #menu #settings #quality,#menu #settings #camera {font-size:min(2.5em,12cqi)}
+  #menu #settings .headline::after {bottom:1.07em}
+}
+@media (max-height:510px) and (aspect-ratio>1/1) {
+  #menu:not([data-panel=home]) .sections {top:17%}
+  #menu:not([data-panel=home]) .utilities button {min-width:36px;height:34px}
+  #menu :is(#settingsTitle,#collectionTitle) {margin-bottom:1.2vh}
+  #menu #categories #bindings {margin-top:1vh}
+  #menu #vehicle {margin-bottom:0;padding-block:.18em}
+  #menu #torqueCurve {height:min(3.6em,11vh)}
+  #menu #settings section>.headline {flex-flow:column;align-items:flex-end;font-size:.86em}
+  #menu #settings section>.headline::after {top:auto;bottom:1.2em}
+  #menu #settings #travel {padding-inline:.78em}
+  #menu:not([data-panel=home]) #garage {gap:.16em}
+  #menu:not([data-panel=home]) #garage>button {min-width:32px;height:32px}
+}
+@media (max-height:370px) and (aspect-ratio>1/1) {
+  #menu #carDetails {font-size:12px}
+  #menu #carDetails dl>div {min-height:2.1em}
+  #menu #torqueCurve {margin-top:.3em}
+  #menu #peakTorque {font-size:1.75em}
+  #menu:not([data-panel=home]) #garage {bottom:2.6vh}
+  #menu:not([data-panel=home]) #paintName {font-size:1.1em}
+}
+
+/* The relief and legend use the same road colors as draw() in atlas.ts.
+   Keep the canvas rectangular: its hit testing uses the rendered size. */
+#atlas {
+  --map-size:clamp(14px,min(1.32vw,2.08vh),26px);
+  --map-pad:1.25em;
+  color:var(--paper);background:var(--ink);
+  width:min(94vw,158dvh);height:90dvh;
+  font-size:var(--map-size);
+  border:.24em solid var(--ink);border-radius:0;
+  box-shadow:-.45em .45em var(--red),-.65em .65em var(--ink);
+}
+#atlas[open] {grid-template-columns:minmax(0,1fr) clamp(266px,31%,25em)}
+#atlas::backdrop {background:#030304d9}
+#atlas .mapPane {background:var(--ink)}
+#atlas .places {min-width:0}
+#atlas :is(.mapKey,#mapZoom) {
+  padding:.65em .95em;
+  font-size:clamp(12px,.86em,17px);border-radius:0;background:var(--ink);
+}
+#atlas .mapKey span::before {background:#faf9f8}
+#atlas .mapKey span:nth-child(2)::before {background:#fc341a}
+#atlas .mapKey span:nth-child(3)::before {background:#f7b447}
+#atlas .mapKey span:last-child::before {background:#224566;border-color:#7dc9ee}
+#atlas #mapZoom {
+  background:var(--paper);color:var(--ink);text-transform:uppercase;
+  font:1.06em/1 var(--dash);letter-spacing:.04em;
+  transform:skewX(-7deg);box-shadow:-.18em .18em var(--red);
+}
+#atlas #mapZoom:is(:hover,:focus-visible) {background:var(--red);color:white;box-shadow:-.18em .18em var(--ink)}
+#atlas .mapHeading {
+  padding:.77em .85em .77em var(--map-pad);border:0;gap:.52em;
+  color:var(--ink);
+  background:linear-gradient(110deg,var(--paper) calc(100% - 3.8em),var(--red) 0);
+}
+#atlas #region {
+  font-size:clamp(26px,min(3.1vw,4.7vh),53px);
+  white-space:nowrap;letter-spacing:-.025em;
+}
+#atlas #closeMap {width:2.1em;height:2.1em;color:var(--ink);margin-right:-.18em}
+#atlas #closeMap svg {stroke-width:3}
+#atlas #closeMap:is(:hover,:focus-visible) {color:white;background:var(--ink)}
+#atlas #startList {scrollbar-color:var(--red) transparent}
+#atlas #startList h3 {
+  margin:1.28em var(--map-pad) .42em;letter-spacing:.13em;
+  font:1.04em/1.15 var(--dash);color:#bbb;
+}
+#atlas #startList button {
+  position:relative;isolation:isolate;
+  background:none;color:var(--paper);box-shadow:none;
+  font-size:1em;padding:.62em var(--map-pad);
+}
+#atlas #startList button span {font-size:.82em;color:#c3c3c3}
+#atlas #startList button:is(:focus-visible,:hover) {background:#333}
+#atlas #startList button[aria-pressed=true] {color:var(--ink)}
+#atlas #startList button[aria-pressed=true] span {color:inherit}
+#atlas #startList button[aria-pressed=true]::before {
+  content:'';position:absolute;inset:0 .3em 0 0;z-index:-1;
+  background:linear-gradient(105deg,var(--red) .78em,var(--paper) 0);
+  clip-path:polygon(0 0,100% 0,calc(100% - .68em) 100%,0 100%);
+}
+#atlas #startList button[aria-pressed=true]:focus-visible {outline-color:var(--ink);outline-offset:-.25em}
+#atlas .mapChoice {
+  background:var(--ink);border-top:1px solid #ffffff54;
+  padding:.85em var(--map-pad) 1.13em;
+}
+#atlas #startName {font:1.5em/1 var(--dash);text-transform:uppercase}
+#atlas #startDetail {font-size:.86em;color:#cdcdce;margin:.34em 0 .86em}
+#atlas #applyStart {
+  border-radius:0;color:white;background:var(--red);
+  font:1.5em/1 var(--dash);text-transform:uppercase;letter-spacing:.025em;
+  padding:.36em .8em;clip-path:polygon(.48em 0,100% 0,calc(100% - .48em) 100%,0 100%);
+}
+#atlas #applyStart svg {width:1.13em;height:1.13em;stroke-width:2.65}
+#atlas #applyStart:is(:hover,:focus-visible) {color:var(--ink);background:var(--paper)}
+@media (max-width:975px),(max-height:610px) {
+  #atlas {--map-pad:.86em;width:95vw;height:93dvh}
+  #atlas #region {font-size:26px}
+  #atlas .mapKey {font-size:11px;gap:.65em}
+  #atlas #mapZoom {bottom:auto;top:.78em}
+  #atlas .mapHeading,#atlas .mapChoice {padding-block:.45em}
+  #atlas #startName {font-size:1.25em}
+  #atlas #startDetail {margin:.25em 0 .45em}
+  #atlas #applyStart {font-size:1.25em}
+}
+@media (max-width:670px) {
+  #atlas[open] {grid-template-columns:minmax(0,1fr) 218px}
+  #atlas .mapKey {flex-wrap:wrap;gap:.4em .75em;right:1em}
+}
+
+/* Short, input-driven movement only. The labels animate, not their hit boxes. */
+@keyframes pit-left {from {translate:-4vw 0;opacity:0}}
+@keyframes pit-right {from {translate:4vw 0;opacity:0}}
+@keyframes pit-shift {from {translate:-.4em 0}}
+@keyframes pit-torque {from {scale:1 .05}}
+@media (prefers-reduced-motion:no-preference) {
+  #menu:not([data-panel=home]) .sections {animation:pit-left .19s var(--snap)}
+  #menu :is(#settings,#collectionPanel) .scroll {animation:pit-right .18s var(--snap)}
+  #menu :is(#categories,#lineup) button:is([aria-pressed=true],[aria-selected=true]):not(#bindings)::before,
+  #menu :is(#categories,#lineup) button:is([aria-pressed=true],[aria-selected=true]):not(#bindings)::after {
+    animation:pit-shift .15s var(--snap)
+  }
+  #menu #torqueCurve {transform-origin:bottom;animation:pit-torque .24s ease-out}
+  #menu #paints button[aria-pressed=true]::before {transition-duration:.13s}
+  #atlas[open] .places {animation:pit-right .17s ease-out}
+  #atlas #startList button[aria-pressed=true]::before {animation:pit-shift .14s var(--snap)}
+  #atlas #applyStart svg {transition:translate .15s var(--snap)}
+  #atlas #applyStart:is(:hover,:focus-visible) svg {translate:.22em 0}
+}
+}

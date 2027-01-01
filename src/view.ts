@@ -26,15 +26,17 @@ import {bakeStreets} from './streetLight.ts'
 import {SUNS,type Sky} from './suns.ts'
 import {distance,road} from './road.ts'
 import {showcaseShot,type CameraMount,type Showcase} from './showcase.ts'
+import {createPausePoster} from './pausePoster.ts'
 import type { Frame } from './types.ts'
 
-export async function createView(canvas:HTMLCanvasElement, test:boolean) {
+export async function createView(canvas:HTMLCanvasElement, test:boolean,loaded:(label:string)=>void) {
   const params=new URLSearchParams(location.search)
   const integrated=params.get('gpu')==='integrated'
   const requestedShadows=params.get('shadowQuality')
   const shadowQuality:ShadowQuality=requestedShadows==='fine'||requestedShadows==='performance'?requestedShadows:'auto'
   const renderer=new T.WebGPURenderer({canvas, powerPreference:integrated?'low-power':'high-performance',antialias:true,reversedDepthBuffer:true})
   await renderer.init()
+  loaded('Reading terrain')
   const backend='isWebGPUBackend' in renderer.backend?'WebGPU':'WebGL2'
   const device=(renderer.backend as {device?:GPUDevice}).device
   const adapter=device?.adapterInfo
@@ -51,6 +53,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const compressed=backend==='WebGPU' && renderer.hasFeature('texture-compression-bc') &&
     params.get('blocks')!=='off'
   const terrain=await loadTerrain()
+  loaded('Building the coast')
   const ground=createLandscape(world,terrain,!!economy)
   const casters=cityShadows(world)
   async function panorama(name:Sky){
@@ -61,11 +64,18 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     image.colorSpace=T.NoColorSpace
     return image
   }
+  // Advance as each of the ten independent pieces becomes available. Their
+  // download order varies with caching, so count completions in one place.
+  async function ready<T>(asset:T|Promise<T>){
+    const result=await asset
+    loaded('Building the coast')
+    return result
+  }
   const [vehicles,highway,landscape,water,forest,city,hdr,ranges,coast,clouds]=await Promise.all([
-    createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined,!!economy),
-    createHighway(world,terrain,compressed,casters,!!economy),ground,createWater(world,terrain,!!economy),
-    createForest(world,terrain,!!economy),createCity(world,terrain,!!economy,casters),new HDRLoader().loadAsync('/map/sky-day.hdr'),
-    createRanges(world,ground.then(g=>g.colors)),createCoast(world,terrain,!!economy),panorama('day')
+    ready(createVehicles(scene,!!economy && compressed,shadowProfile(!!economy,device?.limits.maxTextureDimension2D,shadowQuality).refined,!!economy)),
+    ready(createHighway(world,terrain,compressed,casters,!!economy)),ready(ground),ready(createWater(world,terrain,!!economy)),
+    ready(createForest(world,terrain,!!economy)),ready(createCity(world,terrain,!!economy,casters)),ready(new HDRLoader().loadAsync('/map/sky-day.hdr')),
+    ready(createRanges(world,ground.then(g=>g.colors))),ready(createCoast(world,terrain,!!economy)),ready(panorama('day'))
   ])
   coast.setConcrete(highway.concrete)
   const selectShadows=casters.build()
@@ -75,6 +85,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   const life=createLife(world,terrain,city.clearance,vehicles.horizon,vehicles.everyday.slice(0,economy?3:5),!!economy)
   const snowfall=createSnowfall(scene,!!economy),rain=createSnowfall(scene,!!economy,true),splashes=economy?null:createSplashes(scene)
   const groundcover=await createGroundcover(world,terrain,landscape.details,!!economy)
+  loaded('Setting the sun')
   // Static transforms are fixed in road coordinates. Block visibility,
   // material uniforms and the water's instance buffers still update normally.
   world.updateMatrixWorld(true)
@@ -240,6 +251,8 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
   let previousTime=0, lastMode=-1, gaze=0, tilt=0, lean=0, surge=0
   let lastHeading=0, headingLag=0, lastS=0
   let mount:CameraMount|undefined
+  let drawPoster:ReturnType<typeof createPausePoster>|undefined
+  let switchAt=-Infinity
   const startRotation=new T.Quaternion(),source=new T.Quaternion()
   // Widen the lens gradually above 100 km/h for a stronger sense of speed.
   let motion=true
@@ -358,7 +371,11 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     const rush=motion && !intro?6*T.MathUtils.smoothstep(Math.abs(p.speed),28,78)+kick*2.4:0
     kick=kick<.01?0:kick*Math.exp(-Math.min(100,Math.max(0,now-previousTime))/130)
     const shot=intro && showcase?showcaseShot(p,camera.aspect,showcase,mount):null
-    const desiredFov=shot?shot.fov:mode===3?59:(mode===0?fov:intro?37:mode===1?59:66)+rush
+    // Ease into each driving mount from a safe position on the same side
+    // of the body. Never take a shortcut through the roof or windscreen.
+    if(mode!==lastMode)switchAt=!warming && mode>=0 && mode<3 ? now : -Infinity
+    const slide=motion && !warming && !intro ? (1-T.MathUtils.smoothstep(now-switchAt,0,mode===1?375:260)) : 0
+    const desiredFov=shot?shot.fov:mode===3?59:(mode===0?fov:intro?37:mode===1?59:66)+rush+slide*(mode===0?4:mode===1?2:3)
     if(shot){
       camera.fov=desiredFov
       const aspect=camera.aspect
@@ -394,7 +411,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       surge+=(T.MathUtils.clamp(p.pitch,-.055,.055)-surge)*inertia
       camera.position.copy(eye)
       camera.position.x-=lean*.35
-      camera.position.y+=shake*.027
+      camera.position.y+=shake*.027+.028*slide
       camera.position.z-=surge*.75
       camera.position.applyMatrix4(player.matrixWorld)
       camera.quaternion.copy(player.quaternion)
@@ -436,10 +453,10 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
         local(direction,x,y,z)
       } else if(mode===1) {
         const turn=Math.sin(headingLag),forward=Math.cos(headingLag)
-        local(camera.position,7.2*turn,2.65,-7.2*forward)
+        local(camera.position,7.2*turn,2.65+.26*slide,-(7.2+.47*slide)*forward)
         local(direction,-5*turn,1.25,5*forward)
       } else {
-        local(camera.position,eye.x*.66,eye.y+.018,1.08)
+        local(camera.position,eye.x*.66,eye.y+.018+.075*slide,1.08+.19*slide)
         local(direction,0,.63,12)
       }
       // Preserve the road bank while isolating the chase rig from body roll.
@@ -461,6 +478,10 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
       const amount=continuous?Math.min(.85,shutter/(dt*1000))*T.MathUtils.smoothstep(Math.abs(p.speed),2,14):0
       advanced.render(amount,scale,mode)
     }else renderer.render(scene,camera)
+    if(showcase?.poster){
+      drawPoster??=createPausePoster(renderer)
+      drawPoster(player,camera,showcase.poster)
+    }
     if(!cinematic() && (mode===0?glassIsWet():lens.wet))keepFrame(renderer)
     if(warming)warmRoutes?.(false)
     lastMode=mode
@@ -481,6 +502,7 @@ export async function createView(canvas:HTMLCanvasElement, test:boolean) {
     highway.setWarming(on)
   }
   await changeSky('day')
+  loaded('Loading your car')
   return {idle:async()=>{await device?.queue.onSubmittedWorkDone()},scene,terrain,get rain(){return raining},get night(){return sky==='night'},
     get drivingMode(){return lastMode>=0 && lastMode<=2?lastMode:undefined},
     render,resize,light,timing,dimensions,targets:()=>pipelines[pipeline]?.sizes(),resolution,changeSky,loadDriver,setMotion,pulse,setWarming,setPaint:vehicles.setPaint,gpu,backend,renderer,adapter,economy}

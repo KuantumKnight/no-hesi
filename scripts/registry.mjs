@@ -16,6 +16,7 @@ const catalog=[
   ...await load('commuters'),
   ...players,
   ...await load('map'),
+  ...await load('menu-art'),
   ...port.map(p=>({...p,file:p.file.replace('public/',''),modifications:'Used in the port texture atlas.'})),
   ...surface.map(({creator,...e})=>({...e,title:e.file.split('/')[1],author:creator,licenseUrl:cc0})),
   ...(await load('engine-sounds')).map(({cars,url,license,...e})=>({file:'sound/engines/'+cars[0]+'.mp3',...e,source:url,license,
@@ -27,7 +28,9 @@ const catalog=[
     .map(([id,family,title,author,file])=>({file:'fonts/dash-'+id+'.woff2',title,author,source:'https://github.com/google/fonts/tree/main/ofl/'+family,
       url:'https://raw.githubusercontent.com/google/fonts/main/ofl/'+family+'/'+file,license:'SIL OFL 1.1',licenseUrl:'/fonts/OFL-'+family+'.txt',
       modifications:'Reduced to basic Latin for the instrument displays.'})),
-  {file:'meridian.jpg',title:'Pacific Expressway opening frame',author:'Sarvesh M with vehicle models credited above',source:players[0].source,license:'See individual model credits',modifications:'In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.'},
+  {file:'meridian.jpg',title:'Pacific Expressway opening frame',author:'Sarvesh M with vehicle models credited above',source:players[0].source,license:'See individual model credits',modifications:'In-engine still of the starting scene. Uses the adapted vehicles and CC0 environment credited here.'},
+  {file:'ignition.svg',title:'Loading screen brake assembly',author:'No Hesi project',source:'public/ignition.svg',license:'MIT',modifications:'Original vector illustration, lettering and separate rotor, caliper and hub layers.'},
+  {file:'audio/menu/mechanics.ogg',title:'Menu sounds and engine revs',author:'No Hesi project with FiExhaust, LA VLOGS, Andreabarata, cz125cz125, editboy23, Mr.Alexandre, jerry.berumen, colorsCrimsonTears, mhad and therisingorder',source:'docs/menu-audio.md',license:'See individual CC BY 3.0, CC BY 4.0 and CC0 sources above',modifications:'28 stereo cues. Original synthesized switches and mechanical effects, pitch-shifted road and tire sounds and five pairs of revs remixed from the engine recordings credited above.'},
   {file:'ventilation.glb',title:'Tunnel jet fan',author:'Sarvesh M',source:'assets/ventilation.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'},
   {file:'davit.glb',title:'Median luminaire',author:'Sarvesh M',source:'assets/double-davit.sculta',license:'MIT',modifications:'Designed in metres and exported with Sculta v0.4.7.'}
 ]

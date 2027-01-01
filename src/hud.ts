@@ -13,7 +13,10 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
   const summary=document.querySelector<HTMLElement>('#records')!
   const style=createStyle(),records=readRecords(load())
   let lastPass=''
-  let enabled=true,shown=-1,shownCombo=-1,shownLeft=-1,hideAt=0,announced=false,beaten=false,counted=0
+  let enabled=true,shown=-1,shownCombo=-1,shownLeft=-1,hideAt=0,counted=0
+  // Compare only with completed attempts. A pause saves the current score
+  // for recovery, but it must never create a new target mid-run.
+  let target=records.best
   function showRecords(){
     summary.hidden=!enabled || !records.close
     summary.textContent=`Best run ${number(records.best)} · Top combo ×${records.combo} · ${number(records.close)} close passes`
@@ -27,21 +30,26 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
     call.classList.add('pop')
     hideAt=now+hold
   }
-  function bank(run:RunEnd,now:number,quiet=false){
-    // Close passes already saved by a pause are not counted twice.
-    const best=addRun(records,{...run,close:run.close-counted}) || beaten
-    beaten=false
+  function clearCall(){
+    call.classList.remove('pop')
+    call.textContent=''
+    delete root.dataset.kind
+    hideAt=0
+  }
+  function finish(run:RunEnd){
+    checkpoint(run)
+    target=records.best
     counted=0
-    save(JSON.stringify(records))
-    showRecords()
-    announced=false
-    if(!quiet)say((best?'New best ':'Run ')+number(run.score),best?'best':'end',now,2600)
+    lastPass=''
   }
   function update(frame:Frame,now:number){
     if(!enabled)return []
     const {events,ended,lost}=style.update(frame)
     if(lost)say('Rival passed you','end',now)
-    if(ended){bank(ended,now);lastPass=''}
+    if(ended){
+      finish(ended)
+      say('Run '+number(ended.score),'end',now,2600)
+    }
     for(const event of events){
       const {kind,chain}=event
       const label=chain?chains[Math.min(chain,chains.length)-1]+(chain>4?' ×'+chain:''):names[kind]
@@ -56,11 +64,11 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
         }
       }
     }
-    if(!announced && records.best>0 && style.score>records.best){
-      announced=true
+    if(target>0 && style.score>target){
+      target=0
       say('Personal best!','best',now,1800)
     }
-    if(hideAt && now>hideAt){call.classList.remove('pop');call.textContent='';hideAt=0}
+    if(hideAt && now>=hideAt)clearCall()
     if(style.score!==shown){shown=style.score;scoreText.textContent=shown?number(shown):''}
     if(style.combo!==shownCombo){shownCombo=style.combo;multiplier.textContent=shownCombo>1?'×'+shownCombo:'';root.classList.toggle('max',shownCombo===MAX_COMBO)}
     const left=Math.round(style.left(frame.tick)*50)/50
@@ -68,26 +76,29 @@ export function createHud(load:()=>string|null,save:(text:string)=>void){
     return events
   }
   // Keep the run through a pause, but never lose a record if the page closes.
-  function checkpoint(){
-    const {run}=style
+  function checkpoint(run:RunEnd=style.run){
     if(!run.score)return
-    if(addRun(records,{...run,close:run.close-counted}))beaten=true
+    addRun(records,{...run,close:run.close-counted})
     counted=run.close
     save(JSON.stringify(records))
     showRecords()
   }
   function setEnabled(on:boolean){
     if(enabled && !on){
-      checkpoint()
-      style.finish()
-      lastPass=''
-      beaten=announced=false
-      counted=0
+      const run=style.finish()
+      if(run)finish(run)
+      clearCall()
     }
     enabled=on
     showRecords()
   }
-  function setVisible(on:boolean){root.hidden=!on || !enabled}
+  function setVisible(on:boolean){
+    root.hidden=!on || !enabled
+    if(root.hidden){
+      clearCall()
+      root.classList.remove('lit')
+    }
+  }
   showRecords()
   return {update,checkpoint,setEnabled,setVisible,
     get summary(){return {score:style.score,combo:style.combo,records,lastPass,enabled}}}

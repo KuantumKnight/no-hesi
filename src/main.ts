@@ -1,7 +1,9 @@
 import {createAtlas} from './atlas.ts'
+import {createIgnition} from './ignition.ts'
 import {createResolution} from './resolution.ts'
 import {specs} from './dynamics.ts'
 import {DriveAudio} from './audio.ts'
+import {MenuAudio} from './menuAudio.ts'
 import {availableBanks} from './recordings.ts'
 import {createView} from './view.ts'
 import {follow,isLocal,STARTS,wrap,districtName,BRIDGES,TUNNEL} from './road.ts'
@@ -10,12 +12,17 @@ import {createHud} from './hud.ts'
 import {createMenu} from './menu.ts'
 import {nearestStart} from './menuMap.ts'
 import {PAUSE_MOVES} from './showcase.ts'
+import {loadPosterPrint} from './pausePoster.ts'
 import {jolt} from './style.ts'
 import {lit} from './signals.ts'
 import {surroundings,type Surroundings} from './ambience.ts'
 import type {Frame, DriverInput} from './types.ts'
 
 const menu = document.querySelector('main')!
+const ignition=createIgnition()
+let tasks=0
+const loaded=(label:string)=>ignition.progress(++tasks,20,label)
+ignition.progress(0,20,'Starting renderer')
 const drive = document.querySelector<HTMLButtonElement>('#drive')!
 const caption = drive.querySelector('span')!
 const status = document.querySelector('#status')!
@@ -29,6 +36,7 @@ const orbit = document.querySelector<HTMLSelectElement>('#orbit')!
 const params=new URLSearchParams(location.search)
 const test = params.has('test')
 const audio = new DriveAudio()
+const menuAudio = new MenuAudio()
 const keys = new Set<string>()
 let waitForRelease=false
 let laneChangeSensitivity=1, brakePower=2, assist=true, rain=0, manual=false, signal=0, signalFrom=0
@@ -41,6 +49,7 @@ worker.onmessage = ({data}) => {
   current=receive(data.frame,data.at-performance.timeOrigin)
 }
 function fail(e:unknown){
+  ignition.fail(e)
   console.error(e)
   menu.hidden=false
   drive.disabled=true
@@ -76,7 +85,7 @@ async function main() {
   const canvas=document.querySelector('canvas')!
   // Audio loads alongside the world. Never block driving on a sound device.
   void audio.prepare().catch(e=>console.warn('Audio will retry on Start drive',e))
-  const view=await createView(canvas,profileGPU)
+  const view=await createView(canvas,profileGPU,loaded)
   caption.textContent='Loading car'
   const vendor=view.adapter?.vendor
   const graphics=document.querySelector('#graphics')!
@@ -101,12 +110,23 @@ async function main() {
     return frame
   }
   let mode=0, started=false, playing=false, dirty=true, last=0
+  void loadPosterPrint().then(()=>{dirty=true})
   let orbitStart:number|undefined
+  let menuRise:number|undefined
   let pauseMove=PAUSE_MOVES[mode]
   const portrait=matchMedia('(max-aspect-ratio: 1/1)')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   orbit.value=recall('orbit')==='cut'||(!recall('orbit') && reduced.matches)?'cut':'sweep'
   orbit.onchange=()=>remember('orbit',orbit.value)
+  const livery=document.querySelector<HTMLSelectElement>('#livery')!
+  livery.value=params.get('pause')||recall('livery')||'time'
+  if(!livery.value)livery.value='time'
+  menu.dataset.livery=livery.value
+  livery.onchange=()=>{
+    menu.dataset.livery=livery.value
+    remember('livery',livery.value)
+    dirty=true
+  }
   const ms:number[]=[],cpu:number[]=[],passes:number[]=[]
   let warmed=false, warmedMenu=false
   let around:Surroundings|undefined,aroundTick=0
@@ -135,7 +155,7 @@ async function main() {
     centerLook()
     driveMenu.camera(mode)
   }
-  function cycleView(){changeView((mode+1)%3)}
+  function cycleView(){changeView((mode+1)%3);menuAudio.camera()}
   cameraChoice.onchange=()=>changeView(cameraChoice.selectedIndex)
   const controller=createResolution()
   const resolution=document.querySelector<HTMLSelectElement>('#resolution')!
@@ -237,6 +257,7 @@ async function main() {
     document.querySelector('#paintName')!.textContent=label
   }
   function showCar(){
+    menuAudio.car(selectedCar)
     audio.preloadEngine(selectedCar)
     if(preview){
       const id=specs[selectedCar].id
@@ -289,7 +310,12 @@ async function main() {
     settle=20
   }
   const driveMenu=createMenu({setCar,cycleCar,cycleView,travelTo:choosePlace,elevation:view.terrain.height,location:()=>current.player,
-    redraw:()=>{dirty=true;settle=10}})
+    highlight:()=>{if(!portrait.matches && livery.value!=='classic')dirty=true},
+    redraw:()=>{
+      if(!playing && menu.dataset.panel==='home' && !reduced.matches && orbit.value==='sweep')menuRise=performance.now()
+      dirty=true
+      settle=10
+    }})
   function choosePlace(index:number){
     const {s,route,name}=STARTS[index]
     place.selectedIndex=index
@@ -327,6 +353,7 @@ async function main() {
   }
   carChoice.value=String(selectedCar)
   showCar()
+  loaded('Warming the cameras')
   // Build every shader the new scene needs before the start button comes back,
   // or the first seconds of the drive freeze while the graphics chip catches up.
   async function prepared(){
@@ -462,7 +489,7 @@ async function main() {
   }
   const hud=createHud(()=>recall('records'),text=>remember('records',text))
   const scoring=document.querySelector<HTMLInputElement>('#scoring')!
-  scoring.checked=recall('scoring')==='on'
+  scoring.checked=recall('scoring')!=='off'
   hud.setEnabled(scoring.checked)
   function showResults(){
     const {enabled,score,combo,records,lastPass}=hud.summary
@@ -519,6 +546,7 @@ async function main() {
   function updateSound(){
     updateTrack(volume)
     audio.setVolume(+volume.value/100)
+    menuAudio.setVolume(+volume.value/100)
     const silent=volume.value==='0'
     if(!silent)unmuted=+volume.value
     mute.setAttribute('aria-pressed',String(silent))
@@ -549,6 +577,7 @@ async function main() {
   let inspectingPlate=false
   function showPlate(show:boolean){
     if(playing || inspectingPlate===show)return
+    menuAudio.plate(show)
     inspectingPlate=show
     orbitStart=undefined
     menu.classList.remove('sweeping')
@@ -558,6 +587,8 @@ async function main() {
   }
   function enter(active:boolean) {
     if(drive.disabled||playing===active)return
+    menuAudio.enter(active,started)
+    menuRise=undefined
     inspectingPlate=false
     playing=active
     pause.hidden=!active
@@ -578,10 +609,16 @@ async function main() {
       // C and Esc can arrive together between frames. Match the image
       // actually on screen, and leave the selected mode intact for resume.
       pauseMove=PAUSE_MOVES[view.drivingMode??mode]
+      menu.style.setProperty('--reveal-ms',pauseMove.reveal+'ms')
     }
     orbitStart=!active && view.drivingMode!==undefined && orbit.value==='sweep' && !document.hidden?performance.now():undefined
     menu.classList.toggle('sweeping',orbitStart!==undefined)
     if(active){
+      if(motion.checked && !reduced.matches && !portrait.matches && livery.value!=='classic'){
+        document.getElementById('release')!.animate(
+          [{translate:'0 0'},{translate:'-105% 0'}],
+          {duration:180,easing:'cubic-bezier(.4,0,.18,1)'})
+      }
       waitForRelease=!!activePad()?.buttons[0]?.pressed
       // The pause menu renders at full quality. Restore the last driving
       // budget before the first frame back on the road.
@@ -712,6 +749,7 @@ async function main() {
     const pad=activePad()
     const pressed=pad?.buttons.reduce((bits,b,i)=>bits|(Number(b.pressed)<<i),0)??0
     const down=pressed&~padButtons
+    if(down)menuAudio.gamepad()
     padButtons=pressed
     if(!(pressed & 1))waitForRelease=false
     if(atlas.dialog.open){
@@ -766,7 +804,9 @@ async function main() {
         // These are presentation-only frames. The worker is still paused at tick 0.
         view.setWarming(true,racers)
         view.render(previewFrame(TUNNEL[0]+160),0,now-100,+fov.value)
+        if(!warmedMenu)loaded('Warming the cameras')
         view.render(frame,0,now,+fov.value)
+        if(!warmedMenu)loaded('Framing the car')
         view.setWarming(false)
         warmed=true
       }
@@ -778,9 +818,16 @@ async function main() {
       const horizontal=playing&&mode===0?glance+lookX+axis(2)*1.62:0
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
       const progress=orbitStart===undefined?1:Math.min(1,Math.max(0,(now-orbitStart)/pauseMove.duration))
+      if(menuRise!==undefined && now-menuRise>=pauseMove.reveal)menuRise=undefined
       const shot=playing||inspectingPlate?undefined:{
         from:pauseMove.from,front:started || driveMenu.panel==='collection',progress,portrait:portrait.matches,
-        detail:driveMenu.panel==='collection',settings:driveMenu.panel==='settings'
+        detail:driveMenu.panel==='collection',settings:driveMenu.panel==='settings',
+        poster:driveMenu.panel==='home' && !portrait.matches && livery.value!=='classic' ? {
+          livery:livery.value,selection:driveMenu.selection,
+          view:started ? pauseMove.from : 'launch' as const,
+          reveal:reduced.matches || orbit.value==='cut' ? 1 : !warmedMenu ? 0 :
+            (menuRise===undefined ? progress*pauseMove.duration : now-menuRise)/pauseMove.reveal
+        }:undefined
       }
       const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive,shot)
       if(orbitStart!==undefined){
@@ -806,19 +853,28 @@ async function main() {
         }
       }
       if(!started) {
+        if(!warmedMenu && tasks===17)loaded('Finishing the paint')
         if(settle<=1 && !warmedMenu){
           warmedMenu=true
+          loaded('Checking the grid')
           void view.idle().then(()=>{
+            loaded('Ready')
+            ignition.finish()
             prev.disabled=next.disabled=quality.disabled=sky.disabled=weather.disabled=carChoice.disabled=false
             document.body.classList.remove('loading')
+            if(!reduced.matches && orbit.value==='sweep' && !portrait.matches && livery.value!=='classic'){
+              menuRise=performance.now()
+              dirty=true
+              settle=10
+            }
             drive.disabled=false
             caption.textContent='Play'
             driveMenu.weather()
           })
         }
       }
-      dirty=settle>0
-      if(dirty)settle--
+      dirty=settle>0 || menuRise!==undefined
+      if(settle>0)settle--
     }
     requestAnimationFrame(loop)
   }
