@@ -1,10 +1,43 @@
 import {specs} from './dynamics.ts'
 import {createMap,nearestStart} from './menuMap.ts'
 
-type Panel='home'|'settings'|'world'|'collection'|'controls'
+type Panel='home'|'settings'|'collection'
 const element=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const button=(id:string)=>element<HTMLButtonElement>(id)
 const select=(id:string)=>element<HTMLSelectElement>(id)
+
+// The selection strip uses the model badge. The spec sheet and accessible
+// names always include the full make and trim.
+const badges:Record<string,string>={
+  wing:'M4 Winged',competition:'M4 Competition',rx8:'RX-8',supra:'GR Supra','911':'911'
+}
+const torqueScale=Math.max(...specs.flatMap(car=>car.torque))
+
+function showSpecs(spec:typeof specs[number]){
+  const {name,frontDrive,GEARS,MASS,limit,torque}=spec
+  const format=(value:number)=>value.toLocaleString('en-US')
+  const vehicle=element('vehicle')
+  vehicle.textContent=name
+  vehicle.toggleAttribute('data-long',name.length>20)
+  element('drivetrain').textContent=frontDrive?'AWD':'RWD'
+  element('transmission').textContent=(GEARS.length-1)+'-speed'
+  element('mass').textContent=format(MASS)+' kg'
+  element('revLimit').textContent=format(limit)+' RPM limit'
+
+  // Each sample in dynamics.ts is 1,000 RPM apart. Interpolate the last
+  // segment at the actual limiter and use one vertical scale for the fleet.
+  const samples=torque.slice(0,Math.ceil(limit/1000))
+  const k=samples.length-1
+  const end=torque[k]+(torque[k+1]-torque[k])*(limit/1000-k)
+  const peak=Math.max(...samples,end)
+  const points=samples.map((nm,i)=>[i*1000,nm])
+  points.push([limit,end])
+  const shape=points.map(([rpm,nm])=>100*rpm/limit+'% '+(100-95*nm/torqueScale)+'%')
+  const plot=element('torqueCurve')
+  plot.style.setProperty('--curve','polygon(0 100%,'+shape.join(',')+',100% 100%)')
+  plot.setAttribute('aria-label','Full-load torque peaks at '+peak+' newton metres. Rev limit '+format(limit)+' RPM.')
+  element('peakTorque').textContent=peak+' Nm'
+}
 
 const bindings=[
   ['Accelerate','W / ↑','RT'],['Brake / reverse','S / ↓','LT'],
@@ -20,6 +53,7 @@ interface Actions {
   setCar:(index:number)=>void
   cycleCar:(delta:number)=>void
   cycleView:()=>void
+  travelTo:(index:number)=>void
   redraw:()=>void
   location:()=>{s:number,route?:number}
 }
@@ -27,17 +61,16 @@ interface Actions {
 export function createMenu(actions:Actions) {
   const menu=element('menu'),board=element('board'),settings=element('settings')
   const config=button('config'),drive=button('drive'),climate=button('climate')
-  const back=button('back'),conditions=element('conditions')
+  const back=button('back'),collection=button('collection'),world=button('world')
+  const lineup=element('collectionPanel')
   const map=createMap(actions.elevation)
-  const panels={settings,world:element('worldPanel'),collection:element('collectionPanel'),controls:element('controlsPanel')}
-  const entries={settings:config,world:button('world'),collection:button('collection'),controls:button('bindings')}
-  const home=[drive,entries.collection,config]
+  const home=[drive,collection,config]
   const list=element('lineup')
   const cars=specs.map((spec,i)=>{
-    const item=document.createElement('button'),model=document.createElement('span'),stats=document.createElement('small')
-    model.textContent=spec.name
-    stats.textContent=(spec.frontDrive?'AWD':'RWD')+'  ·  '+(spec.GEARS.length-1)+' speed  ·  '+spec.limit.toLocaleString('en-US')+' RPM'
-    item.append(model,stats)
+    const item=document.createElement('button'),model=document.createElement('span')
+    model.textContent=badges[spec.id]??spec.name
+    item.setAttribute('aria-label',spec.name)
+    item.append(model)
     item.className='car-'+spec.id
     item.onclick=()=>{if(!drive.disabled)actions.setCar(i)}
     list.append(item)
@@ -53,25 +86,46 @@ export function createMenu(actions:Actions) {
     element('controlList').append(tr)
   }
 
-  const categories=[...document.querySelectorAll<HTMLButtonElement>('#categories button')]
+  const categories=element('categories')
+  const tabs=[...categories.querySelectorAll('button')]
   const scroll=settings.querySelector<HTMLElement>('.scroll')!
-  function highlightSection(){
-    const last=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-2
-    const current=last?categories.at(-1):categories.findLast(b=>
-      element(b.dataset.section!).getBoundingClientRect().top<=scroll.getBoundingClientRect().top+18)
-    for(const b of categories){
-      if(b===(current??categories[0]))b.setAttribute('aria-current','true')
-      else b.removeAttribute('aria-current')
-    }
+  const portrait=matchMedia('(max-aspect-ratio: 1/1)')
+  function orientTabs(){
+    categories.setAttribute('aria-orientation',portrait.matches?'horizontal':'vertical')
   }
-  scroll.onscroll=highlightSection
-  for(const b of categories)b.onclick=()=>{
-    const heading=element(b.dataset.section!)
-    scroll.scrollTop+=heading.getBoundingClientRect().top-scroll.getBoundingClientRect().top
-    highlightSection()
+  orientTabs()
+  portrait.addEventListener('change',orientTabs)
+  const pageFor=(tab:HTMLButtonElement)=>element(tab.getAttribute('aria-controls')!)
+  const controls=button('bindings'),worldTab=button('worldTab')
+  let panel:Panel='home',active=tabs[0],previous:HTMLButtonElement|undefined
+  let opener=drive
+  function choose(tab:HTMLButtonElement,focus=false){
+    previous=tab===controls && active!==controls?active:undefined
+    active=tab
+    for(const item of tabs){
+      const selected=item===active
+      item.tabIndex=selected?0:-1
+      item.setAttribute('aria-selected',String(selected))
+      pageFor(item).hidden=!selected
+    }
+    scroll.scrollTop=0
+    if(tab===worldTab){
+      const {s,route}=actions.location()
+      map.locate(s,route)
+    }
+    if(focus)tab.focus({preventScroll:true})
+  }
+  function focusSetting(){
+    const page=pageFor(active)
+    const target=page.querySelector<HTMLElement>('select:enabled,input:enabled,button:enabled')??page
+    target.focus()
+  }
+  for(const tab of tabs)tab.onclick=e=>{
+    if(panel==='home')openSettings(tab)
+    else if(active!==tab)choose(tab)
+    else if(e.detail===0)focusSetting()
   }
 
-  let panel:Panel='home',controlsParent:Panel='home'
   function mark(selected:HTMLElement){
     for(const item of home)item.toggleAttribute('data-active',selected===item)
   }
@@ -83,55 +137,52 @@ export function createMenu(actions:Actions) {
     if(panel==='home') mark(home.find(tile=>tile.matches(':focus-visible'))??drive)
   })
   function setPanel(next:Panel,focus=false){
-    const from=panel
-    if(next==='controls')controlsParent=from
+    if(panel===next){
+      if(next==='home')mark(drive)
+      return
+    }
     panel=next
     menu.dataset.panel=next
-    for(const [name,node] of Object.entries(panels))node.hidden=name!==next
-    if(next==='world'){
-      const {s,route}=actions.location()
-      map.locate(s,route)
-      element('climateControls').append(conditions)
-    }else if(from==='world')element('environment').after(conditions)
+    settings.hidden=next!=='settings'
+    lineup.hidden=back.hidden=next!=='collection'
     config.setAttribute('aria-expanded',String(next==='settings'))
-    config.setAttribute('aria-label',next==='settings'?'Back to drive menu':'Driving settings')
-    back.hidden=next==='home'||next==='settings'
+    config.setAttribute('aria-label',next==='settings'?'Back to drive menu':'Settings')
     if(next==='home'){
-      const entry=from==='home'||from==='controls'?drive:entries[from]
-      if(focus)entry.focus({preventScroll:true})
-      mark(focus && entry!==entries.world?entry:drive)
-    }else{
-      panels[next].querySelector('.scroll')!.scrollTop=0
-      if(next==='settings')highlightSection()
-      if(next==='collection')cars[select('car').selectedIndex]?.scrollIntoView({block:'nearest'})
-      if(focus){
-        const target={settings:categories[0],world:select('destination'),
-          collection:cars[select('car').selectedIndex],controls:element('controlsPanel').querySelector<HTMLElement>('.scroll')!}
-        target[next]?.focus()
-      }
+      if(focus)opener.focus({preventScroll:true})
+      mark(focus && opener!==world?opener:drive)
+    }else if(next==='collection'){
+      opener=collection
+      cars[select('car').selectedIndex]?.focus({preventScroll:true})
+      element('carDetails').scrollTop=0
     }
-    if((from==='home')!==(next==='home'))actions.redraw()
+    actions.redraw()
+  }
+  function openSettings(tab:HTMLButtonElement){
+    opener=tab===worldTab?world:config
+    setPanel('settings')
+    choose(tab,true)
+    previous=undefined
   }
   function close(focus=true){
     if(panel==='home')return false
-    setPanel(panel==='controls'?controlsParent:'home',focus)
+    if(panel==='settings' && previous)choose(previous,focus)
+    else setPanel('home',focus)
     return true
   }
   back.onclick=e=>close(e.detail===0)
-  for(const [id,b] of Object.entries(entries))b.onclick=e=>{
-    const next=id as Exclude<Panel,'home'>
-    if(panel===next)close(e.detail===0)
-    else setPanel(next,e.detail===0)
+  config.onclick=e=>{
+    if(panel==='settings')close(e.detail===0)
+    else openSettings(tabs[0])
   }
+  collection.onclick=()=>setPanel('collection')
+  world.onclick=()=>openSettings(worldTab)
   climate.onclick=()=>{
-    setPanel('world')
-    conditions.scrollIntoView({block:'nearest'})
+    openSettings(worldTab)
+    select('sky').scrollIntoView({block:'nearest'})
   }
   button('travel').onclick=()=>{
     if(drive.disabled)return
-    const place=select('place')
-    place.value=select('destination').value
-    place.dispatchEvent(new Event('change'))
+    actions.travelTo(select('destination').selectedIndex)
     setPanel('home')
   }
   button('cameraHint').onclick=()=>actions.cycleView()
@@ -152,8 +203,10 @@ export function createMenu(actions:Actions) {
     button('cameraHint').querySelector('span')!.textContent=cameras.options[mode].text
   }
   function car(index:number){
+    select('car').toggleAttribute('data-long',specs[index].name.length>20)
+    showSpecs(specs[index])
     cars.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
-    if(panel==='collection')cars[index].scrollIntoView({block:'nearest'})
+    if(panel==='collection' && list.contains(document.activeElement))cars[index].focus({preventScroll:true})
   }
   function weather(){
     const sky=select('sky'),rain=select('weather')
@@ -175,9 +228,26 @@ export function createMenu(actions:Actions) {
       home[(index+dy+home.length)%home.length].focus()
       return true
     }
+    if(panel==='collection'){
+      if(dx)actions.cycleCar(dx)
+      else {
+        const index=cars.findIndex(b=>b===current)
+        if(!pad && index<0 && current!==document.body)return false
+        const start=index<0?select('car').selectedIndex:index
+        cars[(start+dy+cars.length)%cars.length].focus()
+      }
+      return true
+    }
+    if(categories.contains(current)){
+      const step=portrait.matches?dx:dy
+      if(step)choose(tabs[(tabs.indexOf(active)+step+tabs.length)%tabs.length],true)
+      else if((portrait.matches?dy:dx)>0)focusSetting()
+      else config.focus()
+      return true
+    }
     if(!pad)return false
-    if(panel==='controls' && dy){
-      panels.controls.querySelector('.scroll')!.scrollBy(0,dy*90)
+    if(active===controls && dy && current===pageFor(controls)){
+      scroll.scrollBy(0,dy*90)
       return true
     }
     if(dx && current instanceof HTMLSelectElement){
@@ -190,16 +260,17 @@ export function createMenu(actions:Actions) {
       step(current,dx)
       return true
     }
-    const items=[...panels[panel].querySelectorAll<HTMLElement>('button,input,select')]
+    const items=[...pageFor(active).querySelectorAll<HTMLElement>('button,input,select')]
       .filter(x=>x.offsetWidth && !x.matches(':disabled,#overview button'))
-    items.push(panel==='settings'?config:back)
+    items.unshift(active)
+    items.push(config)
     const index=items.indexOf(current)
     items[index<0?0:(index+(dy||dx)+items.length)%items.length].focus()
     return true
   }
   function gamepad(down:number){
     if(down & (1<<1)){close();return}
-    if(panel==='home' && down & (1<<2)){setPanel('world',true);return}
+    if(panel==='home' && down & (1<<2)){openSettings(worldTab);return}
     if(down & 1){
       const current=document.activeElement
       if(current instanceof HTMLSelectElement)navigation('ArrowRight',true)
@@ -213,10 +284,10 @@ export function createMenu(actions:Actions) {
       if(down & (1<<(12+i)))navigation(key,true)
   }
   function destination(){
-    if(panel==='world')return select('destination').selectedIndex
+    if(panel==='settings' && active===worldTab)return select('destination').selectedIndex
     const {s,route}=actions.location()
     return nearestStart(s,route)
   }
   return {close,reset:()=>setPanel('home'),car,camera,weather,gamepad,navigation,destination,
-    get home(){return panel==='home'}}
+    get panel(){return panel}}
 }

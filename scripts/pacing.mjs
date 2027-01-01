@@ -61,6 +61,7 @@ async function run(kind){
     assert.equal(await page.inputValue('#quality'),quality)
     if(wet){
       await page.click('#config')
+      await page.click('#worldTab')
       await page.selectOption('#weather','storm')
       await ready()
     }

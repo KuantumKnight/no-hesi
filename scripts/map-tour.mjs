@@ -65,6 +65,7 @@ try{
   console.log(adapter,'starts',options.length)
   if(process.env.SKY || process.env.WEATHER){
     await page.click('#config')
+    await page.click('#worldTab')
     for(const [id,value] of [['#sky',process.env.SKY],['#weather',process.env.WEATHER]])if(value){
       await page.selectOption(id,value)
       await ready()

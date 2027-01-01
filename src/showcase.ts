@@ -16,6 +16,7 @@ export interface Showcase {
   progress: number
   portrait: boolean
   detail: boolean
+  settings?: boolean
 }
 export interface CameraMount {
   x:number
@@ -44,7 +45,7 @@ function descendingArc(progress:number,clear=0){
 // clears the body. +X is the driver's left, +Z points down the hood.
 export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showcase,mount?:CameraMount){
   const {halfWidth:w,halfLength:l}=specs[p.model]
-  const {portrait,front,detail,from}=shot
+  const {portrait,front,detail,settings,from}=shot
   const t=front && mount?shot.progress:1
   const side=p.d>=LANES[1]-.15?1:-1
   const reach=front||detail?l*2.78:7.6
@@ -112,9 +113,14 @@ export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showc
     return {span:(right-left)/(2*aspect),center:(right+left)/(4*aspect)}
   }
   const end=bounds(finish,reach)
-  const width=portrait?Math.min(.88,.54/aspect):detail?Math.min(.51,1.04/aspect):Math.min(.36,.62/aspect)
+  // Settings and Change Car share the same opening between the panels.
+  // Move the car into it with the lens, preserving each view's angle.
+  const sidePanels=settings || detail
+  const width=sidePanels
+    ? (portrait ? Math.min(.73,(front ? .36 : .31)/aspect) : Math.min(.30,.53/aspect))
+    : (portrait ? Math.min(.88,.54/aspect) : Math.min(.36,.62/aspect))
   const startLens=Math.tan((mount?.fov??59)*Math.PI/360)
-  const target=!detail && !portrait && !front?Math.tan(59*Math.PI/360):Math.max(detail?.255:.37,end.span/width)
+  const target=!detail && !portrait && !front && !settings?Math.tan(59*Math.PI/360):Math.max(detail?.255:.37,end.span/width)
   // Anticipate the extra width of the side view on tall screens. Fitting
   // individual corners every frame causes an abrupt lens change mid-turn.
   const sideDistance=from==='chase'?(7.2+reach)*.5-1.38:from==='cockpit'?5.25:5.05
@@ -124,8 +130,8 @@ export function showcaseShot(p:Pick<Player,'model'|'d'>,aspect:number,shot:Showc
   const tangent=t===1?target:mix(mix(startLens,sideLens,open),target,zoom)
   const framed=from==='chase'?ease(0,.16,t):ease(.38,.58,t)
   const current=t>=1?end:bounds(angle,Math.max(4.15,radius))
-  const centerX=portrait?.5:detail?.704:.517
-  const centerY=portrait?(detail?.268:.371):detail?.488:front?.626:.65
+  const centerX=portrait ? .5 : sidePanels ? .405 : .517
+  const centerY=sidePanels ? (portrait ? .192 : .57) : (portrait ? .371 : front ? .626 : .65)
   const offsetX=(.5-centerX)*zoom+current.center/tangent*framed*(portrait?1:zoom)
   const offsetY=(.5-centerY)*(from==='chase'?drop:ease(.32,.95,t))
   return {x,y,z,aimX:x-radius*Math.sin(angle),aimY,aimZ:z+radius*Math.cos(angle),

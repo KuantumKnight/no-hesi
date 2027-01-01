@@ -1,5 +1,7 @@
 @import './menu.css';
 @import './home.css';
+@import './settings.css';
+@import './collection.css';
 @font-face{font-family:Barlow;src:url(/fonts/sans.ttf)}@font-face{font-family:Title;src:url(/fonts/title.ttf)}
 *{box-sizing:border-box}
 body{margin:0;background:#141c23;color:#fafaf8;font:16px Barlow,Arial,sans-serif;overflow:hidden;user-select:none}

@@ -65,7 +65,7 @@ export function createMap(elevation:Height){
       ctx.strokeStyle='#081724'
       ctx.lineWidth=weight*1.9
       ctx.stroke(path)
-      ctx.strokeStyle=i?'#ff864a':'#e4fbff'
+      ctx.strokeStyle=i?'#60ffb8':'#e4fbff'
       ctx.lineWidth=weight
       ctx.stroke(path)
     }

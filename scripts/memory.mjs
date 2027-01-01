@@ -105,6 +105,7 @@ try{
     const changes=high?['native',preset,'native',preset,'native',preset].map(value=>['quality',value])
       :[['quality','medium'],['quality','low'],['car','0'],['car','1'],['car','2'],['car','3'],['car','4'],['quality','medium'],['quality','low']]
     for(const [control,value] of changes){
+      await page.click(control==='car'?'#drivingTab':'#displayTab')
       await page.selectOption('#'+control,value)
       await page.waitForFunction(()=>!document.querySelector('#drive').disabled)
       await page.evaluate(async()=>{for(let n=0;n<15;n++)await new Promise(requestAnimationFrame)})

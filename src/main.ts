@@ -200,7 +200,6 @@ async function main() {
   const sky=document.querySelector<HTMLSelectElement>('#sky')!
   const prev=document.querySelector<HTMLButtonElement>('#prev')!
   const next=document.querySelector<HTMLButtonElement>('#next')!
-  const name=document.querySelector('#vehicle')!
   const swatches=document.querySelector('#paints')!
   const colors={
     'Marina blue':'#305577','Isle green':'#105346','Carmine':'#ad1020','Ember':'#f25114',
@@ -225,13 +224,17 @@ async function main() {
   if(preview){
     const label=document.createElement('label')
     label.append('Exhaust only',choice)
-    volume.parentElement!.before(label)
+    volume.closest('.tuning')!.before(label)
     choice.onchange=()=>{
       const id=specs[selectedCar].id
       if(choice.value==='preview')enabled.add(id)
       else enabled.delete(id)
       audio.setPreview(enabled.has(id))
     }
+  }
+  function paintCar(label:keyof typeof colors){
+    view.setPaint(colors[label])
+    document.querySelector('#paintName')!.textContent=label
   }
   function showCar(){
     audio.preloadEngine(selectedCar)
@@ -243,7 +246,6 @@ async function main() {
       choice.value=enabled.has(id)?'preview':'shared'
       audio.setPreview(enabled.has(id))
     }
-    name.textContent=specs[selectedCar].name
     driveMenu.car(selectedCar)
     swatches.replaceChildren()
     for(const [i,label] of finishes[selectedCar].entries()){
@@ -254,7 +256,7 @@ async function main() {
       button.onclick=()=>{
         if(carChoice.disabled)return
         paint[selectedCar]=i
-        view.setPaint(colors[label])
+        paintCar(label)
         for(const b of swatches.children)b.setAttribute('aria-pressed',String(b===button))
         dirty=true
         settle=4
@@ -262,7 +264,7 @@ async function main() {
       button.setAttribute('aria-pressed',String(i===paint[selectedCar]))
       swatches.append(button)
     }
-    view.setPaint(colors[finishes[selectedCar][paint[selectedCar]]])
+    paintCar(finishes[selectedCar][paint[selectedCar]])
   }
   function setCar(index:number){
     if(carChoice.disabled||playing)return
@@ -286,7 +288,7 @@ async function main() {
     dirty=true
     settle=20
   }
-  const driveMenu=createMenu({setCar,cycleCar,cycleView,elevation:view.terrain.height,location:()=>current.player,
+  const driveMenu=createMenu({setCar,cycleCar,cycleView,travelTo:choosePlace,elevation:view.terrain.height,location:()=>current.player,
     redraw:()=>{dirty=true;settle=10}})
   function choosePlace(index:number){
     const {s,route,name}=STARTS[index]
@@ -515,6 +517,7 @@ async function main() {
   restoreRange(fov)
   let unmuted=+volume.value || 72
   function updateSound(){
+    updateTrack(volume)
     audio.setVolume(+volume.value/100)
     const silent=volume.value==='0'
     if(!silent)unmuted=+volume.value
@@ -524,6 +527,7 @@ async function main() {
     document.querySelector('output[for=volume]')!.textContent=volume.value+'%'
   }
   function updateFov(){
+    updateTrack(fov)
     document.querySelector('output[for=fov]')!.textContent=fov.value+'°'
     dirty=true
   }
@@ -574,7 +578,6 @@ async function main() {
       // C and Esc can arrive together between frames. Match the image
       // actually on screen, and leave the selected mode intact for resume.
       pauseMove=PAUSE_MOVES[view.drivingMode??mode]
-      menu.style.setProperty('--orbit-time',pauseMove.duration+'ms')
     }
     orbitStart=!active && view.drivingMode!==undefined && orbit.value==='sweep' && !document.hidden?performance.now():undefined
     menu.classList.toggle('sweeping',orbitStart!==undefined)
@@ -634,9 +637,9 @@ async function main() {
         if(e.code==='KeyP' && !drive.disabled)showPlate(true)
         if(e.code==='KeyC')cycleView()
       }
-      if(e.code==='KeyK' && driveMenu.home)document.querySelector<HTMLButtonElement>('#bindings')!.click()
+      if(e.code==='KeyK' && driveMenu.panel==='home')document.querySelector<HTMLButtonElement>('#bindings')!.click()
       if(e.code.startsWith('Arrow') && driveMenu.navigation(e.code))e.preventDefault()
-      if(e.code==='Enter'&&document.activeElement===document.body && driveMenu.home)enter(true)
+      if(e.code==='Enter'&&document.activeElement===document.body && driveMenu.panel==='home')enter(true)
       return
     }
     e.preventDefault()
@@ -771,7 +774,8 @@ async function main() {
       const vertical=playing&&mode===0?lookY+axis(3)*.42:0
       const progress=orbitStart===undefined?1:Math.min(1,Math.max(0,(now-orbitStart)/pauseMove.duration))
       const shot=playing||inspectingPlate?undefined:{
-        from:pauseMove.from,front:started,progress,portrait:portrait.matches,detail:!driveMenu.home
+        from:pauseMove.from,front:started || driveMenu.panel==='collection',progress,portrait:portrait.matches,
+        detail:driveMenu.panel==='collection',settings:driveMenu.panel==='settings'
       }
       const mask=view.render(frame,playing?mode:inspectingPlate?3:-1,now,+fov.value,horizontal,vertical,adaptive,shot)
       if(orbitStart!==undefined){

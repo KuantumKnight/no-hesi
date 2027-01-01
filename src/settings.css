@@ -1,0 +1,320 @@
+/* The tabs take the place of the drive actions. The score side widens to
+   fit the controls, keeping the road open between the two bridge towers. */
+#menu:not([data-panel=home]) {
+  --outer:max(2.65vw,env(safe-area-inset-right));
+  --dock:max(3.3vh,env(safe-area-inset-bottom));
+  --control:clamp(14px,min(1.45vw,2.6vh),44px);
+  --rule:1px solid #96acff42;
+  background:linear-gradient(0deg,#02031dd9,transparent 21%);
+}
+#menu:not([data-panel=home])::after {
+  right:0;width:47vw;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%);
+  background-image:linear-gradient(105deg,#07072538,#070725b8 62%,#0707258a),url('./bridge.svg');
+}
+#menu:not([data-panel=home]) #mode {display:none}
+#menu:not([data-panel=home]) :is(header,#board,#settings,#collectionPanel) {display:contents}
+#menu:not([data-panel=home]) .utilities {
+  position:absolute;right:var(--outer);top:max(2.5vh,env(safe-area-inset-top));
+  font-size:var(--control);gap:.66em
+}
+#menu:not([data-panel=home]) .utilities button,#menu:not([data-panel=home]) #garage>button {
+  background:none;border:none;border-radius:0;backdrop-filter:none;
+  height:max(2.45em,36px);min-width:max(2.4em,36px)
+}
+#menu:not([data-panel=home]) .utilities button:hover,#menu:not([data-panel=home]) #garage>button:hover {color:var(--mint)}
+#menu:not([data-panel=home]) #climate {padding:0 .8em 0 0;border-right:var(--rule)}
+#menu:not([data-panel=home]) #climate svg {color:var(--mint)}
+#menu:not([data-panel=home]) #garage {
+  left:40.5%;bottom:var(--dock);gap:.8em;font-size:var(--control);text-shadow:0 2px 8px #030322;
+}
+#menu:not([data-panel=home]) .finish {min-width:0}
+#menu:not([data-panel=home]) #paintName {
+  display:block;font:1.46em/1 Title,Impact,sans-serif;transform:skewX(-6deg);text-transform:uppercase;
+}
+#menu:not([data-panel=home]) #paints {margin-top:.25em;gap:.18em}
+#menu:not([data-panel=home]) #paints button {width:1.85em;height:1.55em}
+
+/* Use the same slanted selection bar as Play, shortening it as the
+   bridge narrows. The triangle always tracks the selected section. */
+.sections {position:absolute;left:0;top:24%;width:28vw}
+:is(#settingsTitle,#collectionTitle) {
+  display:flex;align-items:center;gap:.46em;margin:0 0 2.9vh var(--inset);
+  font:calc(2.55 * var(--u))/1 Title,Impact,sans-serif;text-transform:uppercase;transform:skewX(-5deg)
+}
+:is(#settingsTitle,#collectionTitle)::before {content:'';height:.78em;width:.18em;border-inline:.26em solid;transform:skew(-9deg)}
+:is(#categories,#lineup) button {
+  position:relative;isolation:isolate;height:9.8vh;width:100%;justify-content:flex-start;
+  color:white;padding-left:var(--inset);white-space:nowrap;text-transform:uppercase;
+  font:calc(3.45 * var(--u))/1 Title,Impact,sans-serif;text-align:left;
+}
+#categories #displayTab {width:94%}
+#categories #worldTab {width:88%}
+#categories #soundTab {width:90%}
+:is(#categories,#lineup) button:not(#bindings)::before {
+  content:'';position:absolute;inset:0;z-index:-1;opacity:0;background:var(--mint);
+  transform:scaleX(.76);transform-origin:left;clip-path:polygon(0 0,100% 0,calc(100% - 2.8vw) 100%,0 100%);
+  transition:transform .14s ease-out,opacity .12s;
+}
+:is(#categories,#lineup) button:is([aria-selected=true],[aria-pressed=true]):not(#bindings) {color:var(--navy)}
+:is(#categories,#lineup) button:is([aria-selected=true],[aria-pressed=true]):not(#bindings)::before {opacity:1;transform:none}
+:is(#categories,#lineup) button:is([aria-selected=true],[aria-pressed=true]):not(#bindings)::after,#menu:not([data-panel=home]) #drive::before {
+  content:'';width:.63em;aspect-ratio:.91;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)
+}
+:is(#categories,#lineup) button::after {position:absolute;left:var(--inset)}
+:is(#categories,#lineup) span {transform:skewX(-6deg) scaleX(.9);transform-origin:left;transition:transform .15s}
+:is(#categories,#lineup) :is([aria-selected=true],[aria-pressed=true]) span {transform:translateX(.97em) skewX(-6deg) scale(1.11,1.24)}
+#categories #soundTab[aria-selected=true] span {transform:translateX(.91em) skewX(-6deg) scaleX(.89)}
+#categories #bindings {
+  margin-top:2.6vh;gap:.52em;font:var(--control) Barlow,Arial,sans-serif;text-transform:none;
+  height:max(4.8vh,36px);width:auto
+}
+:is(#categories,#lineup) button:hover,#categories #bindings[aria-selected=true] {color:var(--mint)}
+:is(#categories,#lineup) button:focus-visible {outline:0}
+:is(#categories,#lineup) button:focus-visible::before {box-shadow:inset 0 -4px white}
+#categories #bindings:focus-visible {text-decoration:underline}
+#menu:not([data-panel=home]) :is(#drive,#config,#back) {
+  position:absolute;bottom:var(--dock);background:none;box-shadow:none;border-radius:0;
+  padding:0;min-height:max(5.7vh,38px);backdrop-filter:none;
+}
+#menu:not([data-panel=home]) :is(#config,#back) {left:var(--inset);font-size:clamp(14px,calc(1.78 * var(--u)),52px)}
+#menu:not([data-panel=home]) :is(#config,#back) kbd {background:none;border:.095em solid;border-radius:.25em;margin:0}
+#menu:not([data-panel=home]) #drive {
+  right:var(--outer);gap:.36em;font:clamp(22px,calc(3.15 * var(--u)),89px)/1 Title,Impact,sans-serif
+}
+#menu:not([data-panel=home]) #drive span {transform:skewX(-6deg)}
+#menu:not([data-panel=home]) #drive::before,#menu:not([data-panel=home]) :is(#drive,#config,#back):hover {color:var(--mint)}
+
+/* Right panel. The live choice heads each page, like the run score. */
+:is(#settings,#collectionPanel) .scroll {
+  position:absolute;right:0;top:max(12.2vh,calc(env(safe-area-inset-top) + 46px));
+  bottom:calc(var(--dock) + max(8.2vh,44px));width:37vw;
+  padding:0 var(--outer) 0 1.1vw;font-size:var(--control);scrollbar-color:var(--mint) transparent;
+}
+#settings section {padding:3px 0;animation:settings-in .16s ease-out}
+@keyframes settings-in {from{opacity:.45;translate:1em 0}}
+#settings section>label,#settings .tuning {
+  position:relative;border-bottom:var(--rule);padding:.55em .22em;
+}
+#settings section>label {display:flex;align-items:center;justify-content:space-between;gap:.55em;min-height:3.35em;cursor:pointer}
+#settings label:has(select)::after {
+  content:'';position:absolute;right:.6em;top:calc(50% - .38em);width:.48em;height:.48em;
+  border:solid var(--mint);border-width:0 .14em .14em 0;transform:rotate(45deg);pointer-events:none
+}
+#settings select {
+  appearance:none;max-width:64%;min-width:0;text-align:right;text-align-last:right;white-space:nowrap;
+  padding:.48em 1.85em .48em .6em;cursor:pointer;text-overflow:ellipsis;
+}
+#settings option {font:1rem Barlow,Arial,sans-serif;text-transform:none;background:var(--navy);color:white}
+#settings select:disabled {opacity:.55;cursor:default}
+#settings select:enabled:hover,#settings select:focus-visible {color:var(--mint);background:#4455b63b}
+#settings section>.headline {
+  align-items:flex-end;flex-direction:column;gap:0;font-size:1.06em;line-height:1;
+  white-space:nowrap;text-transform:uppercase;padding:.18em .22em .6em;letter-spacing:.035em;
+}
+#settings .headline select {
+  width:100%;max-width:none;color:white;font:2.32em/1.12 Title,Impact,sans-serif;
+  text-transform:uppercase;transform:skewX(-6deg);padding:.08em .95em .04em .14em;
+}
+#settings #car[data-long] {font-size:1.87em}
+#settings :is(#quality,#camera) {font-size:2.86em}
+#settings .headline::after {top:auto;bottom:1.65em;right:.46em;width:.73em;height:.73em;border-width:0 .2em .2em 0}
+#settings .headline:has(select:enabled:hover) select {color:var(--mint)}
+#settings input[type=checkbox] {
+  appearance:none;flex:none;display:grid;align-items:center;cursor:pointer;position:relative;
+  width:3.85em;height:1.66em;margin:0 .25em 0 0;transform:skewX(-14deg);background:#363965;
+}
+#settings input[type=checkbox]::before {
+  content:'OFF';font-size:.72em;text-align:right;padding:0 .56em;transform:skewX(14deg);color:#fff;
+}
+#settings input[type=checkbox]::after {
+  content:'';width:1.15em;position:absolute;inset:.2em auto .2em .2em;
+  background:white;transition:transform .14s
+}
+#settings input[type=checkbox]:checked {background:var(--mint)}
+#settings input[type=checkbox]:checked::before {content:'ON';text-align:left;color:var(--navy)}
+#settings input[type=checkbox]:checked::after {background:var(--navy);transform:translateX(2.3em)}
+#settings label:hover input[type=checkbox] {outline:2px solid white;outline-offset:2px}
+#settings :focus-visible {outline-offset:-2px}
+#settings .scroll :is(input[type=checkbox],button):focus-visible {outline-offset:2px}
+#settings #travel:focus-visible {outline:3px solid var(--navy);outline-offset:-5px}
+
+/* The full track is a native range hit target. Match the individual
+   lane and brake notches to the increments accepted by the simulation. */
+.tuning {
+  --step:1.94em;display:grid;grid-template-columns:1fr auto auto;
+  align-items:center;gap:.12em .52em
+}
+.tuning label {display:flex;align-items:center;gap:.45em;line-height:1.08;cursor:pointer}
+.tuning label svg {width:1.38em;height:1.38em}
+.tuning output {color:var(--mint);font:1.73em/1 Title,Impact,sans-serif;transform:skewX(-6deg)}
+.tuning button {
+  position:relative;width:var(--step);height:var(--step);color:#e0e6ff;
+}
+.tuning>button svg {width:1.08em}
+.tuning>button:hover {color:var(--mint)}
+.slider,.limits {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.75em}
+.slider button {flex:none;isolation:isolate;font-family:Arial,sans-serif;font-weight:bold;color:white}
+.slider button::before {content:'';position:absolute;inset:7% 6%;background:#37439185;transform:skew(-14deg);z-index:-1}
+.slider button:is(:hover,:focus-visible) {color:var(--navy)}
+.slider button:is(:hover,:focus-visible)::before {background:var(--mint)}
+.track {position:relative;flex:1;display:flex;align-items:center;height:var(--step)}
+.track::before,.track::after {content:'';position:absolute;transform:skewX(-14deg);pointer-events:none}
+.track::before {
+  width:100%;height:.7em;background:linear-gradient(90deg,var(--mint) var(--fill),#525b95a8 var(--fill));
+  mask:repeating-linear-gradient(90deg,#000 0 calc(2.5% - 2px),transparent calc(2.5% - 2px) 2.5%);
+}
+#brakeControl .track::before {mask-size:266.667% 100%}
+.track::after {left:var(--fill);margin-left:-.15em;height:1.32em;width:.3em;background:#fff;box-shadow:0 0 4px #060628}
+.track input {position:absolute;left:-8px;opacity:0;width:calc(100% + 16px);height:100%;margin:0;cursor:ew-resize}
+.track:focus-within {outline:2px solid white;outline-offset:1px}
+.limits {padding:0 calc(var(--step) + .75em);margin-top:-.32em}
+.limits span {color:#c1c8ed;font-size:.72em;font-variant-numeric:tabular-nums}
+#sound output {grid-column:2/-1}
+#graphics {font-size:.82em;color:#bfcaee;margin:1.4em 0 .35em}
+#credits {color:var(--mint);min-height:2.5em;font-size:.9em}
+#credits:hover {text-decoration:underline}
+#overview {position:relative;margin:.4em auto 0;aspect-ratio:1.87;max-height:26vh}
+#overview canvas {display:block;width:100%}
+#overview button,#overview i {position:absolute;transform:translate(-50%,-50%);width:7%;aspect-ratio:1;border-radius:50%}
+#overview i {pointer-events:none;border:2px solid #9cefff;background:#49d4fa35;box-shadow:0 0 12px #49d4fa6b}
+#overview button:is(:focus-visible,:hover) {z-index:1}
+#overview button::after {content:'';width:31%;height:31%;border-radius:50%;background:#0b1c25;border:2px solid white;box-shadow:0 1px 6px #000a}
+#overview button[aria-pressed=true]::after,#overview button:hover::after {background:var(--mint);box-shadow:0 0 0 4px #60ffb87a;width:44%;height:44%}
+.mapActions {display:flex;align-items:center;justify-content:space-between;margin:.38em 0;gap:.35em}
+#openMap {gap:.4em;padding:.5em .2em}
+#openMap:is(:hover,:focus-visible) {color:var(--mint)}
+#travel {
+  background:var(--mint);color:var(--navy);gap:.6em;padding:.4em 1.22em;
+  font:1.35em/1 Title,Impact,sans-serif;text-transform:uppercase;transform:skewX(-6deg);
+  clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)
+}
+#travel svg {width:1em;height:1em}
+#travel:hover {background:white}
+#travel:disabled {opacity:.6}
+#settings table {width:100%;text-align:left;border-collapse:collapse}
+#settings th {color:var(--mint);font:1.26em Title,Impact,sans-serif;text-transform:uppercase}
+#settings :is(th,td) {padding:.27em .22em;border-bottom:var(--rule)}
+#settings td:not(:first-child) {color:#d5defb}
+
+@media(min-aspect-ratio:2/1) {
+  #menu:not([data-panel=home]) {--control:clamp(14px,2.6vh,44px)}
+  :is(#settings,#collectionPanel) .scroll {width:min(37vw,77vh)}
+}
+@media(max-width:960px),(max-height:540px) {
+  #menu:not([data-panel=home]) {--outer:max(1.9vw,env(safe-area-inset-right));--dock:max(2vh,env(safe-area-inset-bottom))}
+  #menu:not([data-panel=home]) .utilities {top:max(1vh,env(safe-area-inset-top));gap:.4em}
+  :is(#settings,#collectionPanel) .scroll {width:38.5vw;top:max(11vh,46px)}
+  #settings section>label,#settings .tuning {padding-block:.38em}
+  #settings section>label {min-height:3.1em}
+  #settings section>.headline {font-size:1em}
+  #menu:not([data-panel=home]) #garage {gap:.3em}
+  #menu:not([data-panel=home]) #paints button {width:clamp(18px,3vw,30px);height:1.46em}
+  #categories #bindings {margin-top:1vh}
+}
+@media(max-width:960px) and (aspect-ratio>1/1) {
+  #menu:not([data-panel=home])::after {clip-path:polygon(16% 0,100% 0,100% 100%,0 100%)}
+}
+@media(max-width:830px) and (aspect-ratio>1/1) {
+  :is(#settings,#collectionPanel) .scroll {width:41vw}
+  #settings :is(#car,#destination) {font-size:3.6vw}
+  #settings #car[data-long] {font-size:2.99vw}
+  #settings :is(#quality,#camera) {font-size:4.3vw}
+  #settings .tuning {gap:.1em .3em}
+  .tuning output {font-size:1.48em}
+  .tuning label {font-size:.95em}
+  .tuning label svg {display:none}
+  #categories #bindings {font-size:clamp(12px,1.8vw,14px)}
+  #settings .headline::after {bottom:1.35em}
+}
+@media(max-height:475px) and (aspect-ratio>1/1) {
+  #menu:not([data-panel=home]) {--control:13px}
+  #settings section>.headline {flex-direction:row;align-items:center;min-height:3em;font-size:.92em;padding:.25em 0}
+  #settings .headline :is(#car,#quality,#camera,#destination) {
+    font-size:1.65em;padding-right:1.15em
+  }
+  #settings #car[data-long] {font-size:min(1.55em,2.45vw)}
+  #settings #environment .headline {font-size:min(.92em,1.58vw)}
+  #settings .headline::after {top:calc(50% - .38em);height:.55em;width:.55em}
+  #settings section>label,#settings .tuning {padding-block:.16em}
+  #settings section>label {min-height:2.82em}
+  #settings .tuning {gap:.05em .4em}
+  #settings .tuning output {font-size:1.58em}
+  #settings .tuning>button {height:1.65em}
+  #graphics {margin-top:.8em}
+  #overview {max-height:24vh}
+}
+@media(max-height:420px) {
+  .sections {top:19vh}
+  #categories button {height:10.3vh}
+  #menu:not([data-panel=home]) #garage {gap:0}
+  #menu:not([data-panel=home]) #paintName {font-size:1.14em}
+  #menu:not([data-panel=home]) #paints {margin-top:0}
+  #menu:not([data-panel=home]) .utilities {gap:.1em}
+}
+
+/* Portrait keeps the sky and car in the upper third. Only the current
+   page scrolls, so switching sections and resuming are always in reach. */
+@media(max-aspect-ratio:1/1) {
+  #menu:not([data-panel=home]) {
+    --control:clamp(14px,min(3.8vw,1.9vh),26px);
+    --inset:max(5vw,env(safe-area-inset-left));--outer:max(5vw,env(safe-area-inset-right));
+    --dock:max(1.5vh,env(safe-area-inset-bottom));--u:min(2.25vw,1.3vh);background:none
+  }
+  #menu:not([data-panel=home])::before {
+    inset:30% 0 0;width:100%;clip-path:polygon(0 5%,100% 0,100% 100%,0 100%);
+    background-image:linear-gradient(#07072542,#070725d4 60%,#07072566),url('./bridge.svg')
+  }
+  #menu:not([data-panel=home])::after {
+    inset:0 0 auto;width:100%;height:15%;clip-path:none;
+    background:linear-gradient(#03031ef5,#03031e70 58%,transparent)
+  }
+  #menu[data-panel=settings] #garage {display:none}
+  #menu:not([data-panel=home]) .brand {top:max(2.55vh,env(safe-area-inset-top))}
+  #menu:not([data-panel=home]) .utilities {top:max(1.4vh,env(safe-area-inset-top));gap:.12em}
+  #menu:not([data-panel=home]) .utilities button {min-height:44px;min-width:44px}
+  #menu:not([data-panel=home]) #climate {padding-right:0;border-right:0}
+  #menu[data-panel=settings] #settings {
+    display:grid;grid-template-rows:auto minmax(0,1fr);position:absolute;
+    inset:34.4% 0 calc(var(--dock) + max(6.7vh,50px));
+  }
+  .sections {position:relative;top:0;width:100%}
+  :is(#settingsTitle,#collectionTitle) {font-size:clamp(20px,calc(2.9 * var(--u)),46px);height:max(5.5vh,40px);margin-bottom:0}
+  #categories {display:flex;align-items:center;justify-content:space-around;border-block:var(--rule);margin-bottom:1vh}
+  #categories button:not(#bindings) {
+    font-size:min(4.97vw,3.2vh);flex:auto;width:auto;justify-content:center;
+    height:max(5.3vh,44px);padding:0 .4em
+  }
+  #categories button:not(#bindings)::before {clip-path:polygon(.6em 0,100% 0,calc(100% - .6em) 100%,0 100%)}
+  #categories button#drivingTab::before {clip-path:polygon(0 0,100% 0,calc(100% - .6em) 100%,0 100%)}
+  #categories button#soundTab::before {clip-path:polygon(.6em 0,100% 0,100% 100%,0 100%)}
+  #categories button[aria-selected=true]:not(#bindings)::after {display:none}
+  #categories button:not(#bindings) span,#categories #soundTab[aria-selected=true] span {transform:skewX(-5deg)}
+  #categories #bindings {position:absolute;top:0;right:var(--outer);height:max(5.5vh,40px);margin:0}
+  :is(#settings,#collectionPanel) .scroll {position:relative;inset:auto;width:100%;padding:0 var(--outer) .5em var(--inset)}
+  #settings section>.headline {font-size:.96em;padding-block:0 .32em}
+  #settings .headline::after {bottom:1.27em}
+  #settings .headline select,#settings :is(#quality,#camera) {font-size:2.1em}
+  #settings #car[data-long] {font-size:min(1.74em,7.3vw)}
+  #settings .tuning {padding-block:.36em;gap:.08em .45em}
+  #settings section>label {padding-block:.24em;min-height:3em}
+  #menu:not([data-panel=home]) :is(#drive,#config,#back) {min-height:44px}
+  #settings section {max-width:31em;margin:auto}
+  #overview {max-height:18vh}
+}
+@media(pointer:coarse) {
+  .tuning {--step:max(2em,40px)}
+  #settings section>label {min-height:max(38px,min(44px,10vh))}
+  .track input {min-height:44px}
+  #menu:not([data-panel=home]) #paints button {min-width:0;min-height:36px}
+}
+@media(max-height:420px) and (pointer:coarse) {
+  #sound .tuning {--step:34px}
+  #settings section {padding-block:1px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:700px) {
+  #settings #driving .headline {flex-direction:row;align-items:center;font-size:.9em}
+  #settings #driving .headline::after {top:calc(50% - .5em)}
+  #settings #car {font-size:1.82em}
+  #settings #car[data-long] {font-size:1.48em}
+  #settings .tuning {padding-block:.18em}
+}
