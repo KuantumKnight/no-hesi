@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#09092d">
+  <meta name="theme-color" content="#0c0c0d">
   <title>No Hesi — Free Drive</title>
   <link rel="icon" href="/mark.svg">
   <link rel="preload" as="font" href="/fonts/title.ttf" type="font/ttf" crossorigin>
-  <link rel="preload" as="image" href="/meridian.jpg">
+  <link rel="preload" as="font" href="/fonts/anton.ttf" type="font/ttf" crossorigin media="(aspect-ratio > 1/1)">
+  <link rel="preload" as="image" href="/menu/launch.webp" fetchpriority="high" media="(aspect-ratio > 5/4)">
+  <link rel="preload" as="image" href="/ignition.svg">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body class="loading">
   <canvas id="road" aria-label="Meridian Coast highway driving game"></canvas>
+  <div id="release" aria-hidden="true"></div>
   <div id="fps" hidden><b></b> FPS</div>
   <div id="style" aria-hidden="true" hidden><div><b></b><i></i></div><u></u><p></p></div>
   <div id="turn" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M11 3 2 12l9 9v-5h11V8H11Z"/></svg><svg class="beam" viewBox="0 0 24 24"><path d="M13 4c6 0 9 4 9 8s-3 8-9 8c-2-5-2-11 0-16ZM2 6h8M2 10h7M2 14h7M2 18h8"/></svg><svg viewBox="0 0 24 24"><path d="m13 3 9 9-9 9v-5H2V8h11Z"/></svg></div>
@@ -22,14 +25,14 @@
       <b id="mode">Free drive</b>
       <div class="utilities">
         <button id="climate" title="Sky and weather" aria-label="Sky and weather" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M5 21h14M6 14a6 6 0 0 1 12 0M12 2v3m-9 0 2 2m16-2-2 2M1 12h2m18 0h2"/></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15A10 10 0 0 1 9 3a9.5 9.5 0 1 0 12 12Zm-4-12v6m-3-3h6"/></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15a4 4 0 0 1 0-8 6 6 0 0 1 11.5 1 3.5 3.5 0 0 1 .5 7ZM9 18l-1 3m5-3-1 3m5-3-1 3"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#sun"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#sunset"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#moon-stars"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#cloud-rain"/></svg>
           <span>Clear day</span>
         </button>
-        <button id="mute" title="Mute sound" aria-label="Mute sound" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm12 0q3 3 0 6m3-9q6 6 0 12"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m-5 0 5-5"/></svg></button>
-        <button class="icon" id="fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+        <button id="mute" title="Mute sound" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#volume"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#volume-off"/></svg></button>
+        <button class="icon" id="fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#arrows-maximize"/></svg></button>
       </div>
     </header>
     <section id="board" aria-label="Drive menu">
@@ -48,7 +51,7 @@
             <button id="worldTab" role="tab" aria-controls="environment"><span>World</span></button>
             <button id="soundTab" role="tab" aria-controls="sound"><span>Sound &amp; view</span></button>
             <button id="bindings" role="tab" aria-controls="controlsPanel">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6h12c3 0 4 8 4 11 0 3-2 3-4 1l-2-2H8l-2 2c-2 2-4 2-4-1 0-3 1-11 4-11Zm-.5 5H10M7.75 8.75v4.5M15 12h.1m2.9-2h.1"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#device-gamepad-2"/></svg>
               Controls
             </button>
           </nav>
@@ -58,12 +61,12 @@
             <label class="headline">Car<select id="car" disabled></select></label>
             <div id="laneChangeControl" class="tuning">
               <label for="laneChangeSensitivity">
-                <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="3"/><path d="M4 12q12-3 24 0M3.4 15.5Q14 15.5 14 28m14.6-12.5Q18 15.5 18 28"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#steering-wheel"/></svg>
                 Lane change sensitivity
               </label>
               <output id="laneChangeValue" for="laneChangeSensitivity">175%</output>
               <button type="button" id="resetLaneChange" title="Reset to 175%" aria-label="Reset lane change sensitivity to 175%">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 2 8"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#rotate-2"/></svg>
               </button>
               <div class="slider">
                 <button data-adjust="-1" aria-label="Decrease lane sensitivity">−</button>
@@ -79,7 +82,7 @@
               </label>
               <output id="brakeValue" for="brakePower">2.0×</output>
               <button type="button" id="resetBrakes" title="Reset to 2×" aria-label="Reset brake power to 2 times">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 2 8"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#rotate-2"/></svg>
               </button>
               <div class="slider">
                 <button data-adjust="-1" aria-label="Decrease brake power">−</button>
@@ -106,10 +109,10 @@
             <div id="overview" aria-label="Choose a start on the Meridian Coast" role="group"></div>
             <div class="mapActions">
               <button id="openMap" type="button" title="Full map (M)" aria-haspopup="dialog" aria-controls="atlas" disabled>
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#map"/></svg>
                 Full map
               </button>
-              <button id="travel">Travel here <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+              <button id="travel">Travel here <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#arrow-right"/></svg></button>
             </div>
             <label>Sky<select id="sky" disabled><option value="day">Clear day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
             <label>Weather<select id="weather" disabled><option value="clear">Clear</option><option value="light">Light rain</option><option value="rain">Rain</option><option value="storm">Storm</option></select></label>
@@ -135,7 +138,8 @@
               </div>
             </div>
             <label>Pause camera<select id="orbit"><option value="sweep">Orbit to front</option><option value="cut">Instant front</option></select></label>
-            <label>Close-pass score<input id="scoring" type="checkbox"></label>
+            <label>Menu style<select id="livery"><option value="time">Time Attack</option><option value="rotary">Rotary Endurance</option><option value="rally">Gravel Stage</option><option value="classic">Classic</option></select></label>
+            <label>Close-pass score<input id="scoring" type="checkbox" checked></label>
             <label>Speed and road motion<input id="motion" type="checkbox" checked></label>
           </section>
           <section id="controlsPanel" role="tabpanel" tabindex="0" aria-labelledby="bindings" hidden>
@@ -179,12 +183,12 @@
     <button id="quickDrive"><kbd>Enter</kbd><span>Play</span></button>
     <p id="status" role="status"></p>
     <div id="garage" role="group" aria-label="Choose car and paint">
-      <button id="prev" aria-label="Previous car" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="prev" aria-label="Previous car" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#chevron-left"/></svg></button>
       <div class="finish">
         <div id="paintName" aria-live="polite"></div>
         <div id="paints" role="group" aria-label="Body color"></div>
       </div>
-      <button id="next" aria-label="Next car" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button id="next" aria-label="Next car" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#chevron-right"/></svg></button>
     </div>
   </main>
   <dialog id="atlas" aria-labelledby="region">
@@ -195,14 +199,15 @@
     </div>
     <div class="places">
       <div class="mapHeading"><h2 id="region">Meridian Coast</h2>
-        <button id="closeMap" type="button" aria-label="Close map"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+        <button id="closeMap" type="button" aria-label="Close map"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#x"/></svg></button>
       </div>
       <div id="startList" role="group" aria-label="Starting points"></div>
       <div class="mapChoice"><b id="startName"></b><small id="startDetail"></small>
-        <button id="applyStart" type="button">Set start<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+        <button id="applyStart" type="button">Set start<svg viewBox="0 0 24 24" aria-hidden="true"><use href="/menu/icons.svg#arrow-right"/></svg></button>
       </div>
     </div>
   </dialog>
+  <section id="ignition" aria-label="Loading No Hesi">Loading No Hesi</section>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

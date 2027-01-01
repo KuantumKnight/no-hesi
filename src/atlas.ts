@@ -1,6 +1,5 @@
 import {CELL,GRID,STREETS,type Terrain} from './landscape.ts'
 import {LENGTH,parkingBays,road,ROUTES,STARTS,TUNNEL} from './road.ts'
-import './atlas.css'
 
 // North-up relief from the same elevations and land cover as the drivable
 // world. Built lazily, once, and never sampled in the driving render loop.
@@ -24,9 +23,9 @@ function reliefMap({heights:h,extra,ground}:Terrain){
     }
     const shade=light*27+snow*59+urban*(9+streets)+(contour?7:0)
     const surf=Math.max(0,1+z/25)
-    pixels.data[b]=z<.1?8+surf*10:37+shade-grove*11
-    pixels.data[b+1]=z<.1?29+surf*20:54+shade-grove*4
-    pixels.data[b+2]=z<.1?46+surf*18:60+shade-grove*9
+    pixels.data[b]=z<.1?11+surf*12:53+shade-grove*11
+    pixels.data[b+1]=z<.1?14+surf*16:55+shade-grove*9
+    pixels.data[b+2]=z<.1?20+surf*21:59+shade-grove*7
     pixels.data[b+3]=255
   }
   ctx.putImageData(pixels,0,0)
@@ -69,7 +68,7 @@ export function createAtlas(terrain:Terrain,choose:(index:number)=>void,driver:(
     const centreX=close?selected.x:-280,centreZ=close?selected.z:510
     const x=w*.5-centreX*scale,y=(h-31)*.5+centreZ*scale
     ctx.setTransform(resolution,0,0,resolution,0,0)
-    ctx.fillStyle='#091e2e';ctx.fillRect(0,0,w,h)
+    ctx.fillStyle='#0b0e14';ctx.fillRect(0,0,w,h)
     ctx.save()
     ctx.translate(x,y);ctx.scale(scale,scale)
     relief??=reliefMap(terrain)
@@ -89,8 +88,8 @@ export function createAtlas(terrain:Terrain,choose:(index:number)=>void,driver:(
     const paint=(i:number)=>{
       const active=selected.route===i,r=all[i]
       const width=(active?4.7:i===0?3.3:2.7)*size
-      stroke(roads[i],width+2.6*size,'#0c1720')
-      stroke(roads[i],width,active && i!==0?'#ffcc72':r.local?'#58ddd8':i?'#ff895a':'#e6e9ef')
+      stroke(roads[i],width+2.6*size,'#090a0b')
+      stroke(roads[i],width,r.local?'#f7b447':i?'#fc341a':'#faf9f8')
     }
     roads.forEach((_,i)=>{if(i!==selected.route)paint(i)})
     paint(selected.route)
@@ -99,7 +98,7 @@ export function createAtlas(terrain:Terrain,choose:(index:number)=>void,driver:(
     ctx.setLineDash([])
     ctx.restore()
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
-    ctx.font='600 '+Math.max(9,13*size)+'px Barlow, sans-serif'
+    ctx.font=Math.max(11,16*size)+'px Title, sans-serif'
     for(const [name,e,n] of [
       ['NORTH COAST',-4210,4650],['ALPINE PASS',665,3720],['RIVERSIDE',3650,2170],
       ['METRO CENTER',2450,90],['ROCHA STRAIT',-35,-2540],['ISLA DE LA ROCHA',-3320,-2780],
@@ -108,7 +107,7 @@ export function createAtlas(terrain:Terrain,choose:(index:number)=>void,driver:(
       if(w<500 && (name==='WEST COAST' || name==='ISLA DE LA ROCHA' || name==='ROCHA STRAIT' || name==='NORTH COAST'))continue
       const u=x+e*scale,v=y-n*scale
       ctx.strokeStyle='#0d1c25b0';ctx.lineWidth=4;ctx.strokeText(name,u,v)
-      ctx.fillStyle='#c3d5dc';ctx.fillText(name,u,v)
+      ctx.fillStyle='#d6d7d9';ctx.fillText(name,u,v)
     }
     for(const pt of starts){
       const u=x+pt.x*scale,v=y-pt.z*scale
@@ -117,8 +116,8 @@ export function createAtlas(terrain:Terrain,choose:(index:number)=>void,driver:(
       const r=Math.max(3,5*size)
       if(pt.parking)ctx.rect(u-r,v-r,r*2,r*2)
       else ctx.arc(u,v,r,0,Math.PI*2)
-      ctx.fillStyle=pt.parking?'#215888':'#101e29';ctx.fill()
-      ctx.lineWidth=1.8;ctx.strokeStyle=pt.parking?'#a4ceff':'#f7fafb';ctx.stroke()
+      ctx.fillStyle=pt.parking?'#224566':'#0a0b0c';ctx.fill()
+      ctx.lineWidth=1.8;ctx.strokeStyle=pt.parking?'#7dc9ee':'#faf9f8';ctx.stroke()
     }
     const car=driver()
     if(car){
@@ -129,13 +128,19 @@ export function createAtlas(terrain:Terrain,choose:(index:number)=>void,driver:(
       ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()
     }
     const {x:u,y:v}=dots[current]
-    ctx.beginPath();ctx.arc(u,v,9,0,Math.PI*2);ctx.fillStyle='#ff6937';ctx.fill()
+    ctx.beginPath();ctx.arc(u,v,9,0,Math.PI*2);ctx.fillStyle='#fc210b';ctx.fill()
     ctx.strokeStyle='#fff';ctx.lineWidth=2.8;ctx.stroke()
-    ctx.font='600 14px Barlow, sans-serif'
-    const width=ctx.measureText(selected.name).width+25
+    ctx.font='18px Title, sans-serif'
+    const name=selected.name.toUpperCase()
+    const width=ctx.measureText(name).width+32
     const left=Math.min(w-width-5,Math.max(5,u-width*.5)),top=v>58 && !(v<115 && (u<112 || u>w-112))?v-52:v+20
-    ctx.fillStyle='#07131d';ctx.beginPath();ctx.roundRect(left,top,width,31,4);ctx.fill()
-    ctx.fillStyle='#fff';ctx.fillText(selected.name,left+width/2,top+15)
+    ctx.save()
+    ctx.transform(1,0,-.21,1,left+4,top)
+    ctx.fillStyle='#fc210b';ctx.fillRect(-3,3,width,31)
+    ctx.fillStyle='#090a0b';ctx.fillRect(0,0,width,31)
+    ctx.fillStyle='#fff';ctx.fillText(name,width/2,16)
+    ctx.restore()
+    ctx.fillStyle='#fff'
     ctx.font='bold 13px Barlow,sans-serif';ctx.fillText('N',27,21)
     ctx.beginPath();ctx.moveTo(27,31);ctx.lineTo(33,51);ctx.lineTo(27,47);ctx.lineTo(21,51);ctx.fill()
   }

@@ -2,14 +2,21 @@
 @import './home.css';
 @import './settings.css';
 @import './collection.css';
+@import './atlas.css';
+@import './pit.css';
+@import './ignition.css';
 @font-face{font-family:Barlow;src:url(/fonts/sans.ttf)}@font-face{font-family:Title;src:url(/fonts/title.ttf)}
+@font-face{font-family:Anton;src:url(/fonts/anton.ttf);font-display:swap}
 *{box-sizing:border-box}
 body{margin:0;background:#141c23;color:#fafaf8;font:16px Barlow,Arial,sans-serif;overflow:hidden;user-select:none}
 [hidden]{display:none!important}
-body.loading{background:#141c23 url('/meridian.jpg') center/cover fixed}
+body.loading{background:#0c0c0d}
 .loading #road{opacity:0}
+.loading #menu{visibility:hidden}
 .failed #drive:disabled svg{display:none}
-#road{touch-action:none;cursor:none}
+#road{touch-action:none;cursor:default}
+#release{position:fixed;inset:0 auto 0 0;pointer-events:none;width:27vw;translate:-105% 0;
+  background:linear-gradient(107deg,#0b0b0c 38%,#fff 38% 41%,#fc2007 41% 51%,transparent 51% 53%,#090a0b 53% 55%,transparent 55%)}
 #road,main{position:fixed;inset:0;width:100%;height:100%}
 #fps{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));pointer-events:none;padding:5px 9px;border-radius:4px;background:#08101bc9;color:#cbd6df;font:600 11px/18px Barlow,sans-serif;letter-spacing:.6px}
 #fps b{font:600 15px/18px ui-monospace,Consolas,monospace;letter-spacing:0;color:white;margin-right:2px}
@@ -26,6 +33,12 @@ body.loading{background:#141c23 url('/meridian.jpg') center/cover fixed}
 #style::before{content:'';position:fixed;left:50%;top:-4.5vh;margin-left:-50vw;width:100vw;height:100vh;opacity:0;box-shadow:inset 0 0 11vh #46cfffb0}
 #style.lit::before{animation:lit .75s ease-out}
 #style.max i{font-size:34px;color:#ffd23f}
+#style b,#style i,#style p{paint-order:stroke fill;-webkit-text-stroke:4px #060609}
+#style i{color:#ff401c}
+#style u{background:#fc2613}
+#style p{font:italic 22px Title,Impact,sans-serif;text-transform:uppercase}
+#pause{background:#090a0be0;border:0;backdrop-filter:none;border-radius:0;transform:skewX(-12deg);box-shadow:-4px 3px #fc210b}
+#pause:hover{background:#fc210b;box-shadow:-4px 3px #090a0b}
 @keyframes lit{from{opacity:var(--glow,.6)}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.pop,#style.lit::before{animation:none}}
 #turn{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);display:flex;gap:26px;pointer-events:none}

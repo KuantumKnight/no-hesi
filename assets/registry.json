@@ -750,6 +750,60 @@
     "sha256": "b44cf62a680a87c980eed10ed22ce919fc8a57a9ebf5c7a02773257c36f35764"
   },
   {
+    "file": "menu/launch.webp",
+    "title": "Sports car on a city street at night",
+    "author": "Erik Mclean",
+    "source": "https://unsplash.com/photos/black-porsche-911-on-road-during-night-time-jpbvzCXXBrM",
+    "url": "https://images.unsplash.com/photo-1595558883481-89d5967b4142?w=1920&fit=max&fm=webp&q=85",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "modifications": "WebP from the Unsplash image CDN. Opening photograph behind the loading panel.",
+    "sha256": "0fb9860b3ee5ac002b30ee3a0531237680f6f5178000d24b95bdadd4f4b41f4a"
+  },
+  {
+    "file": "menu/city.webp",
+    "title": "Tokyo street at night",
+    "author": "Ramon Buçard",
+    "source": "https://unsplash.com/photos/illuminated-buildings-and-moving-cars-in-a-city-at-night-0cPbXe4CHjc",
+    "url": "https://images.unsplash.com/photo-1748738293310-eb95c5cc84fb?w=896&fit=max&fm=webp&q=85",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "modifications": "WebP from the Unsplash image CDN. Monochrome print on the pause menu and navigation panels.",
+    "sha256": "c04dcf2585f316c8127cdccc06eea606225487efba66c11c3b7bb4b9eefc89e0"
+  },
+  {
+    "file": "menu/motorway.webp",
+    "title": "Brisbane motorway light trails",
+    "author": "Zachary Staines",
+    "source": "https://unsplash.com/photos/timelapse-photography-of-roads-during-nighttime-CUC6e2rNgiY",
+    "url": "https://images.unsplash.com/photo-1454374253601-7cb176886c89?w=1080&fit=max&fm=webp&q=85",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "modifications": "WebP from the Unsplash image CDN. Low-contrast backdrop for the garage and settings.",
+    "sha256": "38a8ea4e755714b2af65388667d432b2fec12377793d3428eb0abfaffc4df944"
+  },
+  {
+    "file": "fonts/anton.ttf",
+    "title": "Anton",
+    "author": "The Anton Project Authors",
+    "source": "https://fonts.google.com/specimen/Anton",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf",
+    "license": "SIL OFL 1.1",
+    "licenseUrl": "/fonts/OFL-anton.txt",
+    "modifications": "Original font for race headings and menu actions.",
+    "sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab"
+  },
+  {
+    "file": "menu/icons.svg",
+    "title": "Tabler outline icons",
+    "author": "Paweł Kuna",
+    "source": "https://github.com/tabler/tabler-icons/tree/c85b1d2a4cb0ec82b50c72473d04876f6dcffe42/icons/outline",
+    "license": "MIT",
+    "licenseUrl": "/menu/tabler-license.txt",
+    "modifications": "21 outlines assembled into a single SVG sprite. Each symbol retains the source filename as its ID. Color and stroke weight follow the control.",
+    "sha256": "d9ef9d1a4e543d9eae6f1560d5f37a5aedbe3ea000b866efd8842227d47536f5"
+  },
+  {
     "file": "port/container_side_diff_1k.jpg",
     "title": "Container Side",
     "author": "Dimitrios Savva",
@@ -1143,8 +1197,26 @@
     "author": "Sarvesh M with vehicle models credited above",
     "source": "https://sketchfab.com/3d-models/bmw-m4-4f23f654344945e2b291a957e5d2025a",
     "license": "See individual model credits",
-    "modifications": "In-engine still of the starting scene used during shader compilation. Uses the adapted vehicles and CC0 environment credited here.",
+    "modifications": "In-engine still of the starting scene. Uses the adapted vehicles and CC0 environment credited here.",
     "sha256": "cdd19c2b889513d9bb9a3fbad87eda7ca4906c448bd502b22ea138ab2872c0c5"
+  },
+  {
+    "file": "ignition.svg",
+    "title": "Loading screen brake assembly",
+    "author": "No Hesi project",
+    "source": "public/ignition.svg",
+    "license": "MIT",
+    "modifications": "Original vector illustration, lettering and separate rotor, caliper and hub layers.",
+    "sha256": "b5837aeeff05634037ff92612b8564dab143df8200dc675d7d1be0becb2e4569"
+  },
+  {
+    "file": "audio/menu/mechanics.ogg",
+    "title": "Menu sounds and engine revs",
+    "author": "No Hesi project with FiExhaust, LA VLOGS, Andreabarata, cz125cz125, editboy23, Mr.Alexandre, jerry.berumen, colorsCrimsonTears, mhad and therisingorder",
+    "source": "docs/menu-audio.md",
+    "license": "See individual CC BY 3.0, CC BY 4.0 and CC0 sources above",
+    "modifications": "28 stereo cues. Original synthesized switches and mechanical effects, pitch-shifted road and tire sounds and five pairs of revs remixed from the engine recordings credited above.",
+    "sha256": "efdf996ad8719a8bb5b94c0319802b86d6be1a846aadae59f728b66f89c340ea"
   },
   {
     "file": "ventilation.glb",

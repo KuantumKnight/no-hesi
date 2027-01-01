@@ -1,0 +1,51 @@
+[
+  {
+    "file": "menu/launch.webp",
+    "title": "Sports car on a city street at night",
+    "author": "Erik Mclean",
+    "source": "https://unsplash.com/photos/black-porsche-911-on-road-during-night-time-jpbvzCXXBrM",
+    "url": "https://images.unsplash.com/photo-1595558883481-89d5967b4142?w=1920&fit=max&fm=webp&q=85",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "modifications": "WebP from the Unsplash image CDN. Opening photograph behind the loading panel."
+  },
+  {
+    "file": "menu/city.webp",
+    "title": "Tokyo street at night",
+    "author": "Ramon Buçard",
+    "source": "https://unsplash.com/photos/illuminated-buildings-and-moving-cars-in-a-city-at-night-0cPbXe4CHjc",
+    "url": "https://images.unsplash.com/photo-1748738293310-eb95c5cc84fb?w=896&fit=max&fm=webp&q=85",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "modifications": "WebP from the Unsplash image CDN. Monochrome print on the pause menu and navigation panels."
+  },
+  {
+    "file": "menu/motorway.webp",
+    "title": "Brisbane motorway light trails",
+    "author": "Zachary Staines",
+    "source": "https://unsplash.com/photos/timelapse-photography-of-roads-during-nighttime-CUC6e2rNgiY",
+    "url": "https://images.unsplash.com/photo-1454374253601-7cb176886c89?w=1080&fit=max&fm=webp&q=85",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "modifications": "WebP from the Unsplash image CDN. Low-contrast backdrop for the garage and settings."
+  },
+  {
+    "file": "fonts/anton.ttf",
+    "title": "Anton",
+    "author": "The Anton Project Authors",
+    "source": "https://fonts.google.com/specimen/Anton",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf",
+    "license": "SIL OFL 1.1",
+    "licenseUrl": "/fonts/OFL-anton.txt",
+    "modifications": "Original font for race headings and menu actions."
+  },
+  {
+    "file": "menu/icons.svg",
+    "title": "Tabler outline icons",
+    "author": "Paweł Kuna",
+    "source": "https://github.com/tabler/tabler-icons/tree/c85b1d2a4cb0ec82b50c72473d04876f6dcffe42/icons/outline",
+    "license": "MIT",
+    "licenseUrl": "/menu/tabler-license.txt",
+    "modifications": "21 outlines assembled into a single SVG sprite. Each symbol retains the source filename as its ID. Color and stroke weight follow the control."
+  }
+]

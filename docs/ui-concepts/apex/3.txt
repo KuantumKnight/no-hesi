@@ -1,0 +1,24 @@
+Use case: ui-mockup
+Asset type: Final full-bleed 16:9 landscape racing game pause screen. One high-resolution frame at 2048 × 1152. No presentation context.
+
+Image 1 is the user's approved NO HESI interface. Reproduce its EXACT graphic hierarchy, ferociously foreshortened slab lettering, cursor, wordmark, left rotor wedge and four corner anchors. Change its palette completely. Image 2 is the actual game world photographed by the pause camera. Use it as the full-frame base, keeping its car, camera, light, street and traffic in register. The first image supplies only the graphic design. The second supplies the entire background.
+
+Use one shot of the car from Image 2 only. A low, front three-quarter view of this exact carmine Pandem Mazda RX-8 on Downtown Avenue. Keep the smiling chrome-edged grille, blue projector lamps, stepped splitter, polished deep-dish wheels, wide fenders and rear wing of the game model. Preserve the street banners, tower and gantry in the distance. Tighten the lens of the frame in Image 2 and reframe it rightward so the car now occupies x=44–94%, visually balancing the gigantic menu. The front bumper is near center and the rear wheel stays visible. Keep the same angle, slight floor foreground and LIVE VIDEO GAME LOOK. No ghosted second viewpoint, no isolated car cutout.
+
+Visual treatment 3. ROTARY ENDURANCE. Take the vivid tangerine and deep emerald racing silks of a rotary endurance prototype as a cue for the graphic layer only. One dominant, uninterrupted safety-orange #FF6217 rotor wedge. Let a single enormous British racing green #004934 diamond cross the top slope of that wedge as if its edge were a folded diamond livery panel. A single fine white broken stitch line runs parallel to that seam and disappears underneath the big word. Preserve a vast clean orange field for the secondary choices. The wedge's underside is a compact dark green lip. No pattern tiled anywhere.
+The white RESUME has a near-black petrol contour with a hard emerald offset down-left, like competition numerals on a race suit. The selector is solid bottle-green with a punched white hub. The secondary labels and map shortcut are midnight green printed straight on orange. White wordmark on a dark keyline, orange pause strokes. White score and orange multiplier outlined very dark. The whole menu feels cut from one great swatch of racing fabric at speed.
+World grade: A rich endurance-race color grade on the live second image. Steep contrast, very dark green-black ambient shadows under the bridges, bright cool white glint on polished bodywork. Retain the visible car's vibrant original paint and actual materials. No livery applied to the car.
+
+Layout lock: Capture the end of the 220 ms title swipe as the driving camera lands. Entire left design including cursor, map prompt, wordmark and menu is a single layer sliding from offscreen left. A broad truncated rounded triangle, enormous and running off the left edge, points towards the car. Keep the wedge tip short of the car. Clean continuous silhouette; nothing covers the car. Leave road beneath its bumper and lower right fully open. The little live score can slide in from the upper right. Show a razor-sharp settled state, no movement diagram.
+
+Make the outrageous graphic perspective of Image 1 exact. Bold condensed slab-serif block capitals, punching forward so the R is nearly twice the height of the E at the far end. Use the huge first-row type height of the reference. Dense square serifs, crisp counters, strong forward thrust and angular rebate cuts. The two smaller rows kick up to the right, each with its own vanishing point. These are intentional, legible, clickable words on the wedge itself. Preserve the unequal left indents of Image 1.
+
+ALL visible copy, each item once, carefully typeset:
+• Upper left, small interlocking stacked racing wordmark "NO HESI" and two compact slanted pause bars alongside it.
+• "RESUME" is selected. Small rounded triangular rotary-engine cursor pointing right with a punched circular hole dead center, just touching the left of the R.
+• "CHANGE CAR" directly beneath, one line.
+• "SETTINGS" below that, indented.
+• Upper right, small slanted "8,450" followed by "×6".
+• Lower left, outlined keycap "M" followed by "DOWNTOWN AVENUE" in sturdy, precisely spaced capitals on a horizontal baseline.
+
+Keep every letter whole. No other words or numbers anywhere on the UI. Do not print the treatment name or color codes. No magenta, pink or fluorescent lime. No extra slashes, sponsor logos, tabs, extra icons, checkerboards, menu boxes, meters, characters, second car portraits, ornamental debris, frame or collage.

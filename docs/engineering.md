@@ -1,6 +1,6 @@
 # No Hesi engineering record
 
-Updated 2026-12-31. [Meridian Coast](meridian-network.md) now has a 30 km highway loop, 12 connecting routes and eight parking areas. The network guide records the junction model, verification commands, measurements and remaining work.
+Updated 2027-01-01. [Meridian Coast](meridian-network.md) now has a 30 km highway loop, 12 connecting routes and eight parking areas. The network guide records the junction model, verification commands, measurements and remaining work.
 
 ![Approaching the North Quay rail bridge](rail.jpg)
 
@@ -49,6 +49,24 @@ Three.js WebGPURenderer drives the scene. [The High rendering pass](../src/optic
 The 200 m road sections and 500 m districts are visibility culled. Repeated fixtures are instanced in spatial cells. Traffic uses three levels of detail. The first transition is at 46 m in front or 28 m in mirrors. The second follows projected width and field of view. Each camera builds its own visible instance ranges. Each traffic body shares one transform buffer with its trim and lenses. Per-instance paint and lamp uploads skip unchanged float32 values. See the [Three.js instance attribute binding](https://github.com/mrdoob/three.js/blob/r188/src/nodes/accessors/Instance.js#L342-L369) and [attribute updates](https://github.com/mrdoob/three.js/blob/r188/src/renderers/common/Attributes.js#L155-L174). The [integrated graphics report](integrated.md) covers the cockpit, texture, camera and upload changes. Cars fade into atmospheric fog at a distance. Geometry stays resident in this slice. Each nearby traffic car has independently transformed wheels. The van door seams, reflective liftgate stripe and Seaway markings reuse space in the plate atlas and share its draw call. The player's four wheels turn at individual simulated tread speeds. Three mirrors share one wide rear pass with separate crops. The cockpit allows a spring return glance with Q/E, mouse drag or the right stick. Filtered chassis pitch and roll shift the eye position and stabilize the horizon. The gauge and map texture updates at up to 24 Hz. The moving-map shoreline and overpasses follow the route table. Side streets are schematic.
 
 Audio uses four sample banks across three RPM bands, pitch and constant-power blending, five panned pass-by voices with relative-velocity pitch shifts, filtered cabin sound and convolution in the tunnel. The [audio code](../src/audio.ts) prepares a suspended context alongside the world and processes each loop when its decoder finishes. The start gesture resumes the context, and pausing suspends it again. The gameplay recorder takes its audio track from the final volume bus.
+
+### Desktop menu rendering
+
+The [desktop menu](../src/pausePoster.ts) uses a 960 × 1080 design area inside a 16:9 frame. One scale applies to both axes of the lettering and the buttons. At narrower ratios it centres vertically. Wider windows put 28% of the extra width to the left of the text and extend the stripes toward the car. The DOM buttons in [home.css](../src/home.css) handle clicks, keyboard focus and gamepad navigation. Keep their polygons aligned with the printed baselines. The garage camera and paint controls use the same centre line between the side panels.
+
+The design borrows the high contrast of racing numbers. Anton keeps long car names readable at their natural width. The red stripe and triangular pointer identify the active action. The opening photograph fills the otherwise empty road while the world loads. Street and motorway photographs print faintly behind controls to keep the live car in focus. The [art manifest](../assets/menu-art.json) records the photographs, font and icon sources. Run `node scripts/registry.mjs` after changing those files. The poster texture updates only when the art finishes loading, a selection changes, the player switches between launch and pause, or the viewport changes.
+
+On the home and pause screens the renderer preserves the finished scene color and clears depth. A single-sample pass borrows the current car’s geometry and world matrices, writes only its depth, then draws the paper at the far plane. The contact shadow is clipped to the paper. The poster never enters bloom, reflections or motion history. The extra pass is skipped when driving or inspecting a plate. A parked menu stops requesting draws after the settling frames. The masks treat windows as solid and edges can alias at low resolution.
+
+The [camera paths](../src/showcase.ts) capture the active mount on pause. The cockpit move lasts 900 ms, chase lasts 850 ms and bonnet lasts 800 ms. Graphics enter over the first 220 ms. The bonnet path ends 27.5° off the nose on the side where the camera cleared the fender. The [camera tests](../src/showcase.test.ts) check each car in all lanes and near both barriers. [Compare the in-game captures and design studies](ui-concepts/apex/index.html) by opening this file locally. The captures step the camera at 60 samples per second with the pause cue mixed in and a held final frame. For an uncapped hardware measurement use the [frame pacing workflow](frame-pacing.md).
+
+The [loading screen](../src/ignition.ts) measures 20 completed startup tasks. The last one waits for the GPU queue. Keep the total aligned when changing initialization in [view.ts](../src/view.ts) and [main.ts](../src/main.ts). [Menu audio](menu-audio.md) follows the game volume but can run while the engine mixer is suspended.
+
+The [Chrome test](../scripts/menu.mjs) checks the button layout and all three pointer targets at 1024 × 768, 1440 × 900, 1600 × 900, 2100 × 900 and 2560 × 720. It checks the computed cursor over the road and verifies that the page never takes pointer lock during those samples. Headless screenshots omit the system pointer.
+
+### Run records
+
+The [HUD](../src/hud.ts) takes its target from the best score at the start of the run. Crossing that score consumes the alert. Pausing saves the newest high score for recovery and only the additional close passes since the last save. It clears transient messages without changing the target. A fresh profile establishes its first score silently. The run summary always uses neutral wording. [Regression tests](../src/hud.test.ts) cover ties, multiple pauses, alert expiry, a collision and another record in the next run.
 
 ### Rear license plates
 

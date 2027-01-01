@@ -38,6 +38,13 @@ try{
     return {tick:frame.tick,mode,playing,model:frame.player.model}
   })
   const current=()=>page.getAttribute('#menu','data-panel')
+  const checkPointer=async()=>{
+    assert(await page.evaluate(()=>{
+      const surface=document.elementFromPoint(innerWidth*.78,innerHeight*.48)
+      return !document.pointerLockElement && surface && getComputedStyle(surface).cursor!=='none'
+        && getComputedStyle(document.querySelector('#road')).cursor!=='none'
+    }),'the road must keep the system cursor visible')
+  }
   async function checkTab(id){
     assert.equal(await current(),'settings')
     assert.equal(await page.locator('#categories [aria-selected=true]').getAttribute('aria-controls'),id)
@@ -45,20 +52,21 @@ try{
   }
   async function checkSweep(mode){
     assert(await page.locator('#menu.sweeping').count())
-    const sides=await page.locator('#menu').evaluate(menu=>['::before','::after'].map(side=>{
-      const style=getComputedStyle(menu,side)
+    const sides=await page.locator('#menu').evaluate(menu=>['#world','#run'].map(side=>{
+      const style=getComputedStyle(menu.querySelector(side))
       return {name:style.animationName,delay:parseFloat(style.animationDelay),ms:1000*parseFloat(style.animationDuration)}
     }))
     assert.deepEqual(sides.map(s=>s.name),['reveal-left','reveal-right'])
     for(const {delay,ms} of sides){
       assert.equal(delay,0)
-      assert(ms>0 && ms<=PAUSE_MOVES[mode].duration*.3)
+      assert.equal(ms,PAUSE_MOVES[mode].reveal)
     }
     // The menu must be usable while the camera is still turning.
-    await page.waitForTimeout(300)
+    await checkPointer()
+    await page.waitForTimeout(PAUSE_MOVES[mode].reveal+60)
     assert(await page.locator('#menu.sweeping').count())
-    assert(await page.locator('#menu').evaluate(menu=>['::before','::after'].every(side=>
-      getComputedStyle(menu,side).translate==='none')))
+    assert(await page.locator('#menu').evaluate(menu=>['#world','#run'].every(side=>
+      getComputedStyle(menu.querySelector(side)).translate==='none')))
     const stopped=await state()
     assert(!stopped.playing && stopped.mode===mode)
     await page.waitForSelector('#menu:not(.sweeping)')
@@ -68,6 +76,11 @@ try{
   await ready()
   assert.equal(await current(),'home')
   assert.equal(await page.textContent('#drive'),'Play')
+  assert(await page.isChecked('#scoring'))
+  assert.equal(await page.textContent('#scoreTitle'),'Best run')
+  await checkPointer()
+  assert(await page.evaluate(()=>document.fonts.check('120px Anton')))
+  assert(await page.evaluate(()=>document.querySelector('#menu').dataset.livery==='time'))
   await shot('launch')
   await pad(2)
   await checkTab('environment')
@@ -86,6 +99,8 @@ try{
   await key('Enter')
   await page.keyboard.down('w')
   await page.waitForFunction(()=>driveTest.state().frame.player.speed>28)
+  assert(await page.isVisible('#style'))
+  await checkPointer()
   await page.keyboard.up('w')
   await click('#pause')
   await checkSweep(1)
@@ -101,7 +116,19 @@ try{
   }
   const paused=await state()
   assert(!paused.playing && paused.mode===1)
-  assert.equal(await page.textContent('#scoreTitle'),'Speed')
+  assert.equal(await page.textContent('#scoreTitle'),'Run score')
+  assert.equal(await page.getAttribute('#menu','data-livery'),'time')
+  for(const [width,height] of [[1024,768],[1440,900],[2100,900],[2560,720],[1600,900]]){
+    await page.setViewportSize({width,height})
+    const box=await page.locator('#board').boundingBox()
+    assert(Math.abs(box.width/box.height-8/9)<.001)
+    for(const [id,x,y] of [['drive',.52,.30],['collection',.24,.53],['config',.24,.66]]){
+      await page.mouse.move(box.x+box.width*x,box.y+box.height*y)
+      assert.equal(await page.getAttribute('#'+id,'data-active'),'')
+    }
+    if(width===1024 || width===2560)await shot('poster-'+width)
+  }
+  await page.mouse.move(1400,700)
   await shot('pause')
   await key('ArrowDown')
   await key('ArrowDown')
@@ -146,11 +173,15 @@ try{
   await page.locator('#fov').press('ArrowLeft')
   assert.equal(await page.textContent('output[for=fov]'),'63°')
   await page.selectOption('#orbit','cut')
-  await page.check('#scoring')
-  assert.equal(await page.textContent('#scoreTitle'),'Run score')
+  await page.selectOption('#livery','rally')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('no-hesi.livery')),'rally')
+  assert(await page.isChecked('#scoring'))
   await page.uncheck('#scoring')
   assert.equal(await page.textContent('#scoreTitle'),'Speed')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('no-hesi.scoring')),'off')
   await page.check('#scoring')
+  assert.equal(await page.textContent('#scoreTitle'),'Run score')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('no-hesi.scoring')),'on')
   await click('#config')
   await click('#collection')
   await key('ArrowDown')
@@ -240,6 +271,14 @@ try{
   await pad(9)
   assert(!(await state()).playing)
   assert.equal(await page.locator('#menu.sweeping').count(),0)
+  await click('#config')
+  await click('#soundTab')
+  await page.uncheck('#scoring')
+  await page.reload()
+  await ready()
+  assert.equal(await page.inputValue('#livery'),'rally')
+  assert(!(await page.isChecked('#scoring')))
+  assert.equal(await page.textContent('#scoreTitle'),'Speed')
   assert.deepEqual(errors,[])
-  console.log('Menu navigation, pause / resume, tuning, garage, weather and travel passed.')
+  console.log('Menu navigation, pause / resume, scoring defaults and saved choice, tuning, garage, weather and travel passed.')
 }finally{await browser.close()}

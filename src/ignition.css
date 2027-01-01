@@ -1,0 +1,124 @@
+/* The rotor spins behind a fixed caliper, so the percentage stays still. */
+#ignition {
+  --signal:#fc2007;
+  --carbon:#090a0b;
+  --paper:#f7f7f3;
+  --left:max(5vw,env(safe-area-inset-left));
+  --size:min(1vw,1.86vh);
+  position:fixed;inset:0;isolation:isolate;z-index:10;overflow:hidden;
+  color:var(--carbon);font:clamp(14px,min(1.45vw,2.65vh),34px)/1.18 Barlow,Arial,sans-serif;
+  background:var(--carbon);cursor:progress;
+}
+/* Keep a static first paint while the game modules download. */
+#ignition:not(:has(*)) {padding:48vh var(--left);font:italic 6vw/1 Title,Impact,sans-serif;text-transform:uppercase}
+#ignition::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(101deg,var(--paper) 0 39%,var(--signal) 39% 41.5%,var(--carbon) 41.5% 42%,
+    var(--paper) 42% 42.45%,transparent 42.45%);
+}
+#ignition::after {
+  content:"";position:absolute;top:max(4vh,env(safe-area-inset-top));left:var(--left);
+  width:calc(14 * var(--size));aspect-ratio:370/105;background:url('./hesi.svg') center/contain no-repeat;
+}
+#ignition svg {
+  display:block;fill:none;stroke:none;stroke-linecap:butt;stroke-linejoin:miter;
+  width:100%;height:100%;flex:none;
+}
+#ignition .brake {
+  position:absolute;right:var(--left);top:5vh;
+  width:calc(13 * var(--size));aspect-ratio:1;display:grid;place-items:center;
+}
+#ignition .brake svg {position:absolute;inset:0}
+#ignition .disc {animation:ignition-spin 8.5s linear infinite}
+#ignition .brake span {
+  display:flex;align-items:baseline;color:white;transform:skewX(-8deg);
+  font:calc(2.15 * var(--size))/.92 Title,Impact,sans-serif;letter-spacing:-.035em;
+}
+#ignition .brake b {font-weight:normal}
+#ignition .brake small {font-size:.54em;letter-spacing:0}
+#ignition .ignition-load {
+  position:absolute;left:var(--left);top:49%;width:calc(29 * var(--size));
+  transform:translateY(-50%);
+}
+#ignition .ignition-load svg {
+  width:100%;height:auto;
+  animation:ignition-strike 220ms cubic-bezier(.16,.78,.2,1);
+}
+#ignition .ignition-track {
+  --progress:0%;
+  position:relative;width:100%;height:max(9px,calc(1.15 * var(--size)));margin:.65em 0;
+  transform:skewX(-11deg);
+}
+#ignition .ignition-track i {
+  display:block;height:100%;
+  background:linear-gradient(to right,var(--signal) var(--progress),#c6c6c4 var(--progress));
+  mask:repeating-linear-gradient(90deg,#000 0 4.5%,transparent 4.5% 5%);
+}
+#ignition .ignition-stage {
+  font:max(14px,calc(1.85 * var(--size)))/1 Title,Impact,sans-serif;text-transform:uppercase;letter-spacing:.025em;
+}
+#ignition .ignition-fact {
+  position:absolute;left:var(--left);bottom:max(7vh,env(safe-area-inset-bottom));
+  display:flex;align-items:flex-start;gap:.85em;width:calc(27 * var(--size));min-height:5em;
+}
+#ignition .ignition-fact svg {
+  width:2.7em;height:2.4em;padding:.38em .48em;stroke:white;stroke-width:1.9;
+  stroke-linejoin:round;stroke-linecap:round;background:var(--carbon);
+  clip-path:polygon(16% 0,100% 0,84% 100%,0 100%);
+}
+#ignition .ignition-fact strong,#ignition .ignition-error strong {
+  display:block;font:1.2em/1.05 Title,Impact,sans-serif;transform:skewX(-9deg);
+  letter-spacing:.025em;text-transform:uppercase;
+}
+#ignition p {margin:.35em 0 0}
+@media (aspect-ratio > 5/4) {
+  #ignition {
+    --size:min(1vw,1.777778vh);--left:calc(2.5 * var(--size));
+    font-size:clamp(13px,calc(1.28 * var(--size)),34px);
+    background:var(--carbon) url('/menu/launch.webp') max(0px, min(15vw, 100vw - 150vh)) 66% / max(85vw,150vh) auto no-repeat;
+  }
+  #ignition :is(.ignition-load,.ignition-fact) {
+    left:calc(var(--left) + (100vw - 100 * var(--size)) * .18);
+  }
+  #ignition .ignition-load svg {display:none}
+  #ignition .ignition-load::before {
+    content:'LOADING';display:block;
+    font:calc(9 * var(--size))/1.12 Anton,Impact,sans-serif;
+    transform:skew(-10deg);transform-origin:left bottom;
+  }
+}
+#ignition:has(.ignition-error) {cursor:auto}
+#ignition .ignition-error {
+  position:absolute;left:var(--left);top:34%;width:33vw;
+  max-height:62%;overflow:auto;overflow-wrap:anywhere;user-select:text;
+}
+#ignition .ignition-error strong {font-size:calc(5.5 * var(--size));padding-left:.08em}
+#ignition .ignition-error button {
+  background:var(--carbon);color:white;font:1.1em Title,Impact,sans-serif;text-transform:uppercase;
+  padding:.4em 1.2em;margin-top:1em;min-height:44px;clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);
+}
+#ignition .ignition-error button:is(:hover,:focus-visible){background:var(--signal);color:black}
+@keyframes ignition-spin {to{transform:rotate(-360deg)}}
+@keyframes ignition-strike {
+  from{transform:translateX(-2%) scale(.92,.86)}
+  70%{transform:translateX(1%) scaleY(1.03)}
+}
+@media (min-aspect-ratio:5/4) and (max-height:520px) {
+  #ignition .ignition-load {top:45%}
+  #ignition .ignition-fact {gap:.65em;font-size:clamp(12px,2.9vh,14px);width:30vw;bottom:max(3vh,env(safe-area-inset-bottom))}
+}
+@media (max-aspect-ratio:5/4) {
+  #ignition {--size:min(1.65vw,1.25vh);font-size:clamp(14px,2vh,28px)}
+  #ignition::before {background:linear-gradient(44deg,var(--paper) 0 61%,var(--signal) 61% 66%,white 66% 67%,#18191b 67%)}
+  #ignition::after {width:29vw}
+  #ignition .brake {left:67%;top:23%;width:min(87vw,53vh);transform:translate(-50%,-50%) rotate(-7deg)}
+  #ignition .brake span {font-size:min(14vw,8.6vh)}
+  #ignition .ignition-load {top:59%;width:90vw;left:6vw;transform:translateY(-50%) skew(-9deg,-6deg)}
+  #ignition .ignition-track {margin:.5em 0}
+  #ignition .ignition-stage {font-size:1.1em}
+  #ignition .ignition-fact {width:88vw;bottom:5vh;min-height:4.7em}
+  #ignition .ignition-error {width:73vw}
+}
+@media (prefers-reduced-motion:reduce) {
+  #ignition .disc,#ignition .ignition-load svg {animation:none}
+}

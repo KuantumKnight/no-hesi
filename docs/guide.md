@@ -25,13 +25,17 @@ Each car has its own [engine recordings](assets.md), with separate sounds under 
 
 ## Garage
 
-Open **Change car** and select a model on the left. You can also use the arrows below the car. The right panel shows the drivetrain, gear count and weight. The mint graph shows how much torque the engine produces at full throttle, up to that car’s rev limit. All five graphs use the same torque scale.
+The brake disc spins on the [loading screen](ui-concepts/apex/ignition.jpg). Each step of the bar marks a completed task, from setting up graphics to preparing the cameras. When [Play](ui-concepts/apex/start.jpg) appears, the car is ready.
+
+Open [Change car](ui-concepts/apex/garage.jpg) and select a model on the left. You can also use the arrows below the car. The right panel shows the drivetrain, gear count and weight. The graph shows how much torque the engine produces at full throttle, up to that car’s rev limit. All five graphs use the same torque scale.
 
 Choose a paint swatch below the car. Each car keeps its color until you reload or close the page. Cars and the overcast sky load on demand.
 
-Open **Settings → World** for destinations, sky and weather. From the main menu, click the location in the bottom right or press **X** on the gamepad to go straight there. Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
+Open **Settings → World** for destinations, sky and weather. From the main menu, click the location at the bottom of the screen or press **X** on the gamepad to go straight there. Pick a destination and select **Travel here**, or open **Full map** to inspect the route first. The default start is Rocha Strait Bridge. You can also pick a start in **Settings → Driving**.
 
-Click the pause button in the top right, press **Esc**, or press **Start** on a gamepad. Both menu panels slide in as the camera starts to turn. In chase view it drops behind the rear wheels and swings along the side. From the cockpit it slips out through the side window. From the hood it sweeps past the front fender. All three settle low in front of the car in under a second.
+Click the pause button in the top right, press **Esc**, or press **Start** on a gamepad. In [chase view](ui-concepts/apex/2.mp4) the camera drops behind the rear wheels and swings along the side. From the [cockpit](ui-concepts/apex/1.mp4) it slips out through the side window. From the [bonnet](ui-concepts/apex/3.mp4) it swings over the front wheel and stops at the same front corner. The mouse pointer stays visible on the road and in the menus.
+
+The desktop menu starts in **Time Attack**. Open [Settings](ui-concepts/apex/settings.jpg) and choose **Sound & view → Menu style**. Pick **Gravel Stage** for blue and yellow, **Rotary Endurance** for orange and green or **Classic** for the original home and pause panels. The browser saves your choice. Menu clicks, car previews and the launch rev follow the volume and mute controls. [Sound design and credits](menu-audio.md)
 
 **Resume** restores your driving view. For a direct cut, select **Settings → Sound & view → Pause camera → Instant front**. This is the default if your system requests reduced motion.
 
@@ -104,7 +108,7 @@ Traffic drivers have their own habits. The Prius saves fuel, the 190 E and truck
 
 ## Scoring
 
-Switch on **Close-pass score** under **Settings → Sound & view** to play with scoring. It starts at **97.2 km/h**. Overtake traffic going your way with a speed advantage of at least 14.4 km/h. Against a rival, 1.8 km/h is enough. You can score on the same driver again after six seconds.
+**Close-pass score** is on by default. Turn it off under **Settings → Sound & view** for an unscored drive. Your browser remembers the setting. Scoring starts at **97.2 km/h**. Overtake traffic going your way with a speed advantage of at least 14.4 km/h. Against a rival, 1.8 km/h is enough. You can score on the same driver again after six seconds.
 
 | Pass | What counts | Base points |
 | --- | --- | ---: |
@@ -119,6 +123,8 @@ A rival takes priority over a thread, and a thread takes priority over a single 
 Threads in one combo form a streak: the second is worth 1.5 times the base, the third twice, up to three times. The streak ends when the combo does.
 
 Multiply the base points by your speed in km/h divided by 100, then by the new multiplier. The game rounds to the nearest five. A collision ends the scoring run. Your browser keeps the records. See [the scoring code](../src/style.ts) for the exact checks.
+
+Your first run sets the record. **Personal best!** appears once when a later run beats that record. Pausing saves your progress and clears the message. You can keep adding points after you resume.
 
 ### The bridge run
 

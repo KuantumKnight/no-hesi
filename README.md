@@ -32,16 +32,18 @@ npm run drive
 
 On Windows, you can skip the terminal and double-click **Play No Hesi.cmd**. Choose **Play No Hesi - Integrated.cmd** for integrated graphics. Both launchers install missing dependencies and open a separate Chrome window.
 
-Select **Play** to roll onto Rocha Strait Bridge in the yellow M4. Open **Change car** to pick a car and paint, or select the location in the bottom right to start somewhere else.
+Select **Play** to roll onto Rocha Strait Bridge in the yellow M4. Open **Change car** to pick a car and paint, or select the location at the bottom of the screen to start somewhere else.
 
 Click **Ⅱ** or press **Esc** to pause. The camera curves down to the front of the car while your score and combo stay put. Press **C** while driving to try the pause move from each view. **Resume** returns you to the same driving view.
+
+On desktop, **Settings → Sound & view → Menu style** switches between Time Attack, Gravel Stage, Rotary Endurance and Classic. [Compare the three new designs and camera moves](docs/ui-concepts/apex/index.html) in the local checkout.
 
 <details>
 <summary><strong>Chase the 19,590 run from the same stretch of road</strong></summary>
 
 Run `npm run dev` and add `?car=wing&start=10380` to the local URL it prints. You’ll start in the Winged M4 at the west end of the bridge. Pick **Racing Yellow** and leave the gearbox on Automatic.
 
-Enable **Close-pass score** in Driving settings. Keep the Prius on your right. Let the G 63 draw alongside on your left, then pull ahead. At 97.2 km/h and up, close passes build the combo. Each scoring pass resets its five-second clock. A collision banks the run.
+Keep the Prius on your right. Let the G 63 draw alongside on your left, then pull ahead. At 97.2 km/h and up, close passes build the combo. Each scoring pass resets its five-second clock. A collision banks the run.
 
 To score **Threaded**, pass two cars on opposite sides less than 0.7 seconds apart, leaving under 2.3 m to each. [Full scoring rules](docs/guide.md#scoring)
 
@@ -83,7 +85,7 @@ The [route guide](docs/meridian-network.md) lists the junctions, parking areas, 
   <img src="docs/media/alpine.webp" width="49%" alt="A Carmine 911 on Alpine Pass, with snow falling over the road.">
 </p>
 
-Set **Sky** and **Weather** separately. Rain costs you grip and brings the wipers out. Up on Alpine Pass it comes down as snow. Free driving starts with scoring off. Your browser remembers your choice.
+Set **Sky** and **Weather** separately. Rain costs you grip and brings the wipers out. Up on Alpine Pass it comes down as snow. Close-pass scoring is on by default. You can turn it off under **Settings → Sound & view**. Your browser remembers your choice.
 
 ![The Porsche 911 cockpit in downtown traffic, passing a van at sunset while the wipers push rain off the windshield.](docs/media/wipers.webp)
 
