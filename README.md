@@ -119,3 +119,5 @@ npm run build
 Original code © 2026 Sarvesh M, under the [MIT license](LICENSE). Models, textures, recordings and fonts keep their own licenses. See the [asset registry](assets/registry.json), [in-game credits](public/credits.html) and [vehicle audit](docs/inspection.md).
 
 **Keep the build local pending a distribution review.** Seven vehicle sources have noncommercial terms. The E46 source references another game and its underlying rights are unclear.
+
+Made with ❤️
